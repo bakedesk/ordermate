@@ -8,6 +8,6 @@
 // ⚠️ 注意：絕對「不要」把 service_role / secret key 填在這裡！
 // ============================================================================
 window.ORDER_HUB_SUPABASE_CONFIG = {
-  url: 'https://ykbwhnypgekazkjqqudm.supabase.co/rest/v1/',
+  url: 'https://ykbwhnypgekazkjqqudm.supabase.co',
   anonKey: 'sb_publishable_QWW9biftUYZbMJReqc-Rng_Uw5HRRgp'
 };
