@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>多通路訂單統整出貨小工具｜賣貨便 × 好賣+ × 官方LINE × 咖啡廳</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <style>
 
     :root {
@@ -252,7 +254,176 @@
   </style>
 </head>
 <body class="min-h-screen antialiased">
-  <div id="app" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+  <!-- Auth Boot Loader -->
+  <div id="authBootScreen" class="no-print min-h-screen flex flex-col items-center justify-center px-4 py-10">
+    <div class="surface-card rounded-2xl px-6 py-5 shadow-sm flex items-center gap-3 text-sm">
+      <svg class="w-5 h-5 animate-spin text-[var(--primary)]" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+        <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+      </svg>
+      <span id="authBootMessage" class="font-medium">正在檢查登入狀態…</span>
+    </div>
+  </div>
+
+  <!-- Vendor Auth Screen (Login / Register / Forgot Password / Reset Password) -->
+  <div id="authScreen" class="no-print hidden min-h-screen flex flex-col justify-between px-4 py-6 sm:py-10">
+    <div class="max-w-md w-full mx-auto flex justify-end">
+      <button id="btnAuthToggleTheme" type="button" class="btn-secondary text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer" title="切換淺色／深色外觀">深色</button>
+    </div>
+
+    <div class="max-w-md w-full mx-auto my-6 space-y-5">
+      <!-- Brand Header -->
+      <div class="text-center space-y-2.5">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl shadow-sm" style="background-color: color-mix(in srgb, var(--primary) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));">
+          <svg class="w-6 h-6 text-[var(--primary)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+          </svg>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">多通路訂單統整出貨小工具</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">業者專屬雲端工作區・各店訂單、庫存與營收完全獨立保存</p>
+        <div class="flex items-center justify-center gap-1.5 flex-wrap pt-0.5">
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-myship">賣貨便</span>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-fami">好賣+</span>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-line">官方 LINE</span>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-cafe">咖啡廳</span>
+        </div>
+      </div>
+
+      <!-- Unconfigured Supabase Helper Box (shown only when supabase-config.js is empty) -->
+      <div id="authUnconfiguredBox" class="hidden surface-card rounded-2xl p-4 space-y-3" style="border-color: color-mix(in srgb, var(--warning) 45%, var(--border));">
+        <div class="flex items-start gap-2.5">
+          <span class="mt-0.5 text-xs font-bold px-2 py-0.5 rounded-full badge-warning shrink-0">待設定</span>
+          <div class="space-y-1 text-xs">
+            <div class="font-semibold text-[var(--foreground)]">尚未設定 Supabase 連線資訊</div>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">
+              請將你的 Supabase <strong>Project URL</strong> 與 <strong>Publishable / anon key</strong> 填入 <code class="px-1 py-0.5 rounded surface-subtle">supabase-config.js</code>，或先點下方立即輸入進行本機測試。
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnToggleQuickConfig" type="button" class="btn-secondary text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer">⚙️ 在此先填入連線測試</button>
+          <button id="btnEnterLocalTrial" type="button" class="btn-secondary text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer">先以本機離線模式試用</button>
+        </div>
+        <form id="formQuickSupabaseConfig" class="hidden pt-2 border-t border-[var(--border)] space-y-2.5">
+          <div>
+            <label class="block text-xs font-medium mb-1">Supabase Project URL</label>
+            <input id="quickSupabaseUrl" type="url" required placeholder="https://xxxxxxxxxxxx.supabase.co" class="input-ctrl w-full rounded-lg px-3 py-2 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Publishable / anon public key</label>
+            <input id="quickSupabaseKey" type="text" required placeholder="sb_publishable_... 或 eyJhbGciOi..." class="input-ctrl w-full rounded-lg px-3 py-2 text-xs font-mono" />
+            <p class="text-[11px] text-[var(--muted-foreground)] mt-1">僅儲存於此瀏覽器測試；正式上線請填入 <code class="px-1 rounded surface-subtle">supabase-config.js</code>。</p>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button id="btnClearQuickConfig" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">清除暫存設定</button>
+            <button type="submit" class="btn-primary text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer">套用並連線</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="surface-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <!-- Mode Switch Tabs (Login / Register) -->
+        <div id="authModeTabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl surface-subtle">
+          <button id="tabAuthLogin" type="button" class="subtab-btn active rounded-lg py-2 text-xs sm:text-sm cursor-pointer">業者登入</button>
+          <button id="tabAuthRegister" type="button" class="subtab-btn rounded-lg py-2 text-xs sm:text-sm cursor-pointer">註冊新帳號</button>
+        </div>
+
+        <!-- Inline Alert -->
+        <div id="authAlert" class="hidden rounded-xl px-3.5 py-2.5 text-xs leading-relaxed"></div>
+
+        <!-- Login Form -->
+        <form id="formAuthLogin" class="space-y-3.5">
+          <div>
+            <label for="loginEmail" class="block text-xs font-medium mb-1">電子信箱 Email</label>
+            <input id="loginEmail" type="email" autocomplete="email" required placeholder="shop@example.com" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="loginPassword" class="block text-xs font-medium">密碼</label>
+              <button id="btnSwitchForgot" type="button" class="text-xs text-[var(--link)] hover:underline cursor-pointer">忘記密碼？</button>
+            </div>
+            <div class="relative">
+              <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="請輸入密碼" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 pr-12 text-sm" />
+              <button type="button" data-toggle-pwd="loginPassword" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1.5 py-1 cursor-pointer">顯示</button>
+            </div>
+          </div>
+          <button id="btnLoginSubmit" type="submit" class="btn-primary w-full rounded-xl py-2.5 text-sm font-semibold cursor-pointer">登入系統</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="formAuthRegister" class="hidden space-y-3.5">
+          <div>
+            <label for="registerStoreName" class="block text-xs font-medium mb-1">店家／業者名稱</label>
+            <input id="registerStoreName" type="text" required maxlength="60" placeholder="例：拾光手作甜點工作室" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="registerEmail" class="block text-xs font-medium mb-1">電子信箱 Email</label>
+            <input id="registerEmail" type="email" autocomplete="email" required placeholder="shop@example.com" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="registerPassword" class="block text-xs font-medium mb-1">設定密碼（至少 6 碼）</label>
+            <div class="relative">
+              <input id="registerPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="至少 6 位英數字元" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 pr-12 text-sm" />
+              <button type="button" data-toggle-pwd="registerPassword" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1.5 py-1 cursor-pointer">顯示</button>
+            </div>
+          </div>
+          <div>
+            <label for="registerPasswordConfirm" class="block text-xs font-medium mb-1">確認密碼</label>
+            <input id="registerPasswordConfirm" type="password" autocomplete="new-password" required minlength="6" placeholder="請再次輸入相同密碼" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <button id="btnRegisterSubmit" type="submit" class="btn-primary w-full rounded-xl py-2.5 text-sm font-semibold cursor-pointer">註冊帳號並開始使用</button>
+        </form>
+
+        <!-- Forgot Password Form -->
+        <form id="formAuthForgot" class="hidden space-y-3.5">
+          <div class="space-y-1">
+            <h2 class="text-sm font-bold">重設密碼</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">輸入你註冊時使用的 Email，系統會寄送重設密碼連結給你。</p>
+          </div>
+          <div>
+            <label for="forgotEmail" class="block text-xs font-medium mb-1">電子信箱 Email</label>
+            <input id="forgotEmail" type="email" autocomplete="email" required placeholder="shop@example.com" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <button id="btnForgotSubmit" type="submit" class="btn-primary w-full rounded-xl py-2.5 text-sm font-semibold cursor-pointer">寄送重設密碼信</button>
+          <div class="text-center">
+            <button id="btnBackToLoginFromForgot" type="button" class="text-xs text-[var(--link)] hover:underline cursor-pointer">← 返回業者登入</button>
+          </div>
+        </form>
+
+        <!-- Password Recovery Update Form (after clicking reset email link) -->
+        <form id="formAuthReset" class="hidden space-y-3.5">
+          <div class="space-y-1">
+            <h2 class="text-sm font-bold">設定新密碼</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">已驗證重設連結，請設定你的新密碼（至少 6 碼）。</p>
+          </div>
+          <div>
+            <label for="resetNewPassword" class="block text-xs font-medium mb-1">新密碼</label>
+            <input id="resetNewPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="至少 6 位英數字元" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="resetNewPasswordConfirm" class="block text-xs font-medium mb-1">確認新密碼</label>
+            <input id="resetNewPasswordConfirm" type="password" autocomplete="new-password" required minlength="6" placeholder="請再次輸入新密碼" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <button id="btnResetSubmit" type="submit" class="btn-primary w-full rounded-xl py-2.5 text-sm font-semibold cursor-pointer">儲存新密碼並進入系統</button>
+        </form>
+
+        <!-- Test Config Shortcut (when using browser-saved override) -->
+        <div id="authOverrideFooter" class="hidden pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px] text-[var(--muted-foreground)]">
+          <span>目前使用瀏覽器暫存 Supabase 連線測試中</span>
+          <button id="btnEditQuickConfig" type="button" class="text-[var(--link)] hover:underline cursor-pointer">修改連線設定</button>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+        每位業者的資料皆透過資料庫層級權限（Row Level Security）獨立隔離，跨裝置登入即自動同步。
+      </p>
+    </div>
+
+    <div class="text-center text-[11px] text-[var(--muted-foreground)]">Order Hub · Multi-Vendor Cloud Edition</div>
+  </div>
+
+  <div id="app" class="hidden max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
 
     <!-- Header -->
     <header class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -270,6 +441,15 @@
         </p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
+        <!-- Vendor Account Bar (shown when signed in with Supabase) -->
+        <div id="vendorAccountBar" class="hidden flex items-center gap-1.5">
+          <button id="btnOpenAccountModal" type="button" class="btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer" title="帳號與雲端同步設定">
+            <svg class="w-3.5 h-3.5 text-[var(--primary)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A9 9 0 1118.88 17.8M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span id="headerVendorName" class="max-w-[140px] truncate">業者帳號</span>
+          </button>
+          <button id="btnLogout" type="button" class="btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg cursor-pointer" title="登出系統">登出</button>
+        </div>
+        <button id="btnBackToAuthSetup" type="button" class="hidden btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg cursor-pointer" title="前往業者登入與 Supabase 連線設定">登入 / 雲端設定</button>
         <button id="btnToggleTheme" class="btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg cursor-pointer" title="切換淺色／深色外觀">深色</button>
         <button id="btnOpenLineImport" class="btn-secondary text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l1.5-4.5A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-4.5-1.3L4 20z"/></svg>
@@ -285,6 +465,18 @@
         </button>
       </div>
     </header>
+
+    <!-- Local-to-Cloud Legacy Data Migration Banner -->
+    <div id="localMigrationBanner" class="no-print hidden rounded-xl px-3.5 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--success) 10%, transparent); border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-[var(--success)] shrink-0">偵測到本機舊資料</span>
+        <span id="localMigrationSummary" class="text-[var(--foreground)]">這台電腦保留有先前的訂單與庫存紀錄，可直接一鍵匯入到此雲端帳號。</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnMigrateLocalToCloud" type="button" class="btn-primary text-xs px-3 py-1.5 rounded-md font-medium cursor-pointer">一鍵匯入到雲端</button>
+        <button id="btnDismissLocalMigration" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-md cursor-pointer">暫不匯入</button>
+      </div>
+    </div>
 
     <!-- Demo Banner -->
     <div id="demoBanner" class="no-print hidden rounded-xl px-3.5 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--primary) 10%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);">
@@ -1317,6 +1509,67 @@
     </div>
   </div>
 
+  <!-- Vendor Account & Cloud Sync Modal -->
+  <div id="vendorAccountModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl max-w-md w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold">業者帳號與雲端同步</h3>
+          <p id="accountModalEmail" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">-</p>
+        </div>
+        <button id="btnCloseAccountModal" type="button" class="btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer">關閉</button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto text-xs">
+        <!-- Store Name Form -->
+        <form id="formAccountStoreName" class="space-y-2">
+          <label for="accountStoreNameInput" class="block font-medium">店家／業者名稱</label>
+          <div class="flex gap-2">
+            <input id="accountStoreNameInput" type="text" maxlength="60" placeholder="輸入店家名稱" class="input-ctrl flex-1 rounded-lg px-3 py-2 text-xs" />
+            <button type="submit" class="btn-primary px-3.5 py-2 rounded-lg font-medium cursor-pointer shrink-0">儲存</button>
+          </div>
+        </form>
+
+        <!-- Cloud Sync Status & Actions -->
+        <div class="surface-subtle rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold">雲端資料庫同步狀態</span>
+            <span id="accountSyncStatusText" class="text-[11px] text-[var(--muted-foreground)]">已連線</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnManualCloudSync" type="button" class="btn-secondary px-3 py-1.5 rounded-lg font-medium cursor-pointer">立即上傳同步</button>
+            <button id="btnReloadCloudData" type="button" class="btn-secondary px-3 py-1.5 rounded-lg font-medium cursor-pointer">從雲端重新載入</button>
+          </div>
+        </div>
+
+        <!-- Legacy Local Data Import (shown when non-demo local data exists) -->
+        <div id="accountLegacyImportBox" class="hidden rounded-xl p-3.5 space-y-2" style="background-color: color-mix(in srgb, var(--success) 10%, transparent); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);">
+          <div class="font-semibold text-[var(--success)]">本機原有舊資料</div>
+          <p id="accountLegacyImportDesc" class="text-[var(--foreground)] leading-relaxed">偵測到此瀏覽器保有舊版資料，可一鍵匯入並同步至目前雲端帳號。</p>
+          <button id="btnAccountImportLegacy" type="button" class="btn-primary px-3 py-1.5 rounded-lg font-medium cursor-pointer">匯入本機舊資料覆寫至雲端</button>
+        </div>
+
+        <!-- Change Password -->
+        <form id="formAccountChangePassword" class="pt-3 border-t border-[var(--border)] space-y-2.5">
+          <div class="font-semibold">修改登入密碼</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="accountNewPwd" type="password" minlength="6" autocomplete="new-password" placeholder="新密碼（至少 6 碼）" class="input-ctrl rounded-lg px-3 py-2 text-xs" />
+            <input id="accountNewPwdConfirm" type="password" minlength="6" autocomplete="new-password" placeholder="再次輸入新密碼" class="input-ctrl rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div class="flex justify-end">
+            <button id="btnAccountChangePwd" type="submit" class="btn-secondary px-3 py-1.5 rounded-lg font-medium cursor-pointer">更新密碼</button>
+          </div>
+        </form>
+
+        <!-- Logout -->
+        <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between">
+          <span class="text-[11px] text-[var(--muted-foreground)]">登出前會自動完成未送出的雲端存檔</span>
+          <button id="btnModalLogout" type="button" class="btn-secondary px-3.5 py-1.5 rounded-lg font-medium cursor-pointer text-[var(--error)]">登出帳號</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="no-print fixed bottom-4 right-4 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
 
@@ -1471,24 +1724,150 @@
       }, 3000);
     }
 
-    let storageBackend = 'local'; // 'local' | 'file-api'
+    const SUPABASE_OVERRIDE_KEY = 'order_hub_supabase_override_v1';
+    const SUPABASE_TABLE = 'order_hub_states';
+
+    let storageBackend = 'local'; // 'local' | 'file-api' | 'supabase'
+    let supabaseClient = null;
+    let supabaseIsHostedConfig = false;
+    let currentAuthUser = null;
+    let currentVendorStoreName = '';
+    let isPasswordRecoveryMode = false;
+    let appEnteredForUserId = null;
+
     let fileSaveTimer = null;
     let fileSaveInFlight = false;
     let fileSavePending = false;
 
+    let cloudSaveTimer = null;
+    let cloudSaveInFlight = false;
+    let cloudSavePending = false;
+    let lastCloudSyncText = '尚未同步';
+
+    function getActiveLocalCacheKey() {
+      if (storageBackend === 'supabase' && currentAuthUser?.id) {
+        return `${STORAGE_KEY}_user_${currentAuthUser.id}`;
+      }
+      return STORAGE_KEY;
+    }
+
+    function getLegacyLocalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.orders) || parsed.isDemo) return null;
+        const hasOrders = parsed.orders.length > 0;
+        const hasInv = parsed.inventory && Object.keys(parsed.inventory).length > 0;
+        const hasExp = Array.isArray(parsed.expenses) && parsed.expenses.length > 0;
+        if (!hasOrders && !hasInv && !hasExp) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function resetStateToEmpty() {
+      state = {
+        orders: [],
+        inventory: {},
+        expenses: [],
+        pickedChecks: {},
+        materialChecks: {},
+        savedMappings: {},
+        settings: {
+          autoDeductOnShip: true,
+          lineRules: { leadDays: 5, minQty: 4, pickupLocation: '' }
+        },
+        lastImportBatch: '',
+        lastImportSummary: null,
+        isDemo: false
+      };
+      if (typeof uiState !== 'undefined' && uiState.selectedOrderUids) {
+        uiState.selectedOrderUids.clear();
+      }
+    }
+
     function updateStorageBadge(statusText = '', isError = false) {
       const badge = document.getElementById('storageModeBadge');
+      const modalSyncText = document.getElementById('accountSyncStatusText');
+      if (storageBackend === 'supabase') {
+        lastCloudSyncText = isError
+          ? (statusText || '同步失敗，請點擊重試')
+          : (statusText || '已連線');
+        if (modalSyncText) {
+          modalSyncText.textContent = lastCloudSyncText;
+          modalSyncText.style.color = isError ? 'var(--error)' : 'var(--success)';
+        }
+        if (!badge) return;
+        badge.classList.remove('hidden', 'badge-success', 'badge-error', 'badge-info', 'cursor-pointer');
+        badge.classList.add(isError ? 'badge-error' : 'badge-success', 'cursor-pointer');
+        badge.textContent = isError
+          ? `● 雲端同步失敗（點擊重試）`
+          : `● 雲端資料庫${statusText ? ` · ${statusText}` : ''}`;
+        badge.title = isError
+          ? `${statusText || '同步發生錯誤'} — 點擊立即重新同步`
+          : '已連線 Supabase 雲端資料庫，各業者資料透過 RLS 獨立隔離並自動同步';
+        badge.onclick = () => flushCloudSave(true);
+        return;
+      }
       if (!badge) return;
+      badge.onclick = null;
       if (storageBackend !== 'file-api') {
         badge.classList.add('hidden');
         return;
       }
-      badge.classList.remove('hidden', 'badge-success', 'badge-error');
+      badge.classList.remove('hidden', 'badge-success', 'badge-error', 'cursor-pointer');
       badge.classList.add(isError ? 'badge-error' : 'badge-success');
       badge.textContent = isError
         ? `● data.json 存檔失敗（請確認啟動視窗未關閉）`
         : `● 獨立資料庫 data.json${statusText ? ` · ${statusText}` : ''}`;
       badge.title = '程式與資料已分離：所有變動會自動寫入同資料夾的 data.json，以後直接覆蓋 HTML 即可無痛更新';
+    }
+
+    async function flushCloudSave(notify = false) {
+      if (storageBackend !== 'supabase' || !supabaseClient || !currentAuthUser) return true;
+      if (cloudSaveTimer) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+      }
+      if (cloudSaveInFlight) {
+        cloudSavePending = true;
+        return true;
+      }
+      cloudSaveInFlight = true;
+      cloudSavePending = false;
+      updateStorageBadge('同步中…', false);
+      let ok = false;
+      try {
+        const { error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .upsert({
+            user_id: currentAuthUser.id,
+            store_name: currentVendorStoreName || '',
+            state
+          }, { onConflict: 'user_id' });
+        if (error) throw error;
+        const now = new Date();
+        const ts = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+        updateStorageBadge(`已同步 ${ts}`, false);
+        ok = true;
+        if (notify) showToast('已同步最新資料至雲端資料庫', 'success');
+      } catch (e) {
+        console.error('Supabase cloud save failed', e);
+        const msg = (e?.message || '').includes(SUPABASE_TABLE) || e?.code === '42P01'
+          ? '尚未建立 order_hub_states 資料表，請先在 Supabase SQL Editor 執行 supabase_schema.sql'
+          : (e?.message || '雲端同步失敗');
+        updateStorageBadge(msg, true);
+        if (notify) showToast(msg, 'error');
+      } finally {
+        cloudSaveInFlight = false;
+        if (cloudSavePending) {
+          cloudSavePending = false;
+          await flushCloudSave(false);
+        }
+      }
+      return ok;
     }
 
     async function flushFileSave() {
@@ -1522,9 +1901,18 @@
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(getActiveLocalCacheKey(), JSON.stringify(state));
       } catch (e) {
         console.error('Save failed', e);
+      }
+      if (storageBackend === 'supabase' && supabaseClient && currentAuthUser) {
+        updateStorageBadge('待同步…', false);
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(() => {
+          cloudSaveTimer = null;
+          flushCloudSave(false);
+        }, 500);
+        return;
       }
       if (storageBackend === 'file-api') {
         updateStorageBadge('存檔中…', false);
@@ -1537,7 +1925,13 @@
     }
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-      window.addEventListener('beforeunload', () => {
+      window.addEventListener('beforeunload', (e) => {
+        if (storageBackend === 'supabase' && (cloudSaveTimer || cloudSaveInFlight)) {
+          flushCloudSave(false);
+          e.preventDefault();
+          e.returnValue = '';
+          return;
+        }
         if (storageBackend === 'file-api' && fileSaveTimer && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
           clearTimeout(fileSaveTimer);
           fileSaveTimer = null;
@@ -1598,7 +1992,96 @@
       return metaFixed;
     }
 
+    function refreshLegacyMigrationBanner() {
+      const banner = document.getElementById('localMigrationBanner');
+      const summary = document.getElementById('localMigrationSummary');
+      const modalBox = document.getElementById('accountLegacyImportBox');
+      const modalDesc = document.getElementById('accountLegacyImportDesc');
+      const legacy = storageBackend === 'supabase' ? getLegacyLocalData() : null;
+
+      if (!legacy) {
+        if (banner) banner.classList.add('hidden');
+        if (modalBox) modalBox.classList.add('hidden');
+        return;
+      }
+
+      const orderCount = legacy.orders.length;
+      const invCount = Object.keys(legacy.inventory || {}).length;
+      const desc = `這台電腦保留有 ${orderCount} 筆訂單與 ${invCount} 項庫存紀錄，可直接一鍵匯入到此雲端帳號。`;
+      if (summary) summary.textContent = desc;
+      if (modalDesc) modalDesc.textContent = desc;
+      if (modalBox) modalBox.classList.remove('hidden');
+
+      const dismissedKey = `order_hub_legacy_dismissed_${currentAuthUser?.id || ''}`;
+      const isDismissed = sessionStorage.getItem(dismissedKey) === '1';
+      // Proactively show top banner only when cloud account is still empty or on demo data
+      if (banner) {
+        if (!isDismissed && (state.isDemo || state.orders.length === 0)) {
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+    }
+
     async function loadState() {
+      // 0. Supabase Cloud Database Mode (authenticated multi-vendor)
+      if (storageBackend === 'supabase' && supabaseClient && currentAuthUser) {
+        updateStorageBadge('載入雲端資料中…', false);
+        try {
+          const { data, error } = await supabaseClient
+            .from(SUPABASE_TABLE)
+            .select('store_name, state, updated_at')
+            .eq('user_id', currentAuthUser.id)
+            .maybeSingle();
+          if (error) throw error;
+
+          if (data) {
+            if (data.store_name && data.store_name.trim()) {
+              currentVendorStoreName = data.store_name.trim();
+              updateVendorHeaderUI();
+            }
+            if (data.state && Array.isArray(data.state.orders)) {
+              const fixed = applyParsedState(data.state);
+              try { localStorage.setItem(getActiveLocalCacheKey(), JSON.stringify(state)); } catch {}
+              const now = new Date();
+              updateStorageBadge(`已載入 ${pad2(now.getHours())}:${pad2(now.getMinutes())}`, false);
+              refreshLegacyMigrationBanner();
+              if (fixed) saveState();
+              return;
+            }
+          }
+
+          // First-time vendor account: initialize with demo data and persist to cloud
+          loadDemoData(false);
+          refreshLegacyMigrationBanner();
+          await flushCloudSave(false);
+          return;
+        } catch (e) {
+          console.error('Supabase loadState failed', e);
+          const msg = (e?.message || '').includes(SUPABASE_TABLE) || e?.code === '42P01'
+            ? '尚未建立 order_hub_states 資料表，請先執行 supabase_schema.sql'
+            : '雲端載入失敗，暫以本機快取顯示';
+          updateStorageBadge(msg, true);
+          showToast(msg, 'error');
+          // Fallback to this vendor's isolated per-user local cache only (never another user's data)
+          try {
+            const cachedRaw = localStorage.getItem(getActiveLocalCacheKey());
+            if (cachedRaw) {
+              const parsed = JSON.parse(cachedRaw);
+              if (parsed && Array.isArray(parsed.orders)) {
+                applyParsedState(parsed);
+                refreshLegacyMigrationBanner();
+                return;
+              }
+            }
+          } catch {}
+          resetStateToEmpty();
+          refreshLegacyMigrationBanner();
+          return;
+        }
+      }
+
       // 1. Auto-detect local separated data.json server (/api/data) only on localhost/127.0.0.1
       const isLocalServer = typeof location !== 'undefined' && location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
       if (isLocalServer && typeof fetch === 'function') {
@@ -7196,29 +7679,631 @@
     }
 
 
-    // Standalone theme toggle
+    // Standalone theme toggle (synced across auth screen & app header)
     (function initStandaloneTheme() {
       const savedTheme = localStorage.getItem("tw_shipping_hub_theme");
       if (savedTheme === "dark") document.documentElement.classList.add("dark");
-      const btn = document.getElementById("btnToggleTheme");
+      const btns = [
+        document.getElementById("btnToggleTheme"),
+        document.getElementById("btnAuthToggleTheme")
+      ].filter(Boolean);
       const syncLabel = () => {
-        if (btn) btn.textContent = document.documentElement.classList.contains("dark") ? "淺色" : "深色";
+        const label = document.documentElement.classList.contains("dark") ? "淺色" : "深色";
+        btns.forEach(b => { b.textContent = label; });
       };
       syncLabel();
-      if (btn) {
+      btns.forEach(btn => {
         btn.onclick = () => {
           document.documentElement.classList.toggle("dark");
           localStorage.setItem("tw_shipping_hub_theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
           syncLabel();
         };
-      }
+      });
     })();
+
+    // =========================================================================
+    // MULTI-VENDOR AUTH & SUPABASE BOOT CONTROLLER
+    // =========================================================================
+    let authStateSubscription = null;
+
+    function getSupabaseConfig() {
+      const hosted = (typeof window !== 'undefined' && window.ORDER_HUB_SUPABASE_CONFIG) || {};
+      const hostedUrl = String(hosted.url || '').trim();
+      const hostedKey = String(hosted.anonKey || '').trim();
+      if (hostedUrl && hostedKey) {
+        return { url: hostedUrl, anonKey: hostedKey, isHosted: true, isOverride: false };
+      }
+      try {
+        const raw = localStorage.getItem(SUPABASE_OVERRIDE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const url = String(parsed?.url || '').trim();
+          const anonKey = String(parsed?.anonKey || '').trim();
+          if (url && anonKey) {
+            return { url, anonKey, isHosted: false, isOverride: true };
+          }
+        }
+      } catch {}
+      return { url: '', anonKey: '', isHosted: false, isOverride: false };
+    }
+
+    function translateAuthError(err) {
+      const raw = String(err?.message || err || '').trim();
+      const lower = raw.toLowerCase();
+      if (!raw) return '發生未知錯誤，請稍後再試。';
+      if (lower.includes('invalid login credentials')) return '電子信箱或密碼不正確，請確認後再試。';
+      if (lower.includes('email not confirmed')) return '此帳號尚未完成信箱驗證，請先至信箱點擊驗證連結。';
+      if (lower.includes('user already registered') || lower.includes('already been registered')) return '此電子信箱已經註冊過，請直接切換至「業者登入」或使用「忘記密碼」。';
+      if (lower.includes('password should be at least')) return '密碼長度至少需要 6 個字元。';
+      if (lower.includes('unable to validate email') || lower.includes('invalid email')) return '請輸入正確的電子信箱格式。';
+      if (lower.includes('rate limit') || lower.includes('too many requests')) return '操作過於頻繁，請稍候 1 分鐘後再試。';
+      if (lower.includes('for security purposes')) return '基於安全限制，請稍候幾十秒後再重新寄送。';
+      if (lower.includes('new password should be different')) return '新密碼不可與目前使用的密碼相同。';
+      if (lower.includes('failed to fetch') || lower.includes('network')) return '無法連線至 Supabase 伺服器，請檢查網路狀態或 Project URL 是否正確。';
+      if (lower.includes('invalid api key') || lower.includes('apikey')) return 'Supabase Publishable / anon key 不正確，請檢查連線設定。';
+      return raw;
+    }
+
+    function showAuthAlert(msg, type = 'error') {
+      const el = document.getElementById('authAlert');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.classList.remove('hidden', 'badge-error', 'badge-success', 'badge-info', 'badge-warning');
+      const cls = type === 'success' ? 'badge-success'
+                : type === 'warning' ? 'badge-warning'
+                : type === 'info'    ? 'badge-info'
+                : 'badge-error';
+      el.classList.add(cls);
+      el.textContent = msg;
+    }
+
+    function setAuthButtonBusy(btnId, busy, busyLabel, defaultLabel) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.disabled = busy;
+      btn.style.opacity = busy ? '0.65' : '';
+      btn.textContent = busy ? busyLabel : defaultLabel;
+    }
+
+    function setAuthMode(mode, keepAlert = false) {
+      const tabs = document.getElementById('authModeTabs');
+      const tabLogin = document.getElementById('tabAuthLogin');
+      const tabRegister = document.getElementById('tabAuthRegister');
+      const forms = {
+        login: document.getElementById('formAuthLogin'),
+        register: document.getElementById('formAuthRegister'),
+        forgot: document.getElementById('formAuthForgot'),
+        reset: document.getElementById('formAuthReset')
+      };
+
+      if (!keepAlert) showAuthAlert('');
+      Object.entries(forms).forEach(([k, f]) => {
+        if (!f) return;
+        f.classList.toggle('hidden', k !== mode);
+      });
+
+      const showTabs = mode === 'login' || mode === 'register';
+      if (tabs) tabs.classList.toggle('hidden', !showTabs);
+      if (tabLogin) tabLogin.classList.toggle('active', mode === 'login');
+      if (tabRegister) tabRegister.classList.toggle('active', mode === 'register');
+    }
+
+    function showAuthScreenView(mode = 'login', keepAlert = false) {
+      document.getElementById('authBootScreen')?.classList.add('hidden');
+      document.getElementById('app')?.classList.add('hidden');
+      document.getElementById('authScreen')?.classList.remove('hidden');
+      setAuthMode(mode, keepAlert);
+    }
+
+    function updateVendorHeaderUI() {
+      const accountBar = document.getElementById('vendorAccountBar');
+      const backBtn = document.getElementById('btnBackToAuthSetup');
+      const nameEl = document.getElementById('headerVendorName');
+      const emailEl = document.getElementById('accountModalEmail');
+      const storeInput = document.getElementById('accountStoreNameInput');
+
+      if (storageBackend === 'supabase' && currentAuthUser) {
+        const fallbackName = (currentAuthUser.email || '').split('@')[0] || '業者帳號';
+        const displayName = (currentVendorStoreName || currentAuthUser.user_metadata?.store_name || fallbackName).trim();
+        currentVendorStoreName = currentVendorStoreName || currentAuthUser.user_metadata?.store_name || '';
+        if (nameEl) nameEl.textContent = displayName;
+        if (emailEl) emailEl.textContent = currentAuthUser.email || '';
+        if (storeInput) storeInput.value = currentVendorStoreName || '';
+        accountBar?.classList.remove('hidden');
+        backBtn?.classList.add('hidden');
+      } else {
+        accountBar?.classList.add('hidden');
+        const cfg = getSupabaseConfig();
+        if (backBtn) backBtn.classList.toggle('hidden', cfg.isHosted);
+      }
+    }
+
+    async function enterAppForUser(user) {
+      if (!user) return;
+      if (appEnteredForUserId === user.id && !document.getElementById('app')?.classList.contains('hidden')) {
+        return;
+      }
+      currentAuthUser = user;
+      currentVendorStoreName = String(user.user_metadata?.store_name || '').trim();
+      storageBackend = 'supabase';
+      appEnteredForUserId = user.id;
+
+      updateVendorHeaderUI();
+      document.getElementById('authBootScreen')?.classList.add('hidden');
+      document.getElementById('authScreen')?.classList.add('hidden');
+      document.getElementById('app')?.classList.remove('hidden');
+
+      await loadState();
+      renderAll();
+    }
+
+    async function enterLocalTrialMode() {
+      currentAuthUser = null;
+      currentVendorStoreName = '';
+      appEnteredForUserId = null;
+      storageBackend = 'local';
+      updateVendorHeaderUI();
+      updateStorageBadge('', false);
+      document.getElementById('localMigrationBanner')?.classList.add('hidden');
+      document.getElementById('authBootScreen')?.classList.add('hidden');
+      document.getElementById('authScreen')?.classList.add('hidden');
+      document.getElementById('app')?.classList.remove('hidden');
+      await loadState();
+      renderAll();
+      showToast('已進入本機離線模式（資料僅存於此瀏覽器）', 'info');
+    }
+
+    async function handleSignOut() {
+      const modal = document.getElementById('vendorAccountModal');
+      if (modal) modal.classList.add('hidden');
+      if (storageBackend === 'supabase' && (cloudSaveTimer || cloudSaveInFlight)) {
+        await flushCloudSave(false);
+      }
+      try {
+        if (supabaseClient) {
+          await supabaseClient.auth.signOut();
+        }
+      } catch (e) {
+        console.error('Sign out error', e);
+      }
+      currentAuthUser = null;
+      currentVendorStoreName = '';
+      appEnteredForUserId = null;
+      isPasswordRecoveryMode = false;
+      storageBackend = 'local';
+      resetStateToEmpty();
+      updateVendorHeaderUI();
+      updateStorageBadge('', false);
+      document.getElementById('localMigrationBanner')?.classList.add('hidden');
+      showAuthScreenView('login', false);
+      showToast('已登出帳號', 'info');
+    }
+
+    async function migrateLegacyLocalToCloud() {
+      const legacy = getLegacyLocalData();
+      if (!legacy) {
+        showToast('找不到可匯入的本機舊資料', 'warning');
+        refreshLegacyMigrationBanner();
+        return;
+      }
+      const orderCount = legacy.orders.length;
+      const invCount = Object.keys(legacy.inventory || {}).length;
+      if (!confirm(`確定要將本機原有的 ${orderCount} 筆訂單與 ${invCount} 項庫存匯入並覆寫到此雲端帳號嗎？`)) {
+        return;
+      }
+      applyParsedState(legacy);
+      state.isDemo = false;
+      renderAll();
+      const ok = await flushCloudSave(false);
+      if (ok) {
+        const dismissedKey = `order_hub_legacy_dismissed_${currentAuthUser?.id || ''}`;
+        sessionStorage.setItem(dismissedKey, '1');
+        document.getElementById('localMigrationBanner')?.classList.add('hidden');
+        document.getElementById('vendorAccountModal')?.classList.add('hidden');
+        showToast(`已成功將 ${orderCount} 筆本機舊資料匯入並同步至雲端！`, 'success');
+      }
+    }
+
+    function initSupabaseClientFromConfig() {
+      const cfg = getSupabaseConfig();
+      supabaseIsHostedConfig = cfg.isHosted;
+      const uncfgBox = document.getElementById('authUnconfiguredBox');
+      const overrideFooter = document.getElementById('authOverrideFooter');
+      const urlInput = document.getElementById('quickSupabaseUrl');
+      const keyInput = document.getElementById('quickSupabaseKey');
+
+      if (urlInput && !cfg.isHosted) urlInput.value = cfg.url || '';
+      if (keyInput && !cfg.isHosted) keyInput.value = cfg.anonKey || '';
+
+      if (authStateSubscription) {
+        try { authStateSubscription.unsubscribe(); } catch {}
+        authStateSubscription = null;
+      }
+
+      if (!cfg.url || !cfg.anonKey) {
+        supabaseClient = null;
+        uncfgBox?.classList.remove('hidden');
+        overrideFooter?.classList.add('hidden');
+        return false;
+      }
+
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        supabaseClient = null;
+        uncfgBox?.classList.remove('hidden');
+        showAuthAlert('無法載入 Supabase SDK（請確認網路連線正常後重新整理頁面）。', 'error');
+        return false;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        });
+        uncfgBox?.classList.add('hidden');
+        overrideFooter?.classList.toggle('hidden', !cfg.isOverride);
+        return true;
+      } catch (e) {
+        console.error('Supabase createClient failed', e);
+        supabaseClient = null;
+        uncfgBox?.classList.remove('hidden');
+        showAuthAlert(`Supabase 初始化失敗：${translateAuthError(e)}`, 'error');
+        return false;
+      }
+    }
+
+    function bindAuthAndAccountEvents() {
+      // Auth Mode Tabs & Links
+      document.getElementById('tabAuthLogin')?.addEventListener('click', () => setAuthMode('login'));
+      document.getElementById('tabAuthRegister')?.addEventListener('click', () => setAuthMode('register'));
+      document.getElementById('btnSwitchForgot')?.addEventListener('click', () => {
+        const loginEmail = document.getElementById('loginEmail')?.value?.trim();
+        const forgotInput = document.getElementById('forgotEmail');
+        if (loginEmail && forgotInput && !forgotInput.value) forgotInput.value = loginEmail;
+        setAuthMode('forgot');
+      });
+      document.getElementById('btnBackToLoginFromForgot')?.addEventListener('click', () => setAuthMode('login'));
+
+      // Show/Hide Password Toggles
+      document.querySelectorAll('[data-toggle-pwd]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-toggle-pwd');
+          const input = document.getElementById(targetId);
+          if (!input) return;
+          const showing = input.type === 'text';
+          input.type = showing ? 'password' : 'text';
+          btn.textContent = showing ? '顯示' : '隱藏';
+        });
+      });
+
+      // Unconfigured Quick Config & Local Trial
+      document.getElementById('btnToggleQuickConfig')?.addEventListener('click', () => {
+        document.getElementById('formQuickSupabaseConfig')?.classList.toggle('hidden');
+      });
+      document.getElementById('btnEditQuickConfig')?.addEventListener('click', () => {
+        document.getElementById('authUnconfiguredBox')?.classList.remove('hidden');
+        document.getElementById('formQuickSupabaseConfig')?.classList.remove('hidden');
+      });
+      document.getElementById('btnEnterLocalTrial')?.addEventListener('click', () => enterLocalTrialMode());
+      document.getElementById('btnBackToAuthSetup')?.addEventListener('click', () => {
+        showAuthScreenView('login', false);
+      });
+
+      document.getElementById('formQuickSupabaseConfig')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const url = document.getElementById('quickSupabaseUrl')?.value?.trim() || '';
+        const anonKey = document.getElementById('quickSupabaseKey')?.value?.trim() || '';
+        if (!/^https:\/\/.+\.supabase\.co/i.test(url)) {
+          showAuthAlert('Supabase Project URL 格式應類似 https://xxxx.supabase.co', 'warning');
+          return;
+        }
+        localStorage.setItem(SUPABASE_OVERRIDE_KEY, JSON.stringify({ url, anonKey }));
+        showAuthAlert('已套用 Supabase 連線設定，請直接登入或註冊帳號！', 'success');
+        document.getElementById('formQuickSupabaseConfig')?.classList.add('hidden');
+        await bootstrapAuthLifecycle(true);
+      });
+
+      document.getElementById('btnClearQuickConfig')?.addEventListener('click', () => {
+        localStorage.removeItem(SUPABASE_OVERRIDE_KEY);
+        const urlInput = document.getElementById('quickSupabaseUrl');
+        const keyInput = document.getElementById('quickSupabaseKey');
+        if (urlInput) urlInput.value = '';
+        if (keyInput) keyInput.value = '';
+        initSupabaseClientFromConfig();
+        showAuthAlert('已清除瀏覽器暫存的連線設定。', 'info');
+      });
+
+      // Login Submit
+      document.getElementById('formAuthLogin')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) {
+          showAuthAlert('尚未完成 Supabase 連線設定，請先於上方設定 Project URL 與 Publishable / anon key。', 'warning');
+          return;
+        }
+        const email = document.getElementById('loginEmail')?.value?.trim() || '';
+        const password = document.getElementById('loginPassword')?.value || '';
+        showAuthAlert('');
+        setAuthButtonBusy('btnLoginSubmit', true, '登入中…', '登入系統');
+        try {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          if (data?.user) {
+            await enterAppForUser(data.user);
+            showToast('歡迎回來！已載入您的雲端資料', 'success');
+          }
+        } catch (err) {
+          showAuthAlert(translateAuthError(err), 'error');
+        } finally {
+          setAuthButtonBusy('btnLoginSubmit', false, '登入中…', '登入系統');
+        }
+      });
+
+      // Register Submit
+      document.getElementById('formAuthRegister')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) {
+          showAuthAlert('尚未完成 Supabase 連線設定，請先於上方設定 Project URL 與 Publishable / anon key。', 'warning');
+          return;
+        }
+        const storeName = document.getElementById('registerStoreName')?.value?.trim() || '';
+        const email = document.getElementById('registerEmail')?.value?.trim() || '';
+        const password = document.getElementById('registerPassword')?.value || '';
+        const confirmPwd = document.getElementById('registerPasswordConfirm')?.value || '';
+        if (!storeName) {
+          showAuthAlert('請填寫店家／業者名稱。', 'warning');
+          return;
+        }
+        if (password.length < 6) {
+          showAuthAlert('密碼長度至少需要 6 個字元。', 'warning');
+          return;
+        }
+        if (password !== confirmPwd) {
+          showAuthAlert('兩次輸入的密碼不一致，請重新確認。', 'error');
+          return;
+        }
+        showAuthAlert('');
+        setAuthButtonBusy('btnRegisterSubmit', true, '註冊中…', '註冊帳號並開始使用');
+        try {
+          const redirectUrl = (location.origin && location.origin !== 'null')
+            ? `${location.origin}${location.pathname}`
+            : undefined;
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { store_name: storeName },
+              ...(redirectUrl ? { emailRedirectTo: redirectUrl } : {})
+            }
+          });
+          if (error) throw error;
+          if (data?.session && data?.user) {
+            await enterAppForUser(data.user);
+            showToast(`註冊成功！歡迎 ${storeName} 使用訂單統整小工具`, 'success');
+          } else {
+            const loginEmailEl = document.getElementById('loginEmail');
+            if (loginEmailEl) loginEmailEl.value = email;
+            setAuthMode('login', true);
+            showAuthAlert(`註冊成功！系統已寄送驗證信至 ${email}，請先至信箱點擊驗證連結後再回來登入。`, 'success');
+          }
+        } catch (err) {
+          showAuthAlert(translateAuthError(err), 'error');
+        } finally {
+          setAuthButtonBusy('btnRegisterSubmit', false, '註冊中…', '註冊帳號並開始使用');
+        }
+      });
+
+      // Forgot Password Submit
+      document.getElementById('formAuthForgot')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) {
+          showAuthAlert('尚未完成 Supabase 連線設定，無法寄送重設密碼信。', 'warning');
+          return;
+        }
+        const email = document.getElementById('forgotEmail')?.value?.trim() || '';
+        showAuthAlert('');
+        setAuthButtonBusy('btnForgotSubmit', true, '寄送中…', '寄送重設密碼信');
+        try {
+          const redirectUrl = (location.origin && location.origin !== 'null')
+            ? `${location.origin}${location.pathname}`
+            : undefined;
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(
+            email,
+            redirectUrl ? { redirectTo: redirectUrl } : undefined
+          );
+          if (error) throw error;
+          showAuthAlert(`已寄出重設密碼信至 ${email}，請檢查收件匣（及垃圾信件匣）並點擊連結設定新密碼。`, 'success');
+        } catch (err) {
+          showAuthAlert(translateAuthError(err), 'error');
+        } finally {
+          setAuthButtonBusy('btnForgotSubmit', false, '寄送中…', '寄送重設密碼信');
+        }
+      });
+
+      // Reset Password Submit (from Recovery Email Link)
+      document.getElementById('formAuthReset')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) return;
+        const pwd = document.getElementById('resetNewPassword')?.value || '';
+        const confirmPwd = document.getElementById('resetNewPasswordConfirm')?.value || '';
+        if (pwd.length < 6) {
+          showAuthAlert('新密碼至少需要 6 個字元。', 'warning');
+          return;
+        }
+        if (pwd !== confirmPwd) {
+          showAuthAlert('兩次輸入的新密碼不一致。', 'error');
+          return;
+        }
+        showAuthAlert('');
+        setAuthButtonBusy('btnResetSubmit', true, '儲存中…', '儲存新密碼並進入系統');
+        try {
+          const { data, error } = await supabaseClient.auth.updateUser({ password: pwd });
+          if (error) throw error;
+          isPasswordRecoveryMode = false;
+          if (window.history && window.history.replaceState && location.hash) {
+            window.history.replaceState(null, '', location.pathname + location.search);
+          }
+          const user = data?.user || (await supabaseClient.auth.getUser())?.data?.user;
+          if (user) {
+            await enterAppForUser(user);
+            showToast('新密碼已設定完成！', 'success');
+          } else {
+            setAuthMode('login', true);
+            showAuthAlert('新密碼已設定完成，請使用新密碼登入。', 'success');
+          }
+        } catch (err) {
+          showAuthAlert(translateAuthError(err), 'error');
+        } finally {
+          setAuthButtonBusy('btnResetSubmit', false, '儲存中…', '儲存新密碼並進入系統');
+        }
+      });
+
+      // Header & Account Modal Actions
+      const accountModal = document.getElementById('vendorAccountModal');
+      document.getElementById('btnOpenAccountModal')?.addEventListener('click', () => {
+        updateVendorHeaderUI();
+        refreshLegacyMigrationBanner();
+        accountModal?.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseAccountModal')?.addEventListener('click', () => {
+        accountModal?.classList.add('hidden');
+      });
+      accountModal?.addEventListener('click', (e) => {
+        if (e.target === accountModal) accountModal.classList.add('hidden');
+      });
+      document.getElementById('btnLogout')?.addEventListener('click', handleSignOut);
+      document.getElementById('btnModalLogout')?.addEventListener('click', handleSignOut);
+
+      document.getElementById('formAccountStoreName')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient || !currentAuthUser) return;
+        const newName = document.getElementById('accountStoreNameInput')?.value?.trim() || '';
+        if (!newName) {
+          showToast('請輸入店家名稱', 'warning');
+          return;
+        }
+        currentVendorStoreName = newName;
+        updateVendorHeaderUI();
+        try {
+          await supabaseClient.auth.updateUser({ data: { store_name: newName } });
+          await flushCloudSave(false);
+          showToast('已更新店家名稱', 'success');
+        } catch (err) {
+          showToast(`更新失敗：${translateAuthError(err)}`, 'error');
+        }
+      });
+
+      document.getElementById('btnManualCloudSync')?.addEventListener('click', () => flushCloudSave(true));
+      document.getElementById('btnReloadCloudData')?.addEventListener('click', async () => {
+        if (!confirm('確定要從雲端重新載入資料嗎？若剛有尚未同步的變更可能會被覆寫。')) return;
+        await loadState();
+        renderAll();
+        showToast('已從雲端重新載入最新資料', 'success');
+      });
+
+      document.getElementById('formAccountChangePassword')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient || !currentAuthUser) return;
+        const pwdEl = document.getElementById('accountNewPwd');
+        const confirmEl = document.getElementById('accountNewPwdConfirm');
+        const pwd = pwdEl?.value || '';
+        const confirmPwd = confirmEl?.value || '';
+        if (pwd.length < 6) {
+          showToast('新密碼至少需要 6 個字元', 'warning');
+          return;
+        }
+        if (pwd !== confirmPwd) {
+          showToast('兩次輸入的新密碼不一致', 'error');
+          return;
+        }
+        setAuthButtonBusy('btnAccountChangePwd', true, '更新中…', '更新密碼');
+        try {
+          const { error } = await supabaseClient.auth.updateUser({ password: pwd });
+          if (error) throw error;
+          if (pwdEl) pwdEl.value = '';
+          if (confirmEl) confirmEl.value = '';
+          showToast('登入密碼已更新成功', 'success');
+        } catch (err) {
+          showToast(translateAuthError(err), 'error');
+        } finally {
+          setAuthButtonBusy('btnAccountChangePwd', false, '更新中…', '更新密碼');
+        }
+      });
+
+      // Legacy Local Data Migration
+      document.getElementById('btnMigrateLocalToCloud')?.addEventListener('click', migrateLegacyLocalToCloud);
+      document.getElementById('btnAccountImportLegacy')?.addEventListener('click', migrateLegacyLocalToCloud);
+      document.getElementById('btnDismissLocalMigration')?.addEventListener('click', () => {
+        const dismissedKey = `order_hub_legacy_dismissed_${currentAuthUser?.id || ''}`;
+        sessionStorage.setItem(dismissedKey, '1');
+        document.getElementById('localMigrationBanner')?.classList.add('hidden');
+      });
+    }
+
+    async function bootstrapAuthLifecycle(keepAlert = false) {
+      const hasClient = initSupabaseClientFromConfig();
+      if (!hasClient || !supabaseClient) {
+        showAuthScreenView('login', keepAlert);
+        return;
+      }
+
+      const urlHasRecovery = /type=recovery/i.test(location.hash || '') || /type=recovery/i.test(location.search || '');
+      if (urlHasRecovery) {
+        isPasswordRecoveryMode = true;
+      }
+
+      const { data: listenerData } = supabaseClient.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          isPasswordRecoveryMode = true;
+          showAuthScreenView('reset', false);
+          return;
+        }
+        if (event === 'SIGNED_OUT') {
+          currentAuthUser = null;
+          currentVendorStoreName = '';
+          appEnteredForUserId = null;
+          isPasswordRecoveryMode = false;
+          storageBackend = 'local';
+          resetStateToEmpty();
+          updateVendorHeaderUI();
+          showAuthScreenView('login', false);
+          return;
+        }
+        if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user && !isPasswordRecoveryMode) {
+          await enterAppForUser(session.user);
+        }
+      });
+      authStateSubscription = listenerData?.subscription || null;
+
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
+        if (isPasswordRecoveryMode) {
+          showAuthScreenView('reset', false);
+          return;
+        }
+        if (data?.session?.user) {
+          await enterAppForUser(data.session.user);
+          return;
+        }
+        showAuthScreenView('login', keepAlert);
+      } catch (err) {
+        console.error('Supabase getSession failed', err);
+        showAuthScreenView('login', false);
+        showAuthAlert(`檢查登入狀態失敗：${translateAuthError(err)}`, 'error');
+      }
+    }
 
     // Init
     bindEvents();
+    bindAuthAndAccountEvents();
     (async function initApp() {
-      await loadState();
-      renderAll();
+      await bootstrapAuthLifecycle(false);
     })();
   </script>
 </body>
