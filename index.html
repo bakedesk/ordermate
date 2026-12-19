@@ -842,44 +842,127 @@
 
     <!-- ==================== TAB 3: INVENTORY ==================== -->
     <section id="tab-inventory" class="hidden space-y-3">
-      <div class="surface-card rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2 flex-1 flex-wrap">
-          <input id="invSearch" type="text" placeholder="搜尋商品名稱、規格或貨號..." class="input-ctrl text-xs px-3 py-2 rounded-lg flex-1 min-w-[180px]" />
-          <select id="invFilter" class="input-ctrl text-xs px-2.5 py-2 rounded-lg cursor-pointer">
-            <option value="all">全部商品</option>
-            <option value="shortage">缺貨（庫存不足以出貨）</option>
-            <option value="low">低庫存警示</option>
-            <option value="ok">庫存充足</option>
-            <option value="bundle">只看組合／禮袋商品</option>
-            <option value="single">只看一般單品／內容物</option>
-          </select>
+      <!-- Top Control Bar: Demand Tabs + Actions -->
+      <div class="surface-card rounded-xl p-3 space-y-2.5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <!-- Demand Segmentation Tabs -->
+          <div class="inline-flex p-1 rounded-lg surface-subtle gap-1 text-xs self-start flex-wrap">
+            <button type="button" data-inv-demand-tab="active" class="subtab-btn active px-3 py-1.5 rounded-md cursor-pointer flex items-center gap-1.5">
+              <span>有待出貨需求</span>
+              <span id="invTabActiveCount" class="font-mono opacity-80">0</span>
+              <span id="invTabActiveShortage" class="hidden px-1.5 py-0.2 rounded-full badge-error font-mono text-[10px]">缺 0</span>
+            </button>
+            <button type="button" data-inv-demand-tab="idle" class="subtab-btn px-3 py-1.5 rounded-md cursor-pointer flex items-center gap-1.5">
+              <span>目前無訂單</span>
+              <span id="invTabIdleCount" class="font-mono opacity-80">0</span>
+            </button>
+            <button type="button" data-inv-demand-tab="all" class="subtab-btn px-3 py-1.5 rounded-md cursor-pointer flex items-center gap-1.5">
+              <span>全部品項</span>
+              <span id="invTabAllCount" class="font-mono opacity-80">0</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="md:hidden flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
+              <input id="toggleAutoDeductMobile" type="checkbox" class="accent-[var(--primary)]" />
+              <span>寄出自動扣庫存</span>
+            </label>
+            <button id="btnOpenSkuMerge" type="button" class="btn-secondary text-xs px-2.5 py-2 rounded-lg cursor-pointer flex items-center gap-1.5">
+              <span>品項整合／別名</span>
+              <span id="invAliasCountBadge" class="hidden px-1.5 py-0.2 rounded-full badge-info font-mono text-[10px]">0</span>
+            </button>
+            <button id="btnExportInvCsv" type="button" class="btn-secondary text-xs px-2.5 py-2 rounded-lg cursor-pointer">匯出庫存 CSV</button>
+            <button id="btnOpenAddSku" type="button" class="btn-primary text-xs px-3 py-2 rounded-lg cursor-pointer">+ 新增商品庫存</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <label class="md:hidden flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
-            <input id="toggleAutoDeductMobile" type="checkbox" class="accent-[var(--primary)]" />
-            <span>寄出自動扣庫存</span>
-          </label>
-          <button id="btnExportInvCsv" class="btn-secondary text-xs px-2.5 py-2 rounded-lg cursor-pointer">匯出庫存 CSV</button>
-          <button id="btnOpenAddSku" class="btn-primary text-xs px-3 py-2 rounded-lg cursor-pointer">+ 新增商品庫存</button>
+
+        <!-- Search, Status Filter & Contextual Batch Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-wrap pt-2 border-t border-[var(--card-border)]">
+          <input id="invSearch" type="text" placeholder="搜尋商品名稱、規格、貨號或已歸戶別名..." class="input-ctrl text-xs px-3 py-1.5 rounded-lg flex-1 min-w-[180px]" />
+          <select id="invFilter" class="input-ctrl text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">
+            <option value="all">全部狀態</option>
+            <option value="shortage">缺貨（庫存不足以出貨）</option>
+            <option value="low">低庫存警示（有訂單且偏低）</option>
+            <option value="ok">庫存充足（有訂單）</option>
+            <option value="idle_stocked">無待出貨・有現貨</option>
+            <option value="idle_empty">無待出貨・0 庫存</option>
+          </select>
+          <button id="btnCleanIdleEmpty" type="button" class="hidden btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer text-[var(--error)]">清理 0 庫存無訂單</button>
+          <div id="invSelectionBar" class="hidden flex items-center gap-2 px-2.5 py-1 rounded-lg badge-info text-xs">
+            <span>已勾選 <strong id="invSelectedCount" class="font-mono">0</strong> 項</span>
+            <button id="btnMergeSelectedSkus" type="button" class="btn-primary text-[11px] px-2.5 py-1 rounded cursor-pointer">合併為同一品項</button>
+            <button id="btnClearSelectedSkus" type="button" class="text-[11px] underline cursor-pointer opacity-80 hover:opacity-100">取消</button>
+          </div>
+        </div>
+
+        <!-- Smart Duplicate / Noise Detection Hint -->
+        <div id="invSmartHintBanner" class="hidden rounded-lg px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--primary) 8%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);">
+          <span id="invSmartHintText" class="text-[var(--foreground)]"></span>
+          <button id="btnInvSmartOrganize" type="button" class="btn-primary text-[11px] px-2.5 py-1 rounded-md cursor-pointer shrink-0">立即整理品項</button>
         </div>
       </div>
 
-      <div class="surface-card rounded-xl overflow-hidden">
+      <!-- UPPER SECTION: Single / Component SKUs (Directly Editable) -->
+      <div id="invSingleSection" class="surface-card rounded-xl overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--foreground) 2.5%, transparent);">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-xs font-bold text-[var(--foreground)]">單品／內容物庫存</h3>
+            <span id="invSingleCountBadge" class="px-1.5 py-0.5 rounded-full surface-subtle font-mono text-[11px] text-[var(--muted-foreground)]">0 項</span>
+            <span class="text-[11px] text-[var(--muted-foreground)]">可直接調整現貨數量或補貨；調整後下方組合「可組份數」會自動重算</span>
+          </div>
+          <div id="invSingleSummary" class="flex items-center gap-1.5 text-[11px]"></div>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
-                <th class="py-2.5 px-3">商品名稱 / 規格</th>
-                <th class="py-2.5 px-3 whitespace-nowrap">貨號 / SKU</th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">現有庫存</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">待出貨保留</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">可用庫存</th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">警戒值</th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">狀態</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">操作</th>
+                <th class="py-2 pl-3 pr-1 text-center w-8" title="勾選欲合併的重複品項">選</th>
+                <th class="py-2 px-2.5">商品名稱 / 規格</th>
+                <th class="py-2 px-2.5 whitespace-nowrap">貨號 / SKU</th>
+                <th class="py-2 px-2.5 text-center whitespace-nowrap">現有庫存（可輸入）</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">待出貨保留</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">可用庫存</th>
+                <th class="py-2 px-2.5 text-center whitespace-nowrap">警戒值</th>
+                <th class="py-2 px-2.5 text-center whitespace-nowrap">狀態</th>
+                <th class="py-2 px-3 text-right whitespace-nowrap">操作</th>
               </tr>
             </thead>
-            <tbody id="inventoryTableBody" class="divide-y divide-[var(--card-border)]">
+            <tbody id="inventorySingleTableBody" class="divide-y divide-[var(--card-border)]">
+              <!-- rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LOWER SECTION: Bundle / Recipe SKUs (Auto-Calculated) -->
+      <div id="invBundleSection" class="surface-card rounded-xl overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--primary) 4%, transparent);">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-xs font-bold text-[var(--foreground)]">組合配方商品（禮袋／多入組）</h3>
+            <span id="invBundleCountBadge" class="px-1.5 py-0.5 rounded-full badge-info font-mono text-[11px]">0 項</span>
+            <span class="text-[11px] text-[var(--muted-foreground)]">由上方單品庫存自動換算「可組份數」，不需直接輸入庫存</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div id="invBundleSummary" class="flex items-center gap-1.5 text-[11px]"></div>
+            <button id="btnOpenAddBundle" type="button" class="btn-secondary text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">+ 新增組合配方</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
+                <th class="py-2 pl-3 pr-1 text-center w-8" title="勾選欲合併的重複品項">選</th>
+                <th class="py-2 px-2.5">組合名稱 / 內容物配方</th>
+                <th class="py-2 px-2.5 whitespace-nowrap">貨號 / SKU</th>
+                <th class="py-2 px-2.5 text-center whitespace-nowrap">可組份數（自動換算）</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">待出貨保留</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">可用組數</th>
+                <th class="py-2 px-2.5 text-center whitespace-nowrap">警戒值</th>
+                <th class="py-2 px-2.5 text-center whitespace-nowrap">狀態</th>
+                <th class="py-2 px-3 text-right whitespace-nowrap">操作</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryBundleTableBody" class="divide-y divide-[var(--card-border)]">
               <!-- rendered by JS -->
             </tbody>
           </table>
@@ -1509,6 +1592,151 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: SKU MERGE & ALIAS MANAGER ==================== -->
+  <div id="skuMergeModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="surface-card rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold">品項整合與跨平台別名管理</h3>
+          <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">把賣貨便、好賣+、LINE、咖啡廳不同寫法的同一商品歸戶整合，並自動記住供日後匯入轉換</p>
+        </div>
+        <button id="btnCloseSkuMergeModal" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-lg leading-none cursor-pointer px-1">&times;</button>
+      </div>
+
+      <!-- Modal Sub-tabs -->
+      <div class="px-4 pt-3 pb-2 border-b border-[var(--card-border)]">
+        <div class="inline-flex p-1 rounded-lg surface-subtle gap-1 text-xs flex-wrap">
+          <button type="button" data-merge-modal-tab="merge" class="subtab-btn active px-3 py-1.5 rounded-md cursor-pointer">合併重複品項</button>
+          <button type="button" data-merge-modal-tab="cleanup" class="subtab-btn px-3 py-1.5 rounded-md cursor-pointer flex items-center gap-1">
+            <span>一鍵清理雜訊</span>
+            <span id="mergeTabCleanupCount" class="font-mono opacity-80">0</span>
+          </button>
+          <button type="button" data-merge-modal-tab="aliases" class="subtab-btn px-3 py-1.5 rounded-md cursor-pointer flex items-center gap-1">
+            <span>已記住別名表</span>
+            <span id="mergeTabAliasCount" class="font-mono opacity-80">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 overflow-y-auto text-xs space-y-3 flex-1">
+        <!-- TAB 1: MERGE DUPLICATE SKUS -->
+        <div id="skuMergePanelMerge" class="space-y-3">
+          <!-- Auto-detected suspected duplicates -->
+          <div id="mergeSuggestedBox" class="hidden rounded-xl p-3 space-y-2" style="background-color: color-mix(in srgb, var(--primary) 6%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);">
+            <div class="font-semibold text-[var(--foreground)]">系統偵測到的疑似重複品項（點擊「帶入此組」即可快速合併）</div>
+            <div id="mergeSuggestedList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+          </div>
+
+          <!-- Step 1: Select items to merge -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="font-semibold text-[var(--foreground)]">步驟 1：勾選要合併的品項（可選 2 項以上，或選 1 項改標準品名）</label>
+            </div>
+            <input id="mergeSourceSearch" type="text" placeholder="搜尋品項名稱快速勾選..." class="input-ctrl w-full px-2.5 py-1.5 rounded-lg text-xs" />
+            <div id="mergeSourceList" class="max-h-44 overflow-y-auto space-y-1 pr-1"></div>
+          </div>
+
+          <!-- Step 2: Set canonical target name -->
+          <div class="pt-2 border-t border-[var(--card-border)] space-y-2">
+            <div class="font-semibold text-[var(--foreground)]">步驟 2：設定整合後的「標準品名／規格」</div>
+            <div id="mergeQuickTargetBtns" class="flex flex-wrap gap-1.5"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[var(--muted-foreground)] mb-1">標準商品名稱 *</label>
+                <input id="mergeTargetName" type="text" list="skuDatalist" placeholder="例：焙茶太妃方塊磅" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[var(--muted-foreground)] mb-1">標準規格／口味（無規格可留空）</label>
+                <input id="mergeTargetVariant" type="text" placeholder="例：焙茶太妃酥頂磅" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 items-center">
+              <div>
+                <label class="block text-[var(--muted-foreground)] mb-1">單品庫存數量合併方式</label>
+                <select id="mergeStockMode" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg text-xs">
+                  <option value="sum">加總所有合併品項的現有庫存（推薦）</option>
+                  <option value="keep_target">只保留標準品名原本的現有庫存</option>
+                </select>
+              </div>
+              <label class="flex items-start gap-2 cursor-pointer select-none pt-3 sm:pt-4">
+                <input id="mergeSaveAlias" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4 mt-0.5 cursor-pointer" />
+                <span>記住別名規則（以後匯入同平台名稱自動轉換）</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Preview & Execute -->
+          <div id="mergePreviewSummary" class="surface-subtle rounded-xl p-3"></div>
+          <div class="flex justify-end">
+            <button id="btnExecuteSkuMerge" type="button" class="btn-primary px-4 py-2 rounded-lg font-medium cursor-pointer">確認合併品項</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: ONE-CLICK NOISE CLEANUP -->
+        <div id="skuMergePanelCleanup" class="hidden space-y-3">
+          <div class="surface-subtle rounded-xl p-3 text-[var(--muted-foreground)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">自動清理平台匯入的重複雜訊</div>
+            <div>自動處理常見格式問題：如品名重複貼兩次（例：<code class="font-mono">貓掌抹茶費南雪 貓掌抹茶費南雪</code>）、或規格欄與品名完全相同造成的重複括號（例：<code class="font-mono">方塊磅 焙茶太妃酥頂（方塊磅 焙茶太妃酥頂）</code>）。往後匯入新訂單也會自動套用清理！</div>
+          </div>
+          <div class="surface-card rounded-xl overflow-hidden">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
+                  <th class="py-2 px-2.5">原品項名稱</th>
+                  <th class="py-2 px-2.5">清理後名稱</th>
+                  <th class="py-2 px-2.5 text-right whitespace-nowrap">處理方式</th>
+                </tr>
+              </thead>
+              <tbody id="cleanupPreviewBody" class="divide-y divide-[var(--card-border)]"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="cleanupSaveAlias" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4 cursor-pointer" />
+              <span>同時把原雜訊名稱記住為別名規則</span>
+            </label>
+            <button id="btnRunSkuCleanup" type="button" class="btn-primary px-4 py-2 rounded-lg font-medium cursor-pointer">一鍵套用清理</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: SAVED ALIAS TABLE -->
+        <div id="skuMergePanelAliases" class="hidden space-y-3">
+          <form id="formAddManualAlias" class="surface-subtle rounded-xl p-3 space-y-2">
+            <div class="font-semibold text-[var(--foreground)]">+ 手動新增別名對應規則</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="manualAliasName" type="text" placeholder="平台原始品名 *（例：紅烏龍黑巧費南雪）" class="input-ctrl px-2.5 py-1.5 rounded-lg" required />
+              <input id="manualAliasVariant" type="text" placeholder="平台原始規格（選填）" class="input-ctrl px-2.5 py-1.5 rounded-lg" />
+              <input id="manualTargetName" type="text" list="skuDatalist" placeholder="對應標準品名 *（例：紅烏黑巧費南雪）" class="input-ctrl px-2.5 py-1.5 rounded-lg" required />
+              <div class="flex gap-2">
+                <input id="manualTargetVariant" type="text" placeholder="標準規格（選填）" class="input-ctrl flex-1 px-2.5 py-1.5 rounded-lg" />
+                <button type="submit" class="btn-primary px-3 py-1.5 rounded-lg font-medium cursor-pointer shrink-0">新增</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input id="aliasListSearch" type="text" placeholder="搜尋別名或標準品名..." class="input-ctrl flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg" />
+            <button id="btnReapplyAliases" type="button" class="btn-secondary px-3 py-1.5 rounded-lg cursor-pointer">重新套用到現有資料</button>
+          </div>
+
+          <div class="surface-card rounded-xl overflow-hidden">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
+                  <th class="py-2 px-2.5">平台原始名稱（別名）</th>
+                  <th class="py-2 px-2.5">自動轉換為（標準品名）</th>
+                  <th class="py-2 px-2.5 text-right whitespace-nowrap">操作</th>
+                </tr>
+              </thead>
+              <tbody id="aliasRulesTableBody" class="divide-y divide-[var(--card-border)]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Vendor Account & Cloud Sync Modal -->
   <div id="vendorAccountModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="surface-card rounded-2xl max-w-md w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
@@ -1619,6 +1847,7 @@
     let state = {
       orders: [],
       inventory: {}, // key: skuKey -> { name, variant, code, stock, threshold, components?: [{name, variant, qty}] }
+      skuAliases: {}, // key: aliasSkuKey -> targetSkuKey (canonical SKU key)
       expenses: [], // [{ id, date, category, title, amount, note }]
       pickedChecks: {}, // key: skuKey -> boolean
       materialChecks: {}, // key: skuKey -> boolean (Table 2 exploded prep checks)
@@ -1635,6 +1864,9 @@
     let uiState = {
       activeTab: 'orders',
       lastStockTab: 'orders',
+      invDemandTab: 'active', // 'active' (待出貨 > 0) | 'idle' (目前無訂單) | 'all'
+      selectedMergeSkuKeys: new Set(),
+      mergeModalTab: 'merge', // 'merge' | 'cleanup' | 'aliases'
       importMode: 'excel', // 'excel' | 'line'
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth() + 1, // 1-12
@@ -1687,6 +1919,484 @@
 
     function formatSkuLabel(name, variant) {
       return variant ? `${name}（${variant}）` : name;
+    }
+
+    // =========================================================================
+    // SKU NAME CLEANUP, ALIAS RESOLUTION & CROSS-PLATFORM MERGE ENGINE
+    // =========================================================================
+    function normalizeSkuCompareText(str) {
+      return String(str || '')
+        .replace(/[\s\u3000]+/g, '')
+        .replace(/[（(]/g, '(')
+        .replace(/[）)]/g, ')')
+        .replace(/[【\[]/g, '[')
+        .replace(/[】\]]/g, ']')
+        .replace(/[｜|]/g, '|')
+        .replace(/[－—–-]/g, '-')
+        .toLowerCase();
+    }
+
+    function dedupeRepeatedText(str) {
+      let s = String(str || '').replace(/\u3000/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!s) return '';
+      // Collapse exact space-separated repeat: "ABC ABC" -> "ABC"
+      let prev = '';
+      while (s !== prev) {
+        prev = s;
+        const m = s.match(/^(.{2,}?)\s+\1$/);
+        if (m) {
+          s = m[1].trim();
+          continue;
+        }
+        // Collapse exact concatenated CJK repeat: "貓掌抹茶費南雪貓掌抹茶費南雪"
+        if (s.length >= 6 && s.length % 2 === 0) {
+          const half = s.slice(0, s.length / 2);
+          if (half === s.slice(s.length / 2) && /[\u4e00-\u9fff]/.test(half)) {
+            s = half.trim();
+          }
+        }
+      }
+      return s;
+    }
+
+    function cleanSkuNameVariant(rawName, rawVariant = '') {
+      const origN = String(rawName || '').trim();
+      const origV = String(rawVariant || '').trim();
+      let name = dedupeRepeatedText(origN);
+      let variant = dedupeRepeatedText(origV);
+
+      // Remove empty/placeholder variants or variants duplicating the item name
+      const normN = normalizeSkuCompareText(name);
+      const normV = normalizeSkuCompareText(variant);
+      if (
+        !variant ||
+        normV === normN ||
+        /^(-|無|無規格|單一規格|預設|default|none)$/i.test(variant)
+      ) {
+        variant = '';
+      }
+
+      const changed = (name !== origN) || (variant !== origV);
+      return { name, variant, changed };
+    }
+
+    function lookupSkuAliasTarget(key) {
+      const aliases = state.skuAliases || {};
+      if (!key) return null;
+      if (aliases[key]) return aliases[key];
+      // Fallback normalized lookup (handles full-width vs half-width parens / spacing)
+      const parsed = parseSkuKey(key);
+      const normKey = `${normalizeSkuCompareText(parsed.name)}|||${normalizeSkuCompareText(parsed.variant)}`;
+      for (const [aKey, tKey] of Object.entries(aliases)) {
+        const ap = parseSkuKey(aKey);
+        const aNorm = `${normalizeSkuCompareText(ap.name)}|||${normalizeSkuCompareText(ap.variant)}`;
+        if (aNorm === normKey) return tKey;
+      }
+      return null;
+    }
+
+    function resolveSkuAlias(rawName, rawVariant = '', opts = {}) {
+      const doClean = opts.clean !== false;
+      const origName = String(rawName || '').trim();
+      const origVariant = String(rawVariant || '').trim();
+      const rawKey = makeSkuKey(origName, origVariant);
+
+      let curKey = rawKey;
+      let aliased = false;
+      let cleaned = false;
+
+      // 1. Check direct alias on raw key first
+      const directTarget = lookupSkuAliasTarget(rawKey);
+      if (directTarget && directTarget !== rawKey) {
+        curKey = directTarget;
+        aliased = true;
+      } else if (doClean) {
+        // 2. Clean platform noise (duplicate text / variant == name), then check alias again
+        const cl = cleanSkuNameVariant(origName, origVariant);
+        if (cl.changed) {
+          cleaned = true;
+          curKey = makeSkuKey(cl.name, cl.variant);
+        }
+        const cleanedTarget = lookupSkuAliasTarget(curKey);
+        if (cleanedTarget && cleanedTarget !== curKey) {
+          curKey = cleanedTarget;
+          aliased = true;
+        }
+      }
+
+      // 3. Follow alias chain safely (max 5 hops)
+      const visited = new Set([curKey]);
+      for (let i = 0; i < 5; i++) {
+        const next = lookupSkuAliasTarget(curKey);
+        if (!next || visited.has(next)) break;
+        visited.add(next);
+        curKey = next;
+        aliased = true;
+      }
+
+      const finalParsed = parseSkuKey(curKey);
+      return {
+        name: finalParsed.name,
+        variant: finalParsed.variant,
+        key: curKey,
+        rawKey,
+        aliased,
+        cleaned
+      };
+    }
+
+    function getAliasesForTarget(targetKey) {
+      const aliases = state.skuAliases || {};
+      return Object.entries(aliases)
+        .filter(([, tKey]) => tKey === targetKey)
+        .map(([aKey]) => aKey);
+    }
+
+    function getBundleComponentUsageSet() {
+      const used = new Set();
+      for (const inv of Object.values(state.inventory || {})) {
+        if (Array.isArray(inv.components)) {
+          for (const c of inv.components) {
+            if (c.name) used.add(makeSkuKey(c.name, c.variant));
+          }
+        }
+      }
+      return used;
+    }
+
+    function mergeSkusIntoTarget(sourceKeys, targetName, targetVariant = '', opts = {}) {
+      const saveAlias = opts.saveAlias !== false;
+      const stockMode = opts.stockMode || 'sum'; // 'sum' | 'keep_target'
+      const tName = String(targetName || '').trim();
+      const tVar = String(targetVariant || '').trim();
+      if (!tName) return { mergedCount: 0, updatedOrders: 0, updatedBundles: 0, savedAliases: 0, targetKey: '' };
+
+      const targetKey = makeSkuKey(tName, tVar);
+      const srcList = Array.from(new Set((sourceKeys || []).filter(k => k && k !== targetKey)));
+      if (!srcList.length) return { mergedCount: 0, updatedOrders: 0, updatedBundles: 0, savedAliases: 0, targetKey };
+      const srcSet = new Set(srcList);
+
+      // 1. Ensure target inventory record exists and consolidate stock/metadata
+      if (!state.inventory[targetKey]) {
+        const firstSrc = state.inventory[srcList[0]] || {};
+        state.inventory[targetKey] = {
+          name: tName,
+          variant: tVar,
+          code: firstSrc.code || '',
+          stock: 0,
+          threshold: firstSrc.threshold ?? 5
+        };
+        if (Array.isArray(firstSrc.components) && firstSrc.components.length) {
+          state.inventory[targetKey].components = firstSrc.components.map(c => ({ ...c }));
+        }
+      }
+      const targetInv = state.inventory[targetKey];
+      targetInv.name = tName;
+      targetInv.variant = tVar;
+      const targetIsBundle = Array.isArray(targetInv.components) && targetInv.components.length > 0;
+
+      for (const sKey of srcList) {
+        const sInv = state.inventory[sKey];
+        if (!sInv) continue;
+        if (!targetInv.code && sInv.code) targetInv.code = sInv.code;
+        const srcIsBundle = Array.isArray(sInv.components) && sInv.components.length > 0;
+        if (!targetIsBundle && !srcIsBundle && stockMode === 'sum') {
+          targetInv.stock = (Number(targetInv.stock) || 0) + (Number(sInv.stock) || 0);
+        }
+        delete state.inventory[sKey];
+      }
+
+      // 2. Rewrite all order items & deductedBreakdown
+      let updatedOrders = 0;
+      for (const order of state.orders || []) {
+        let orderTouched = false;
+        const newItems = [];
+        const itemMap = new Map();
+        for (const it of order.items || []) {
+          const ik = makeSkuKey(it.name, it.variant);
+          const replaced = srcSet.has(ik);
+          if (replaced) orderTouched = true;
+          const fn = replaced ? tName : it.name;
+          const fv = replaced ? tVar : (it.variant || '');
+          const fk = makeSkuKey(fn, fv);
+          if (itemMap.has(fk)) {
+            itemMap.get(fk).qty += (Number(it.qty) || 0);
+          } else {
+            const entry = { name: fn, variant: fv, qty: Number(it.qty) || 0 };
+            itemMap.set(fk, entry);
+            newItems.push(entry);
+          }
+        }
+        if (orderTouched) {
+          order.items = newItems;
+          updatedOrders++;
+        }
+        if (Array.isArray(order.deductedBreakdown) && order.deductedBreakdown.length) {
+          let bdTouched = false;
+          const bdMap = new Map();
+          const newBd = [];
+          for (const b of order.deductedBreakdown) {
+            const bk = b.key || makeSkuKey(b.name, b.variant);
+            const replaced = srcSet.has(bk);
+            if (replaced) bdTouched = true;
+            const fk = replaced ? targetKey : bk;
+            if (bdMap.has(fk)) {
+              bdMap.get(fk).qty += (Number(b.qty) || 0);
+            } else {
+              const entry = {
+                key: fk,
+                name: replaced ? tName : b.name,
+                variant: replaced ? tVar : (b.variant || ''),
+                qty: Number(b.qty) || 0
+              };
+              bdMap.set(fk, entry);
+              newBd.push(entry);
+            }
+          }
+          if (bdTouched) order.deductedBreakdown = newBd;
+        }
+      }
+
+      // 3. Rewrite bundle recipes referencing any merged SKU
+      let updatedBundles = 0;
+      for (const [bKey, inv] of Object.entries(state.inventory)) {
+        if (!Array.isArray(inv.components) || !inv.components.length) continue;
+        let touched = false;
+        const compMap = new Map();
+        const newComps = [];
+        for (const c of inv.components) {
+          const ck = makeSkuKey(c.name, c.variant);
+          const replaced = srcSet.has(ck);
+          if (replaced) touched = true;
+          const fn = replaced ? tName : c.name;
+          const fv = replaced ? tVar : (c.variant || '');
+          const fk = makeSkuKey(fn, fv);
+          if (fk === bKey) continue; // prevent self-reference
+          if (compMap.has(fk)) {
+            compMap.get(fk).qty += (Number(c.qty) || 1);
+          } else {
+            const entry = { name: fn, variant: fv, qty: Number(c.qty) || 1 };
+            compMap.set(fk, entry);
+            newComps.push(entry);
+          }
+        }
+        if (touched) {
+          inv.components = newComps;
+          updatedBundles++;
+        }
+      }
+
+      // 4. Transfer pickedChecks & materialChecks
+      for (const sKey of srcList) {
+        if (state.pickedChecks?.[sKey]) {
+          state.pickedChecks[targetKey] = true;
+          delete state.pickedChecks[sKey];
+        }
+        if (state.materialChecks?.[sKey]) {
+          state.materialChecks[targetKey] = true;
+          delete state.materialChecks[sKey];
+        }
+      }
+
+      // 5. Save & flatten skuAliases
+      state.skuAliases = state.skuAliases || {};
+      for (const [aKey, aTarget] of Object.entries(state.skuAliases)) {
+        if (srcSet.has(aTarget)) {
+          state.skuAliases[aKey] = targetKey;
+        }
+      }
+      let savedAliases = 0;
+      if (saveAlias) {
+        for (const sKey of srcList) {
+          if (sKey !== targetKey) {
+            state.skuAliases[sKey] = targetKey;
+            savedAliases++;
+          }
+        }
+      }
+      if (state.skuAliases[targetKey]) delete state.skuAliases[targetKey];
+
+      return {
+        mergedCount: srcList.length,
+        updatedOrders,
+        updatedBundles,
+        savedAliases,
+        targetKey
+      };
+    }
+
+    function findNoisyInventoryItems() {
+      const results = [];
+      for (const [key, inv] of Object.entries(state.inventory || {})) {
+        const cl = cleanSkuNameVariant(inv.name, inv.variant);
+        if (cl.changed && cl.name) {
+          const cleanKey = makeSkuKey(cl.name, cl.variant);
+          if (cleanKey !== key) {
+            results.push({
+              key,
+              name: inv.name,
+              variant: inv.variant || '',
+              cleanName: cl.name,
+              cleanVariant: cl.variant,
+              cleanKey,
+              willMergeExisting: Boolean(state.inventory[cleanKey])
+            });
+          }
+        }
+      }
+      return results;
+    }
+
+    function applyCleanupToExistingInventory(saveAlias = true) {
+      const noisy = findNoisyInventoryItems();
+      if (!noisy.length) return { cleanedCount: 0, updatedOrders: 0 };
+      const byTarget = new Map();
+      for (const item of noisy) {
+        if (!byTarget.has(item.cleanKey)) {
+          byTarget.set(item.cleanKey, { name: item.cleanName, variant: item.cleanVariant, sources: [] });
+        }
+        byTarget.get(item.cleanKey).sources.push(item.key);
+      }
+      let cleanedCount = 0;
+      let updatedOrders = 0;
+      for (const info of byTarget.values()) {
+        const res = mergeSkusIntoTarget(info.sources, info.name, info.variant, { saveAlias, stockMode: 'sum' });
+        cleanedCount += res.mergedCount;
+        updatedOrders += res.updatedOrders;
+      }
+      return { cleanedCount, updatedOrders };
+    }
+
+    function reapplyAllSkuAliasesToExistingData() {
+      let mergedTotal = 0;
+      let ordersTotal = 0;
+      const groups = new Map();
+      for (const [key, inv] of Object.entries(state.inventory || {})) {
+        const resolved = resolveSkuAlias(inv.name, inv.variant, { clean: false });
+        if (resolved.aliased && resolved.key !== key) {
+          if (!groups.has(resolved.key)) {
+            groups.set(resolved.key, { name: resolved.name, variant: resolved.variant, sources: [] });
+          }
+          groups.get(resolved.key).sources.push(key);
+        }
+      }
+      for (const g of groups.values()) {
+        const res = mergeSkusIntoTarget(g.sources, g.name, g.variant, { saveAlias: false, stockMode: 'sum' });
+        mergedTotal += res.mergedCount;
+        ordersTotal += res.updatedOrders;
+      }
+      return { mergedTotal, ordersTotal };
+    }
+
+    function extractSkuSizeTokens(str) {
+      const zhNumMap = { '一': '1', '二': '2', '兩': '2', '三': '3', '四': '4', '五': '5', '六': '6', '七': '7', '八': '8', '九': '9', '十': '10' };
+      const matches = String(str || '').match(/((?:\d+(?:\.\d+)?)|[一二兩三四五六七八九十])\s*(?:吋|寸|入|顆|片|包|盒|罐|g|kg|ml)/gi);
+      if (!matches) return [];
+      return Array.from(new Set(matches.map(m => {
+        const norm = m.replace(/\s+/g, '').replace(/寸/g, '吋').toLowerCase();
+        return norm.replace(/^[一二兩三四五六七八九十]/, ch => zhNumMap[ch] || ch);
+      }))).sort();
+    }
+
+    function getSkuBigrams(str) {
+      const clean = normalizeSkuCompareText(str)
+        .replace(/[\(\)\[\]\|\-_\/\\,，。、：:「」『』]/g, '')
+        .replace(/(?:蛋糕|餅乾|禮盒|小禮袋|新品|限定|款|裝|份)/g, '');
+      const set = new Set();
+      if (clean.length < 2) {
+        if (clean) set.add(clean);
+        return set;
+      }
+      for (let i = 0; i < clean.length - 1; i++) {
+        set.add(clean.slice(i, i + 2));
+      }
+      return set;
+    }
+
+    function detectSuspectedDuplicateGroups() {
+      const entries = Object.entries(state.inventory || {}).map(([key, inv]) => {
+        const cl = cleanSkuNameVariant(inv.name, inv.variant);
+        const fullLabel = formatSkuLabel(cl.name, cl.variant);
+        const sizes = extractSkuSizeTokens(fullLabel);
+        const isPack = /(?:[二兩三四五六七八九十\d]+\s*入|一組|多入|禮盒|禮袋)/.test(fullLabel);
+        return {
+          key,
+          inv,
+          isBundle: isBundleSku(key),
+          isPack,
+          cleanKey: makeSkuKey(cl.name, cl.variant),
+          normFull: normalizeSkuCompareText(fullLabel),
+          sizes,
+          bigrams: getSkuBigrams(fullLabel)
+        };
+      });
+
+      const areConflicting = (a, b) => {
+        if (a.isBundle !== b.isBundle) return true;
+        if (a.isPack !== b.isPack) return true;
+        if (a.sizes.length && b.sizes.length && a.sizes.join('|') !== b.sizes.join('|')) return true;
+        if (
+          normalizeSkuCompareText(a.inv.name) === normalizeSkuCompareText(b.inv.name) &&
+          a.inv.variant && b.inv.variant &&
+          normalizeSkuCompareText(a.inv.variant) !== normalizeSkuCompareText(b.inv.variant)
+        ) {
+          return true;
+        }
+        return false;
+      };
+
+      const entryByKey = new Map(entries.map(e => [e.key, e]));
+      const groups = entries.map(e => [e.key]);
+      const groupOf = new Map(entries.map((e, idx) => [e.key, idx]));
+
+      const tryUnion = (keyA, keyB) => {
+        const ga = groupOf.get(keyA);
+        const gb = groupOf.get(keyB);
+        if (ga === gb) return;
+        const listA = groups[ga];
+        const listB = groups[gb];
+        // Prevent transitive bridging across any conflicting pair
+        for (const ka of listA) {
+          for (const kb of listB) {
+            if (areConflicting(entryByKey.get(ka), entryByKey.get(kb))) return;
+          }
+        }
+        for (const kb of listB) {
+          listA.push(kb);
+          groupOf.set(kb, ga);
+        }
+        groups[gb] = [];
+      };
+
+      for (let i = 0; i < entries.length; i++) {
+        for (let j = i + 1; j < entries.length; j++) {
+          const a = entries[i];
+          const b = entries[j];
+          if (areConflicting(a, b)) continue;
+          // Exact match after cleaning noise
+          if (a.cleanKey === b.cleanKey || a.normFull === b.normFull) {
+            tryUnion(a.key, b.key);
+            continue;
+          }
+          // Bigram overlap similarity
+          if (!a.bigrams.size || !b.bigrams.size) continue;
+          let inter = 0;
+          for (const bg of a.bigrams) {
+            if (b.bigrams.has(bg)) inter++;
+          }
+          const minSize = Math.min(a.bigrams.size, b.bigrams.size);
+          const unionSize = a.bigrams.size + b.bigrams.size - inter;
+          const containment = inter / minSize;
+          const jaccard = inter / unionSize;
+          if ((inter >= 3 && containment >= 0.72) || (inter >= 3 && jaccard >= 0.52)) {
+            tryUnion(a.key, b.key);
+          }
+        }
+      }
+
+      return groups
+        .filter(g => g.length >= 2)
+        .sort((a, b) => b.length - a.length);
     }
 
     function escapeHtml(str) {
@@ -1771,6 +2481,7 @@
       state = {
         orders: [],
         inventory: {},
+        skuAliases: {},
         expenses: [],
         pickedChecks: {},
         materialChecks: {},
@@ -1974,6 +2685,7 @@
       state = {
         orders: parsed.orders,
         inventory: parsed.inventory || {},
+        skuAliases: parsed.skuAliases || {},
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
         pickedChecks: parsed.pickedChecks || {},
         materialChecks: parsed.materialChecks || {},
@@ -2165,6 +2877,7 @@
         pickedChecks: {},
         materialChecks: {},
         savedMappings: state.savedMappings || {},
+        skuAliases: state.skuAliases || {},
         settings: { autoDeductOnShip: true, lineRules: getLineRules() },
         lastImportBatch: wave2,
         lastImportSummary: { batch: wave2, added: 3, updated: 0, skipped: 2 },
@@ -4425,21 +5138,28 @@
         }
 
         if (itemName) {
+          const pushResolvedItem = (rawN, rawV, q) => {
+            const resolved = resolveSkuAlias(rawN, rawV);
+            if (!resolved.name) return;
+            if (resolved.aliased) ord._aliasedCount = (ord._aliasedCount || 0) + 1;
+            else if (resolved.cleaned) ord._cleanedCount = (ord._cleanedCount || 0) + 1;
+            const existing = ord.items.find(it => it.name === resolved.name && it.variant === resolved.variant);
+            if (existing) existing.qty += q;
+            else ord.items.push({ name: resolved.name, variant: resolved.variant, qty: q });
+          };
           // Support multi-item packed in one cell separated by newline or semicolon
           const chunks = itemName.split(/\n|;/).map(c => c.trim()).filter(Boolean);
           if (chunks.length > 1) {
             chunks.forEach(chunk => {
               const xMatch = chunk.match(/^(.*?)\s*[xX×*]\s*(\d+)$/);
               if (xMatch) {
-                ord.items.push({ name: xMatch[1].trim(), variant, qty: parseInt(xMatch[2], 10) || 1 });
+                pushResolvedItem(xMatch[1].trim(), variant, parseInt(xMatch[2], 10) || 1);
               } else {
-                ord.items.push({ name: chunk, variant, qty });
+                pushResolvedItem(chunk, variant, qty);
               }
             });
           } else {
-            const existing = ord.items.find(it => it.name === itemName && it.variant === variant);
-            if (existing) existing.qty += qty;
-            else ord.items.push({ name: itemName, variant, qty });
+            pushResolvedItem(itemName, variant, qty);
           }
         }
       }
@@ -4525,7 +5245,12 @@
     // SMART OFFICIAL LINE TEXT ORDER PARSER
     // =========================================================================
     function matchInventoryNameVariant(rawItemText) {
-      const text = rawItemText.trim();
+      const text = dedupeRepeatedText(rawItemText);
+      const directRes = resolveSkuAlias(text, '');
+      if (directRes.aliased) {
+        return { name: directRes.name, variant: directRes.variant };
+      }
+
       const invEntries = Object.values(state.inventory || {});
 
       // 1. Check exact or combined match against known inventory items (longest first)
@@ -4540,20 +5265,24 @@
       for (const inv of sorted) {
         if (inv.name && text.includes(inv.name)) {
           const rest = text.replace(inv.name, '').replace(/^[\s\-/／(（【\[]+|[\s\-/／)）】\]]+$/g, '').trim();
-          return { name: inv.name, variant: rest || inv.variant || '' };
+          const res = resolveSkuAlias(inv.name, rest || inv.variant || '');
+          return { name: res.name, variant: res.variant };
         }
       }
 
       // 2. Fallback: parse brackets like 商品名(規格) or 商品名【規格】 or space-separated
       const parenMatch = text.match(/^(.+?)\s*[（(【\[]([^）)】\]]+)[）)】\]]$/);
       if (parenMatch) {
-        return { name: parenMatch[1].trim(), variant: parenMatch[2].trim() };
+        const res = resolveSkuAlias(parenMatch[1].trim(), parenMatch[2].trim());
+        return { name: res.name, variant: res.variant };
       }
       const spaceParts = text.split(/\s+/);
       if (spaceParts.length === 2 && spaceParts[1].length <= 12) {
-        return { name: spaceParts[0].trim(), variant: spaceParts[1].trim() };
+        const res = resolveSkuAlias(spaceParts[0].trim(), spaceParts[1].trim());
+        return { name: res.name, variant: res.variant };
       }
-      return { name: text, variant: '' };
+      const fallback = resolveSkuAlias(text, '');
+      return { name: fallback.name, variant: fallback.variant };
     }
 
     function parseSingleLineBlock(blockText, seqNum, dateStr) {
@@ -5378,7 +6107,7 @@
         const need = reservedMap[key] || 0;
         const avail = (Number(inv.stock) || 0) - need;
         if (avail < 0) shortageCount++;
-        else if (avail <= (Number(inv.threshold) || 0)) lowStockCount++;
+        else if (need > 0 && avail <= (Number(inv.threshold) || 0)) lowStockCount++;
       });
 
       const kpiHtml = `
@@ -5419,10 +6148,13 @@
       document.getElementById('kpiSection').innerHTML = kpiHtml;
       document.getElementById('kpiShortageCard').onclick = () => {
         switchTab('inventory');
+        uiState.invDemandTab = 'active';
         if (shortageCount > 0) {
           document.getElementById('invFilter').value = 'shortage';
-          renderInventoryTab();
+        } else {
+          document.getElementById('invFilter').value = 'all';
         }
+        renderInventoryTab();
       };
     }
 
@@ -6236,89 +6968,287 @@
       });
     }
 
+    function getInventoryItemStatus(stock, reserved, threshold) {
+      const available = stock - reserved;
+      if (reserved > 0) {
+        if (available < 0) return 'shortage';
+        if (available <= threshold) return 'low';
+        return 'ok';
+      }
+      return stock > 0 ? 'idle_stocked' : 'idle_empty';
+    }
+
+    function renderInventoryStatusBadge(item) {
+      if (item.status === 'shortage') {
+        return `<span class="px-2 py-0.5 rounded-full badge-error font-medium">缺 ${Math.abs(item.available)}</span>`;
+      }
+      if (item.status === 'low') {
+        return `<span class="px-2 py-0.5 rounded-full badge-warning font-medium" title="有待出貨訂單，扣完後剩餘量 ≤ 警戒值 ${item.threshold}">低庫存</span>`;
+      }
+      if (item.status === 'ok') {
+        return `<span class="px-2 py-0.5 rounded-full badge-success font-medium">充足</span>`;
+      }
+      if (item.status === 'idle_stocked') {
+        return `<span class="px-2 py-0.5 rounded-full badge-info font-medium" title="目前沒有待出貨訂單，仍有現貨庫存">無待出・有現貨</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-full surface-subtle text-[var(--muted-foreground)] font-medium" title="目前沒有待出貨訂單，且現有庫存為 0">無待出貨</span>`;
+    }
+
     function renderInventoryTab() {
       const q = document.getElementById('invSearch').value.trim().toLowerCase();
       const filter = document.getElementById('invFilter').value;
+      const demandTab = uiState.invDemandTab || 'active';
       const reservedMap = computeReservedStockMap();
+      const usedInBundles = getBundleComponentUsageSet();
 
-      const entries = Object.entries(state.inventory).map(([key, inv]) => {
+      // Prune stale merge selections
+      for (const k of Array.from(uiState.selectedMergeSkuKeys)) {
+        if (!state.inventory[k]) uiState.selectedMergeSkuKeys.delete(k);
+      }
+
+      const allEntries = Object.entries(state.inventory).map(([key, inv]) => {
         const bundle = isBundleSku(key);
         const stock = bundle ? getEffectiveStock(key) : (Number(inv.stock) || 0);
         const reserved = reservedMap[key] || 0;
         const available = stock - reserved;
         const threshold = Number(inv.threshold) || 0;
-        const status = available < 0 ? 'shortage' : available <= threshold ? 'low' : 'ok';
-        return { key, ...inv, bundle, stock, reserved, available, threshold, status };
-      }).filter(item => {
-        if (filter === 'bundle' && !item.bundle) return false;
-        if (filter === 'single' && item.bundle) return false;
-        if ((filter === 'shortage' || filter === 'low' || filter === 'ok') && item.status !== filter) return false;
+        const status = getInventoryItemStatus(stock, reserved, threshold);
+        const aliases = getAliasesForTarget(key);
+        return { key, ...inv, bundle, stock, reserved, available, threshold, status, aliases, usedInBundle: usedInBundles.has(key) };
+      });
+
+      // Compute counts for demand tabs
+      const activeAll = allEntries.filter(i => i.reserved > 0);
+      const idleAll = allEntries.filter(i => i.reserved === 0);
+      const activeShortageSingle = activeAll.filter(i => !i.bundle && i.status === 'shortage').length;
+      const idleEmptyDeletable = idleAll.filter(i => !i.bundle && i.stock === 0 && !i.usedInBundle).length;
+
+      const activeCountEl = document.getElementById('invTabActiveCount');
+      const idleCountEl = document.getElementById('invTabIdleCount');
+      const allCountEl = document.getElementById('invTabAllCount');
+      const activeShortEl = document.getElementById('invTabActiveShortage');
+      if (activeCountEl) activeCountEl.textContent = activeAll.length;
+      if (idleCountEl) idleCountEl.textContent = idleAll.length;
+      if (allCountEl) allCountEl.textContent = allEntries.length;
+      if (activeShortEl) {
+        if (activeShortageSingle > 0) {
+          activeShortEl.textContent = `缺 ${activeShortageSingle}`;
+          activeShortEl.classList.remove('hidden');
+        } else {
+          activeShortEl.classList.add('hidden');
+        }
+      }
+
+      document.querySelectorAll('[data-inv-demand-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.invDemandTab === demandTab);
+      });
+
+      // Alias badge count
+      const aliasCount = Object.keys(state.skuAliases || {}).length;
+      const aliasBadge = document.getElementById('invAliasCountBadge');
+      if (aliasBadge) {
+        if (aliasCount > 0) {
+          aliasBadge.textContent = aliasCount;
+          aliasBadge.classList.remove('hidden');
+        } else {
+          aliasBadge.classList.add('hidden');
+        }
+      }
+
+      // Clean idle empty button visibility
+      const btnCleanIdle = document.getElementById('btnCleanIdleEmpty');
+      if (btnCleanIdle) {
+        const showClean = (demandTab === 'idle' || demandTab === 'all') && idleEmptyDeletable > 0;
+        btnCleanIdle.classList.toggle('hidden', !showClean);
+        if (showClean) btnCleanIdle.textContent = `清理 0 庫存無訂單 (${idleEmptyDeletable})`;
+      }
+
+      // Smart duplicate / noise hint banner
+      const hintBanner = document.getElementById('invSmartHintBanner');
+      const hintText = document.getElementById('invSmartHintText');
+      if (hintBanner && hintText) {
+        const dupGroups = detectSuspectedDuplicateGroups();
+        const noisyItems = findNoisyInventoryItems();
+        if (dupGroups.length > 0 || noisyItems.length > 0) {
+          const parts = [];
+          if (dupGroups.length > 0) parts.push(`偵測到 ${dupGroups.length} 組疑似跨平台重複品項`);
+          if (noisyItems.length > 0) parts.push(`${noisyItems.length} 項含重複品名／規格雜訊`);
+          hintText.textContent = parts.join('、') + '，可一鍵歸戶整併並自動記住別名規則。';
+          hintBanner.classList.remove('hidden');
+        } else {
+          hintBanner.classList.add('hidden');
+        }
+      }
+
+      // Selection bar for multi-select merge
+      const selBar = document.getElementById('invSelectionBar');
+      const selCount = document.getElementById('invSelectedCount');
+      if (selBar && selCount) {
+        const n = uiState.selectedMergeSkuKeys.size;
+        selBar.classList.toggle('hidden', n === 0);
+        selCount.textContent = n;
+      }
+
+      const statusOrder = { shortage: 0, low: 1, ok: 2, idle_stocked: 3, idle_empty: 4 };
+      const filtered = allEntries.filter(item => {
+        if (demandTab === 'active' && item.reserved <= 0) return false;
+        if (demandTab === 'idle' && item.reserved > 0) return false;
+        if (filter !== 'all' && item.status !== filter) return false;
         if (q) {
-          const hay = `${item.name} ${item.variant} ${item.code} ${getBundleRecipeSummary(item.key)}`.toLowerCase();
+          const aliasText = item.aliases.map(ak => { const p = parseSkuKey(ak); return `${p.name} ${p.variant}`; }).join(' ');
+          const hay = `${item.name} ${item.variant} ${item.code} ${getBundleRecipeSummary(item.key)} ${aliasText}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       }).sort((a, b) => {
-        const order = { shortage: 0, low: 1, ok: 2 };
-        if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
-        if (a.bundle !== b.bundle) return a.bundle ? -1 : 1;
-        return b.reserved - a.reserved;
+        if (statusOrder[a.status] !== statusOrder[b.status]) return statusOrder[a.status] - statusOrder[b.status];
+        if (b.reserved !== a.reserved) return b.reserved - a.reserved;
+        if (b.stock !== a.stock) return b.stock - a.stock;
+        return a.name.localeCompare(b.name, 'zh-Hant');
       });
 
-      const tbody = document.getElementById('inventoryTableBody');
-      if (entries.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-[var(--muted-foreground)]">沒有符合條件的商品庫存資料</td></tr>`;
-        return;
+      const singleItems = filtered.filter(i => !i.bundle);
+      const bundleItems = filtered.filter(i => i.bundle);
+
+      // Update section headers & badges
+      const singleCountBadge = document.getElementById('invSingleCountBadge');
+      const bundleCountBadge = document.getElementById('invBundleCountBadge');
+      const singleSummaryEl = document.getElementById('invSingleSummary');
+      const bundleSummaryEl = document.getElementById('invBundleSummary');
+      if (singleCountBadge) singleCountBadge.textContent = `${singleItems.length} 項`;
+      if (bundleCountBadge) bundleCountBadge.textContent = `${bundleItems.length} 項`;
+
+      if (singleSummaryEl) {
+        const sShort = singleItems.filter(i => i.status === 'shortage').length;
+        const sLow = singleItems.filter(i => i.status === 'low').length;
+        const sStocked = singleItems.filter(i => i.status === 'idle_stocked').length;
+        const chips = [];
+        if (sShort > 0) chips.push(`<span class="px-2 py-0.5 rounded-full badge-error font-medium">缺貨 ${sShort}</span>`);
+        if (sLow > 0) chips.push(`<span class="px-2 py-0.5 rounded-full badge-warning font-medium">低庫存 ${sLow}</span>`);
+        if (sStocked > 0) chips.push(`<span class="px-2 py-0.5 rounded-full badge-info font-medium">有現貨 ${sStocked}</span>`);
+        singleSummaryEl.innerHTML = chips.join('');
+      }
+      if (bundleSummaryEl) {
+        const bShort = bundleItems.filter(i => i.status === 'shortage').length;
+        bundleSummaryEl.innerHTML = bShort > 0
+          ? `<span class="px-2 py-0.5 rounded-full badge-error font-medium">可組不足 ${bShort}</span>`
+          : '';
       }
 
-      tbody.innerHTML = entries.map(item => {
-        const stBadge = item.status === 'shortage'
-          ? `<span class="px-2 py-0.5 rounded-full badge-error font-medium">缺 ${Math.abs(item.available)}</span>`
-          : item.status === 'low'
-            ? `<span class="px-2 py-0.5 rounded-full badge-warning font-medium">低庫存</span>`
-            : `<span class="px-2 py-0.5 rounded-full badge-success font-medium">充足</span>`;
+      const renderAliasChip = (item) => item.aliases.length > 0
+        ? `<button type="button" data-view-alias-target="${escapeHtml(item.key)}" class="btn-view-aliases px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] hover:text-[var(--primary)] text-[10px] cursor-pointer" title="已整合 ${item.aliases.length} 個跨平台別名，點擊管理">已歸戶 ${item.aliases.length} 別名</button>`
+        : '';
 
-        const recipeSummary = item.bundle ? getBundleRecipeSummary(item.key) : '';
-        const stockCell = item.bundle
-          ? `<div class="text-center">
-               <span class="px-2 py-0.5 rounded-full badge-info font-mono">可組 ${item.stock} 份</span>
-               <div class="text-[var(--muted-foreground)] mt-0.5">依內容物自動換算</div>
-             </div>`
-          : `<div class="flex items-center justify-center gap-1">
-               <button data-step-key="${escapeHtml(item.key)}" data-step="-1" class="btn-stock-step btn-secondary w-6 h-6 rounded flex items-center justify-center font-mono cursor-pointer">-</button>
-               <input type="number" min="0" value="${item.stock}" data-input-key="${escapeHtml(item.key)}" class="inv-stock-input input-ctrl w-16 text-center py-1 rounded font-mono" />
-               <button data-step-key="${escapeHtml(item.key)}" data-step="1" class="btn-stock-step btn-secondary w-6 h-6 rounded flex items-center justify-center font-mono cursor-pointer">+</button>
-             </div>`;
+      // 1. Render Upper Section: Single / Component SKUs (100% directly editable)
+      const singleTbody = document.getElementById('inventorySingleTableBody');
+      if (singleItems.length === 0) {
+        const emptyHint = demandTab === 'active'
+          ? '目前沒有待出貨需求的單品（可切換上方「目前無訂單」或「全部品項」查看其他商品）'
+          : '沒有符合條件的單品庫存資料';
+        singleTbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-[var(--muted-foreground)]">${emptyHint}</td></tr>`;
+      } else {
+        singleTbody.innerHTML = singleItems.map(item => {
+          const checked = uiState.selectedMergeSkuKeys.has(item.key) ? 'checked' : '';
+          const stBadge = renderInventoryStatusBadge(item);
+          return `
+            <tr class="${item.status === 'idle_empty' ? 'opacity-75' : ''}">
+              <td class="py-2.5 pl-3 pr-1 text-center w-8">
+                <input type="checkbox" data-merge-chk="${escapeHtml(item.key)}" class="inv-merge-chk accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" ${checked} title="勾選以合併重複品項" />
+              </td>
+              <td class="py-2.5 px-2.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-medium">${escapeHtml(item.name)}</span>
+                  ${item.variant ? `<span class="text-[var(--muted-foreground)]">（${escapeHtml(item.variant)}）</span>` : ''}
+                  ${renderAliasChip(item)}
+                  ${item.usedInBundle && item.reserved === 0 ? `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-[10px]">配方原料</span>` : ''}
+                </div>
+              </td>
+              <td class="py-2.5 px-2.5 font-mono text-[var(--muted-foreground)]">${escapeHtml(item.code || '-')}</td>
+              <td class="py-2.5 px-2.5">
+                <div class="flex items-center justify-center gap-1">
+                  <button data-step-key="${escapeHtml(item.key)}" data-step="-1" class="btn-stock-step btn-secondary w-6 h-6 rounded flex items-center justify-center font-mono cursor-pointer">-</button>
+                  <input type="number" min="0" value="${item.stock}" data-input-key="${escapeHtml(item.key)}" class="inv-stock-input input-ctrl w-16 text-center py-1 rounded font-mono" />
+                  <button data-step-key="${escapeHtml(item.key)}" data-step="1" class="btn-stock-step btn-secondary w-6 h-6 rounded flex items-center justify-center font-mono cursor-pointer">+</button>
+                </div>
+              </td>
+              <td class="py-2.5 px-2.5 text-right font-mono ${item.reserved > 0 ? 'font-semibold text-[var(--primary)]' : 'text-[var(--muted-foreground)]'}">${item.reserved}</td>
+              <td class="py-2.5 px-2.5 text-right font-mono font-bold ${item.available < 0 ? 'text-[var(--error)]' : item.reserved === 0 ? 'text-[var(--muted-foreground)]' : ''}">${item.available}</td>
+              <td class="py-2.5 px-2.5 text-center font-mono text-[var(--muted-foreground)]">${item.threshold}</td>
+              <td class="py-2.5 px-2.5 text-center whitespace-nowrap">${stBadge}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <button data-restock-key="${escapeHtml(item.key)}" class="btn-restock text-[var(--primary)] hover:underline mr-2 cursor-pointer">+補貨</button>
+                <button data-quickmerge-key="${escapeHtml(item.key)}" class="btn-quick-merge text-[var(--muted-foreground)] hover:text-[var(--primary)] mr-2 cursor-pointer" title="將此品項與其他重複品項合併歸戶">合併</button>
+                <button data-editsku-key="${escapeHtml(item.key)}" class="btn-edit-sku text-[var(--muted-foreground)] hover:text-[var(--foreground)] mr-2 cursor-pointer">編輯／配方</button>
+                <button data-delsku-key="${escapeHtml(item.key)}" class="btn-del-sku text-[var(--error)] hover:underline cursor-pointer">刪</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
 
-        return `
-          <tr>
-            <td class="py-2.5 px-3">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-medium">${escapeHtml(item.name)}</span>
-                ${item.variant ? `<span class="text-[var(--muted-foreground)]">（${escapeHtml(item.variant)}）</span>` : ''}
-                ${item.bundle ? `<span class="px-1.5 py-0.5 rounded badge-info">組合配方 ${item.components.length}項</span>` : ''}
-              </div>
-              ${recipeSummary ? `<div class="text-[var(--muted-foreground)] mt-0.5">內含：${escapeHtml(recipeSummary)}</div>` : ''}
-            </td>
-            <td class="py-2.5 px-3 font-mono text-[var(--muted-foreground)]">${escapeHtml(item.code || '-')}</td>
-            <td class="py-2.5 px-3">${stockCell}</td>
-            <td class="py-2.5 px-3 text-right font-mono ${item.reserved > 0 ? 'font-semibold text-[var(--primary)]' : 'text-[var(--muted-foreground)]'}">${item.reserved}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-bold ${item.available < 0 ? 'text-[var(--error)]' : ''}">${item.available}</td>
-            <td class="py-2.5 px-3 text-center font-mono text-[var(--muted-foreground)]">${item.threshold}</td>
-            <td class="py-2.5 px-3 text-center whitespace-nowrap">${stBadge}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap">
-              ${item.bundle
-                ? `<button data-editsku-key="${escapeHtml(item.key)}" class="btn-edit-sku text-[var(--primary)] hover:underline mr-2 cursor-pointer">編輯配方</button>`
-                : `<button data-restock-key="${escapeHtml(item.key)}" class="btn-restock text-[var(--primary)] hover:underline mr-2 cursor-pointer">+補貨</button>
-                   <button data-editsku-key="${escapeHtml(item.key)}" class="btn-edit-sku text-[var(--muted-foreground)] hover:text-[var(--foreground)] mr-2 cursor-pointer">編輯／配方</button>`
-              }
-              <button data-delsku-key="${escapeHtml(item.key)}" class="btn-del-sku text-[var(--error)] hover:underline cursor-pointer">刪</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      // 2. Render Lower Section: Bundle / Recipe SKUs (auto-calculated, read-only stock)
+      const bundleTbody = document.getElementById('inventoryBundleTableBody');
+      if (bundleItems.length === 0) {
+        const emptyBundleHint = demandTab === 'active'
+          ? '目前沒有待出貨需求的組合配方商品'
+          : '尚無符合條件的組合配方商品（可在單品右側點「編輯／配方」或點右上方「+ 新增組合配方」建立）';
+        bundleTbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-[var(--muted-foreground)]">${emptyBundleHint}</td></tr>`;
+      } else {
+        bundleTbody.innerHTML = bundleItems.map(item => {
+          const checked = uiState.selectedMergeSkuKeys.has(item.key) ? 'checked' : '';
+          const stBadge = renderInventoryStatusBadge(item);
+          const recipeSummary = getBundleRecipeSummary(item.key);
+          return `
+            <tr class="${item.status === 'idle_empty' ? 'opacity-75' : ''}">
+              <td class="py-2.5 pl-3 pr-1 text-center w-8">
+                <input type="checkbox" data-merge-chk="${escapeHtml(item.key)}" class="inv-merge-chk accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" ${checked} title="勾選以合併重複組合品項" />
+              </td>
+              <td class="py-2.5 px-2.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-medium">${escapeHtml(item.name)}</span>
+                  ${item.variant ? `<span class="text-[var(--muted-foreground)]">（${escapeHtml(item.variant)}）</span>` : ''}
+                  <span class="px-1.5 py-0.5 rounded badge-info">組合配方 ${item.components.length}項</span>
+                  ${renderAliasChip(item)}
+                </div>
+                ${recipeSummary ? `<div class="text-[var(--muted-foreground)] mt-0.5">內含：${escapeHtml(recipeSummary)}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-2.5 font-mono text-[var(--muted-foreground)]">${escapeHtml(item.code || '-')}</td>
+              <td class="py-2.5 px-2.5">
+                <div class="text-center">
+                  <span class="px-2 py-0.5 rounded-full badge-info font-mono">可組 ${item.stock} 份</span>
+                  <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5">由上方單品自動換算</div>
+                </div>
+              </td>
+              <td class="py-2.5 px-2.5 text-right font-mono ${item.reserved > 0 ? 'font-semibold text-[var(--primary)]' : 'text-[var(--muted-foreground)]'}">${item.reserved}</td>
+              <td class="py-2.5 px-2.5 text-right font-mono font-bold ${item.available < 0 ? 'text-[var(--error)]' : item.reserved === 0 ? 'text-[var(--muted-foreground)]' : ''}">${item.available}</td>
+              <td class="py-2.5 px-2.5 text-center font-mono text-[var(--muted-foreground)]">${item.threshold}</td>
+              <td class="py-2.5 px-2.5 text-center whitespace-nowrap">${stBadge}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <button data-quickmerge-key="${escapeHtml(item.key)}" class="btn-quick-merge text-[var(--muted-foreground)] hover:text-[var(--primary)] mr-2 cursor-pointer" title="將此品項與其他重複品項合併歸戶">合併</button>
+                <button data-editsku-key="${escapeHtml(item.key)}" class="btn-edit-sku text-[var(--primary)] hover:underline mr-2 cursor-pointer">編輯配方</button>
+                <button data-delsku-key="${escapeHtml(item.key)}" class="btn-del-sku text-[var(--error)] hover:underline cursor-pointer">刪</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
 
-      tbody.querySelectorAll('.btn-stock-step').forEach(btn => {
+      // Bind events across both tables
+      const invTab = document.getElementById('tab-inventory');
+      invTab.querySelectorAll('.inv-merge-chk').forEach(chk => {
+        chk.onchange = () => {
+          const k = chk.dataset.mergeChk;
+          if (chk.checked) uiState.selectedMergeSkuKeys.add(k);
+          else uiState.selectedMergeSkuKeys.delete(k);
+          const n = uiState.selectedMergeSkuKeys.size;
+          if (selBar && selCount) {
+            selBar.classList.toggle('hidden', n === 0);
+            selCount.textContent = n;
+          }
+        };
+      });
+
+      invTab.querySelectorAll('.btn-stock-step').forEach(btn => {
         btn.onclick = () => {
           const k = btn.dataset.stepKey;
           const delta = parseInt(btn.dataset.step, 10);
@@ -6329,7 +7259,7 @@
         };
       });
 
-      tbody.querySelectorAll('.inv-stock-input').forEach(inp => {
+      invTab.querySelectorAll('.inv-stock-input').forEach(inp => {
         inp.onchange = () => {
           const k = inp.dataset.inputKey;
           if (!state.inventory[k]) return;
@@ -6339,7 +7269,7 @@
         };
       });
 
-      tbody.querySelectorAll('.btn-restock').forEach(btn => {
+      invTab.querySelectorAll('.btn-restock').forEach(btn => {
         btn.onclick = () => {
           const k = btn.dataset.restockKey;
           const inv = state.inventory[k];
@@ -6355,17 +7285,32 @@
         };
       });
 
-      tbody.querySelectorAll('.btn-edit-sku').forEach(btn => {
+      invTab.querySelectorAll('.btn-quick-merge').forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.quickmergeKey;
+          const preselect = uiState.selectedMergeSkuKeys.size >= 2
+            ? Array.from(uiState.selectedMergeSkuKeys)
+            : [k];
+          openSkuMergeModal({ tab: 'merge', preselectKeys: preselect });
+        };
+      });
+
+      invTab.querySelectorAll('.btn-view-aliases').forEach(btn => {
+        btn.onclick = () => openSkuMergeModal({ tab: 'aliases' });
+      });
+
+      invTab.querySelectorAll('.btn-edit-sku').forEach(btn => {
         btn.onclick = () => openSkuModal(btn.dataset.editskuKey);
       });
 
-      tbody.querySelectorAll('.btn-del-sku').forEach(btn => {
+      invTab.querySelectorAll('.btn-del-sku').forEach(btn => {
         btn.onclick = () => {
           const k = btn.dataset.delskuKey;
           const inv = state.inventory[k];
           if (!inv) return;
           if (!confirm(`確定刪除庫存項目「${formatSkuLabel(inv.name, inv.variant)}」嗎？（不會刪除既有訂單）`)) return;
           delete state.inventory[k];
+          uiState.selectedMergeSkuKeys.delete(k);
           saveState();
           renderAll();
           showToast('已刪除庫存項目', 'info');
@@ -6487,7 +7432,14 @@
       const dupResults = parsedOrders.map(inc => findDuplicateOrder(inc, state.orders));
       const newCount = dupResults.filter(d => !d).length;
       const dupCount = parsedOrders.length - newCount;
-      document.getElementById('previewSummary').textContent = `共 ${parsedOrders.length} 筆（新單 ${newCount} 筆` + (dupCount ? ` · 重複舊單 ${dupCount} 筆` : '') + '）';
+      const aliasedItems = parsedOrders.reduce((s, o) => s + (o._aliasedCount || 0), 0);
+      const cleanedItems = parsedOrders.reduce((s, o) => s + (o._cleanedCount || 0), 0);
+      const extraMeta = [
+        dupCount ? `重複舊單 ${dupCount} 筆` : '',
+        aliasedItems ? `自動套用別名 ${aliasedItems} 項` : '',
+        cleanedItems ? `清理品名雜訊 ${cleanedItems} 項` : ''
+      ].filter(Boolean).join(' · ');
+      document.getElementById('previewSummary').textContent = `共 ${parsedOrders.length} 筆（新單 ${newCount} 筆` + (extraMeta ? ` · ${extraMeta}` : '') + '）';
 
       const tbody = document.getElementById('importPreviewBody');
       if (!parsedOrders.length) {
@@ -6776,6 +7728,302 @@
     }
 
     // =========================================================================
+    // SKU MERGE & ALIAS MANAGER MODAL UI
+    // =========================================================================
+    function pickSmartDefaultTargetFromKeys(keys) {
+      if (!keys || !keys.length) return { name: '', variant: '' };
+      const reservedMap = computeReservedStockMap();
+      // Prefer cleanest (no noise), existing bundle or highest reserved/stock, shortest clean label
+      const candidates = keys.map(k => {
+        const inv = state.inventory[k] || parseSkuKey(k);
+        const cl = cleanSkuNameVariant(inv.name, inv.variant);
+        const labelLen = formatSkuLabel(cl.name, cl.variant).length;
+        const score =
+          (cl.changed ? 0 : 10) +
+          (isBundleSku(k) ? 5 : 0) +
+          ((reservedMap[k] || 0) > 0 ? 3 : 0) +
+          ((Number(inv.stock) || 0) > 0 ? 2 : 0) -
+          labelLen * 0.05;
+        return { name: cl.name || inv.name, variant: cl.variant, score };
+      }).sort((a, b) => b.score - a.score);
+      return { name: candidates[0].name, variant: candidates[0].variant };
+    }
+
+    function openSkuMergeModal(opts = {}) {
+      uiState.mergeModalTab = opts.tab || 'merge';
+      uiState.mergeModalSelected = new Set((opts.preselectKeys || []).filter(k => state.inventory[k]));
+
+      const searchEl = document.getElementById('mergeSourceSearch');
+      if (searchEl) searchEl.value = '';
+      const aliasSearchEl = document.getElementById('aliasListSearch');
+      if (aliasSearchEl) aliasSearchEl.value = '';
+
+      if (uiState.mergeModalSelected.size > 0) {
+        const def = pickSmartDefaultTargetFromKeys(Array.from(uiState.mergeModalSelected));
+        document.getElementById('mergeTargetName').value = def.name;
+        document.getElementById('mergeTargetVariant').value = def.variant;
+      } else {
+        document.getElementById('mergeTargetName').value = '';
+        document.getElementById('mergeTargetVariant').value = '';
+      }
+
+      renderSkuMergeModal();
+      document.getElementById('skuMergeModal').classList.remove('hidden');
+    }
+
+    function renderSkuMergeModal() {
+      const tab = uiState.mergeModalTab || 'merge';
+      const noisy = findNoisyInventoryItems();
+      const aliasCount = Object.keys(state.skuAliases || {}).length;
+
+      document.querySelectorAll('[data-merge-modal-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mergeModalTab === tab);
+      });
+      document.getElementById('mergeTabCleanupCount').textContent = noisy.length;
+      document.getElementById('mergeTabAliasCount').textContent = aliasCount;
+
+      document.getElementById('skuMergePanelMerge').classList.toggle('hidden', tab !== 'merge');
+      document.getElementById('skuMergePanelCleanup').classList.toggle('hidden', tab !== 'cleanup');
+      document.getElementById('skuMergePanelAliases').classList.toggle('hidden', tab !== 'aliases');
+
+      if (tab === 'merge') {
+        renderMergeSuggestedGroups();
+        renderMergeSourceList();
+        updateMergePreviewSummary();
+      } else if (tab === 'cleanup') {
+        renderCleanupTab(noisy);
+      } else {
+        renderAliasListTab();
+      }
+    }
+
+    function renderMergeSuggestedGroups() {
+      const box = document.getElementById('mergeSuggestedBox');
+      const list = document.getElementById('mergeSuggestedList');
+      const groups = detectSuspectedDuplicateGroups();
+      if (!groups.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      list.innerHTML = groups.map((g, idx) => {
+        const labels = g.map(k => {
+          const inv = state.inventory[k] || parseSkuKey(k);
+          return `<span class="px-1.5 py-0.5 rounded surface-subtle text-[11px]">${escapeHtml(formatSkuLabel(inv.name, inv.variant))}</span>`;
+        }).join('');
+        return `
+          <div class="surface-card rounded-lg p-2 flex items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1 flex-1">${labels}</div>
+            <button type="button" data-apply-suggest="${idx}" class="btn-apply-suggest btn-secondary text-[11px] px-2.5 py-1 rounded-md cursor-pointer shrink-0">帶入此組</button>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.btn-apply-suggest').forEach(btn => {
+        btn.onclick = () => {
+          const g = groups[parseInt(btn.dataset.applySuggest, 10)] || [];
+          uiState.mergeModalSelected = new Set(g.filter(k => state.inventory[k]));
+          const def = pickSmartDefaultTargetFromKeys(Array.from(uiState.mergeModalSelected));
+          document.getElementById('mergeTargetName').value = def.name;
+          document.getElementById('mergeTargetVariant').value = def.variant;
+          renderMergeSourceList();
+          updateMergePreviewSummary();
+        };
+      });
+    }
+
+    function renderMergeSourceList() {
+      const container = document.getElementById('mergeSourceList');
+      const q = (document.getElementById('mergeSourceSearch')?.value || '').trim().toLowerCase();
+      const selectedSet = uiState.mergeModalSelected || new Set();
+      const reservedMap = computeReservedStockMap();
+
+      const items = Object.entries(state.inventory || {}).map(([key, inv]) => ({
+        key,
+        name: inv.name,
+        variant: inv.variant || '',
+        bundle: isBundleSku(key),
+        stock: isBundleSku(key) ? getEffectiveStock(key) : (Number(inv.stock) || 0),
+        reserved: reservedMap[key] || 0,
+        selected: selectedSet.has(key)
+      })).filter(it => {
+        if (!q) return true;
+        return `${it.name} ${it.variant}`.toLowerCase().includes(q);
+      }).sort((a, b) => {
+        if (a.selected !== b.selected) return a.selected ? -1 : 1;
+        if (b.reserved !== a.reserved) return b.reserved - a.reserved;
+        return a.name.localeCompare(b.name, 'zh-Hant');
+      });
+
+      if (!items.length) {
+        container.innerHTML = `<div class="py-5 text-center text-[var(--muted-foreground)]">找不到符合的商品</div>`;
+      } else {
+        container.innerHTML = items.map(it => `
+          <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg cursor-pointer hover:opacity-90 ${it.selected ? 'badge-info' : 'surface-subtle'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" data-msrc-key="${escapeHtml(it.key)}" class="merge-src-chk accent-[var(--primary)] w-3.5 h-3.5 shrink-0 cursor-pointer" ${it.selected ? 'checked' : ''} />
+              <span class="truncate font-medium">${escapeHtml(formatSkuLabel(it.name, it.variant))}</span>
+              ${it.bundle ? `<span class="px-1 py-0.2 rounded badge-info text-[10px] shrink-0">組合</span>` : ''}
+            </div>
+            <div class="text-[11px] font-mono text-[var(--muted-foreground)] shrink-0 whitespace-nowrap">
+              ${it.bundle ? `可組 ${it.stock}` : `庫存 ${it.stock}`} · 待出 ${it.reserved}
+            </div>
+          </label>
+        `).join('');
+      }
+
+      container.querySelectorAll('.merge-src-chk').forEach(chk => {
+        chk.onchange = () => {
+          const k = chk.dataset.msrcKey;
+          if (!uiState.mergeModalSelected) uiState.mergeModalSelected = new Set();
+          if (chk.checked) uiState.mergeModalSelected.add(k);
+          else uiState.mergeModalSelected.delete(k);
+
+          const curTargetName = document.getElementById('mergeTargetName').value.trim();
+          if (uiState.mergeModalSelected.size > 0 && !curTargetName) {
+            const def = pickSmartDefaultTargetFromKeys(Array.from(uiState.mergeModalSelected));
+            document.getElementById('mergeTargetName').value = def.name;
+            document.getElementById('mergeTargetVariant').value = def.variant;
+          }
+          renderMergeSourceList();
+          updateMergePreviewSummary();
+        };
+      });
+
+      // Render quick-pick target buttons from selected items
+      const quickBox = document.getElementById('mergeQuickTargetBtns');
+      const selArr = Array.from(selectedSet).filter(k => state.inventory[k]);
+      if (!selArr.length) {
+        quickBox.innerHTML = `<span class="text-[11px] text-[var(--muted-foreground)]">勾選上方品項後，可直接點選其中一個作為標準品名，或在下方自訂輸入</span>`;
+      } else {
+        quickBox.innerHTML = selArr.map(k => {
+          const inv = state.inventory[k];
+          const cl = cleanSkuNameVariant(inv.name, inv.variant);
+          return `<button type="button" data-pick-name="${escapeHtml(cl.name)}" data-pick-var="${escapeHtml(cl.variant)}" class="btn-pick-target px-2 py-1 rounded-md surface-subtle hover:opacity-80 text-[11px] cursor-pointer border border-[var(--border)]">採用：${escapeHtml(formatSkuLabel(cl.name, cl.variant))}</button>`;
+        }).join('');
+        quickBox.querySelectorAll('.btn-pick-target').forEach(btn => {
+          btn.onclick = () => {
+            document.getElementById('mergeTargetName').value = btn.dataset.pickName;
+            document.getElementById('mergeTargetVariant').value = btn.dataset.pickVar;
+            updateMergePreviewSummary();
+          };
+        });
+      }
+    }
+
+    function updateMergePreviewSummary() {
+      const box = document.getElementById('mergePreviewSummary');
+      const selected = Array.from(uiState.mergeModalSelected || []).filter(k => state.inventory[k]);
+      const tName = document.getElementById('mergeTargetName').value.trim();
+      const tVar = document.getElementById('mergeTargetVariant').value.trim();
+      const saveAlias = document.getElementById('mergeSaveAlias').checked;
+      const stockMode = document.getElementById('mergeStockMode').value || 'sum';
+
+      if (!selected.length || !tName) {
+        box.innerHTML = `<span class="text-[var(--muted-foreground)]">請勾選要合併的品項並填寫「標準商品名稱」以檢視合併結果。</span>`;
+        return;
+      }
+
+      const targetKey = makeSkuKey(tName, tVar);
+      const srcKeys = selected.filter(k => k !== targetKey);
+      const srcSet = new Set(srcKeys);
+
+      let affectedOrders = 0;
+      for (const ord of state.orders || []) {
+        if ((ord.items || []).some(it => srcSet.has(makeSkuKey(it.name, it.variant)))) affectedOrders++;
+      }
+
+      const targetInv = state.inventory[targetKey];
+      const baseStock = targetInv && !isBundleSku(targetKey) ? (Number(targetInv.stock) || 0) : 0;
+      const addedStock = stockMode === 'sum'
+        ? srcKeys.reduce((s, k) => s + (!isBundleSku(k) ? (Number(state.inventory[k]?.stock) || 0) : 0), 0)
+        : 0;
+      const finalStock = baseStock + addedStock;
+
+      if (!srcKeys.length) {
+        box.innerHTML = `<span class="text-[var(--warning)]">目前只勾選了與標準品名相同的品項；請再勾選其他重複品項，或修改標準品名以執行更名。</span>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="space-y-1">
+          <div>將把 <strong>${srcKeys.length}</strong> 個品項合併為標準品名：<strong class="text-[var(--primary)]">${escapeHtml(formatSkuLabel(tName, tVar))}</strong></div>
+          <div class="text-[var(--muted-foreground)]">
+            同步更新 <strong>${affectedOrders}</strong> 筆歷史／待出貨訂單
+            ${!isBundleSku(targetKey) ? ` · 合併後現有庫存預計為 <strong class="font-mono text-[var(--foreground)]">${finalStock}</strong>` : ''}
+            ${saveAlias ? ` · 自動記住 <strong>${srcKeys.length}</strong> 條跨平台別名規則` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCleanupTab(noisyList) {
+      const noisy = noisyList || findNoisyInventoryItems();
+      const tbody = document.getElementById('cleanupPreviewBody');
+      const btn = document.getElementById('btnRunSkuCleanup');
+      if (!noisy.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-[var(--muted-foreground)]">目前所有品項名稱都很乾淨，沒有偵測到重複品名或重複規格雜訊 🎉</td></tr>`;
+        if (btn) btn.disabled = true;
+        return;
+      }
+      if (btn) btn.disabled = false;
+      tbody.innerHTML = noisy.map(item => `
+        <tr>
+          <td class="py-2 px-2.5 text-[var(--muted-foreground)]">${escapeHtml(formatSkuLabel(item.name, item.variant))}</td>
+          <td class="py-2 px-2.5 font-medium text-[var(--foreground)]">→ ${escapeHtml(formatSkuLabel(item.cleanName, item.cleanVariant))}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap">
+            ${item.willMergeExisting
+              ? `<span class="px-1.5 py-0.5 rounded badge-info text-[10px]">合併至既有品項</span>`
+              : `<span class="px-1.5 py-0.5 rounded badge-success text-[10px]">清除雜訊</span>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAliasListTab() {
+      const container = document.getElementById('aliasRulesTableBody');
+      const q = (document.getElementById('aliasListSearch')?.value || '').trim().toLowerCase();
+      const entries = Object.entries(state.skuAliases || {}).map(([aKey, tKey]) => {
+        const a = parseSkuKey(aKey);
+        const t = parseSkuKey(tKey);
+        return {
+          aKey,
+          tKey,
+          aLabel: formatSkuLabel(a.name, a.variant),
+          tLabel: formatSkuLabel(t.name, t.variant)
+        };
+      }).filter(r => !q || `${r.aLabel} ${r.tLabel}`.toLowerCase().includes(q))
+        .sort((a, b) => a.tLabel.localeCompare(b.tLabel, 'zh-Hant'));
+
+      if (!entries.length) {
+        container.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-[var(--muted-foreground)]">尚未建立任何品名別名規則（在「合併重複品項」或上方表單新增後，以後匯入就會自動轉換！）</td></tr>`;
+        return;
+      }
+
+      container.innerHTML = entries.map(r => `
+        <tr>
+          <td class="py-2 px-2.5 text-[var(--muted-foreground)]">${escapeHtml(r.aLabel)}</td>
+          <td class="py-2 px-2.5 font-medium">→ ${escapeHtml(r.tLabel)}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap">
+            <button type="button" data-del-alias="${escapeHtml(r.aKey)}" class="btn-del-alias text-[var(--error)] hover:underline cursor-pointer">刪除</button>
+          </td>
+        </tr>
+      `).join('');
+
+      container.querySelectorAll('.btn-del-alias').forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.delAlias;
+          if (!state.skuAliases?.[k]) return;
+          delete state.skuAliases[k];
+          saveState();
+          renderAll();
+          renderSkuMergeModal();
+          showToast('已刪除該條別名規則', 'info');
+        };
+      });
+    }
+
+    // =========================================================================
     // TAB SWITCHING & EVENT LISTENERS
     // =========================================================================
     function getNavGroupForTab(tabName) {
@@ -6996,20 +8244,153 @@
       };
 
       // Inventory controls
+      document.querySelectorAll('[data-inv-demand-tab]').forEach(btn => {
+        btn.onclick = () => {
+          uiState.invDemandTab = btn.dataset.invDemandTab;
+          // Reset incompatible status filter when switching between active and idle tabs
+          const filt = document.getElementById('invFilter');
+          if (uiState.invDemandTab === 'active' && (filt.value === 'idle_stocked' || filt.value === 'idle_empty')) {
+            filt.value = 'all';
+          } else if (uiState.invDemandTab === 'idle' && (filt.value === 'shortage' || filt.value === 'low' || filt.value === 'ok')) {
+            filt.value = 'all';
+          }
+          renderInventoryTab();
+        };
+      });
       document.getElementById('invSearch').oninput = renderInventoryTab;
       document.getElementById('invFilter').onchange = renderInventoryTab;
       document.getElementById('btnOpenAddSku').onclick = () => openSkuModal();
+      document.getElementById('btnOpenAddBundle').onclick = () => openSkuModal(null, true);
+      document.getElementById('btnOpenSkuMerge').onclick = () => openSkuMergeModal({ tab: 'merge' });
+      document.getElementById('btnInvSmartOrganize').onclick = () => {
+        const hasNoisy = findNoisyInventoryItems().length > 0;
+        const hasDups = detectSuspectedDuplicateGroups().length > 0;
+        openSkuMergeModal({ tab: hasDups ? 'merge' : hasNoisy ? 'cleanup' : 'merge' });
+      };
+      document.getElementById('btnMergeSelectedSkus').onclick = () => {
+        if (uiState.selectedMergeSkuKeys.size === 0) return;
+        openSkuMergeModal({ tab: 'merge', preselectKeys: Array.from(uiState.selectedMergeSkuKeys) });
+      };
+      document.getElementById('btnClearSelectedSkus').onclick = () => {
+        uiState.selectedMergeSkuKeys.clear();
+        renderInventoryTab();
+      };
+      document.getElementById('btnCleanIdleEmpty').onclick = () => {
+        const reservedMap = computeReservedStockMap();
+        const usedInBundles = getBundleComponentUsageSet();
+        const toDelete = Object.entries(state.inventory)
+          .filter(([k, inv]) => !isBundleSku(k) && (reservedMap[k] || 0) === 0 && (Number(inv.stock) || 0) === 0 && !usedInBundles.has(k))
+          .map(([k]) => k);
+        if (!toDelete.length) return showToast('目前沒有可清理的 0 庫存無訂單品項', 'info');
+        if (!confirm(`確定要清理 ${toDelete.length} 項「目前無待出貨訂單且現有庫存為 0」的單品嗎？\n（已設為組合配方原料的品項會自動保留，既有歷史訂單不會被刪除）`)) return;
+        for (const k of toDelete) {
+          delete state.inventory[k];
+          uiState.selectedMergeSkuKeys.delete(k);
+        }
+        saveState();
+        renderAll();
+        showToast(`已清理 ${toDelete.length} 項 0 庫存無訂單品項`, 'success');
+      };
       document.getElementById('btnExportInvCsv').onclick = () => {
         const reservedMap = computeReservedStockMap();
-        const rows = [['商品名稱', '規格', '貨號/SKU', '類型', '組合內容物配方', '現有／可組庫存', '待出貨保留量', '可用庫存', '低庫存警戒值']];
+        const rows = [['商品名稱', '規格', '貨號/SKU', '類型', '組合內容物配方', '現有／可組庫存', '待出貨保留量', '可用庫存', '低庫存警戒值', '狀態', '已歸戶別名']];
         Object.entries(state.inventory).forEach(([k, inv]) => {
           const bundle = isBundleSku(k);
           const stock = bundle ? getEffectiveStock(k) : (Number(inv.stock) || 0);
           const res = reservedMap[k] || 0;
-          rows.push([inv.name, inv.variant || '', inv.code || '', bundle ? '組合禮袋' : '一般單品', getBundleRecipeSummary(k), stock, res, stock - res, inv.threshold ?? 5]);
+          const threshold = inv.threshold ?? 5;
+          const st = getInventoryItemStatus(stock, res, threshold);
+          const stLabel = st === 'shortage' ? `缺 ${Math.abs(stock - res)}` : st === 'low' ? '低庫存' : st === 'ok' ? '充足' : st === 'idle_stocked' ? '無待出・有現貨' : '無待出貨';
+          const aliasLabels = getAliasesForTarget(k).map(ak => { const p = parseSkuKey(ak); return formatSkuLabel(p.name, p.variant); }).join('；');
+          rows.push([inv.name, inv.variant || '', inv.code || '', bundle ? '組合禮袋' : '一般單品', getBundleRecipeSummary(k), stock, res, stock - res, threshold, stLabel, aliasLabels]);
         });
         downloadCsv(`商品庫存清單_${getLocalDateStr()}.csv`, rows);
-        showToast('已匯出庫存清單 CSV（含組合配方）', 'success');
+        showToast('已匯出庫存清單 CSV（含組合配方與別名）', 'success');
+      };
+
+      // SKU Merge & Alias Manager Modal events
+      document.getElementById('btnCloseSkuMergeModal').onclick = () => document.getElementById('skuMergeModal').classList.add('hidden');
+      document.querySelectorAll('[data-merge-modal-tab]').forEach(btn => {
+        btn.onclick = () => {
+          uiState.mergeModalTab = btn.dataset.mergeModalTab;
+          renderSkuMergeModal();
+        };
+      });
+      document.getElementById('mergeSourceSearch').oninput = () => renderMergeSourceList();
+      document.getElementById('mergeTargetName').oninput = () => updateMergePreviewSummary();
+      document.getElementById('mergeTargetVariant').oninput = () => updateMergePreviewSummary();
+      document.getElementById('mergeStockMode').onchange = () => updateMergePreviewSummary();
+      document.getElementById('mergeSaveAlias').onchange = () => updateMergePreviewSummary();
+      document.getElementById('btnExecuteSkuMerge').onclick = () => {
+        const selected = Array.from(uiState.mergeModalSelected || []);
+        const targetName = document.getElementById('mergeTargetName').value.trim();
+        const targetVariant = document.getElementById('mergeTargetVariant').value.trim();
+        const saveAlias = document.getElementById('mergeSaveAlias').checked;
+        const stockMode = document.getElementById('mergeStockMode').value || 'sum';
+        if (!selected.length) return showToast('請先勾選至少 1 個要合併或更名的品項', 'warning');
+        if (!targetName) return showToast('請填寫整合後的「標準商品名稱」', 'warning');
+
+        const targetKey = makeSkuKey(targetName, targetVariant);
+        const sourcesToMerge = selected.filter(k => k !== targetKey);
+        if (!sourcesToMerge.length) {
+          return showToast('已勾選的品項與標準品名相同，請再勾選其他重複品項或修改標準品名', 'warning');
+        }
+
+        const res = mergeSkusIntoTarget(sourcesToMerge, targetName, targetVariant, { saveAlias, stockMode });
+        uiState.mergeModalSelected = new Set();
+        uiState.selectedMergeSkuKeys.clear();
+        saveState();
+        renderAll();
+        renderSkuMergeModal();
+        showToast(
+          `已合併 ${res.mergedCount} 個品項 →「${formatSkuLabel(targetName, targetVariant)}」` +
+          (res.updatedOrders ? `（同步更新 ${res.updatedOrders} 筆訂單）` : '') +
+          (res.savedAliases ? `，已記住 ${res.savedAliases} 條自動轉換別名！` : ''),
+          'success'
+        );
+      };
+      document.getElementById('btnRunSkuCleanup').onclick = () => {
+        const saveAlias = document.getElementById('cleanupSaveAlias').checked;
+        const res = applyCleanupToExistingInventory(saveAlias);
+        if (!res.cleanedCount) return showToast('目前沒有需要清理的平台品名雜訊', 'info');
+        uiState.selectedMergeSkuKeys.clear();
+        saveState();
+        renderAll();
+        renderSkuMergeModal();
+        showToast(`已自動清理 ${res.cleanedCount} 個雜訊品項（更新 ${res.updatedOrders} 筆訂單）${saveAlias ? '並記住別名規則' : ''}`, 'success');
+      };
+      document.getElementById('aliasListSearch').oninput = () => renderAliasListTab();
+      document.getElementById('formAddManualAlias').onsubmit = (e) => {
+        e.preventDefault();
+        const aName = document.getElementById('manualAliasName').value.trim();
+        const aVar = document.getElementById('manualAliasVariant').value.trim();
+        const tName = document.getElementById('manualTargetName').value.trim();
+        const tVar = document.getElementById('manualTargetVariant').value.trim();
+        if (!aName || !tName) return showToast('請填寫平台原始品名與對應標準品名', 'warning');
+        const aKey = makeSkuKey(aName, aVar);
+        const tKey = makeSkuKey(tName, tVar);
+        if (aKey === tKey) return showToast('原始品名與標準品名相同，不需建立別名', 'warning');
+
+        state.skuAliases = state.skuAliases || {};
+        state.skuAliases[aKey] = tKey;
+        let extra = '';
+        if (state.inventory[aKey]) {
+          const mRes = mergeSkusIntoTarget([aKey], tName, tVar, { saveAlias: true, stockMode: 'sum' });
+          extra = `，並已即時歸併現有庫存與 ${mRes.updatedOrders} 筆訂單`;
+        }
+        e.target.reset();
+        saveState();
+        renderAll();
+        renderSkuMergeModal();
+        showToast(`已新增別名規則：${formatSkuLabel(aName, aVar)} → ${formatSkuLabel(tName, tVar)}${extra}`, 'success');
+      };
+      document.getElementById('btnReapplyAliases').onclick = () => {
+        const res = reapplyAllSkuAliasesToExistingData();
+        if (!res.mergedTotal) return showToast('現有庫存與訂單皆已符合別名對照表，無須異動', 'info');
+        saveState();
+        renderAll();
+        renderSkuMergeModal();
+        showToast(`已依別名表重新歸併 ${res.mergedTotal} 個品項，同步更新 ${res.ordersTotal} 筆訂單`, 'success');
       };
 
       // Order modal
@@ -7123,7 +8504,15 @@
           }
         }
 
-        if (oldKey && oldKey !== newKey) delete state.inventory[oldKey];
+        let renamedMsg = '';
+        if (oldKey && oldKey !== newKey) {
+          const mergeRes = mergeSkusIntoTarget([oldKey], name, variant, { saveAlias: true, stockMode: 'keep_target' });
+          if (mergeRes.updatedOrders > 0) {
+            renamedMsg = `（已同步更新 ${mergeRes.updatedOrders} 筆訂單並記住舊名稱別名）`;
+          } else {
+            renamedMsg = '（已記住舊名稱別名）';
+          }
+        }
         const entry = { name, variant, code, stock, threshold };
         if (components.length) entry.components = components;
         state.inventory[newKey] = entry;
@@ -7133,8 +8522,8 @@
         renderAll();
         showToast(
           components.length
-            ? `已儲存組合禮袋「${formatSkuLabel(name, variant)}」（含 ${components.length} 項內容物配方），備貨總表已自動換算！`
-            : `已儲存商品「${formatSkuLabel(name, variant)}」庫存`,
+            ? `已儲存組合禮袋「${formatSkuLabel(name, variant)}」（含 ${components.length} 項內容物配方），備貨總表已自動換算！${renamedMsg}`
+            : `已儲存商品「${formatSkuLabel(name, variant)}」庫存${renamedMsg}`,
           'success'
         );
       };
@@ -7267,6 +8656,8 @@
           const dupMatch = findDuplicateOrder(incoming, state.orders);
           const existing = dupMatch ? dupMatch.order : null;
           delete incoming._autoId;
+          delete incoming._aliasedCount;
+          delete incoming._cleanedCount;
           if (existing && dupMode !== 'force') {
             if (dupMode === 'update') {
               existing.orderDate = incoming.orderDate || existing.orderDate;
@@ -7423,11 +8814,21 @@
 
         let added = 0;
         for (const draft of uiState.lineParsedOrders) {
-          const validItems = (draft.items || []).filter(it => String(it.name || '').trim() !== '').map(it => ({
-            name: String(it.name).trim(),
-            variant: String(it.variant || '').trim(),
-            qty: Math.max(1, parseInt(it.qty, 10) || 1)
-          }));
+          const itemMap = new Map();
+          const validItems = [];
+          for (const it of draft.items || []) {
+            const rawN = String(it.name || '').trim();
+            if (!rawN) continue;
+            const resolved = resolveSkuAlias(rawN, String(it.variant || '').trim());
+            const q = Math.max(1, parseInt(it.qty, 10) || 1);
+            if (itemMap.has(resolved.key)) {
+              itemMap.get(resolved.key).qty += q;
+            } else {
+              const entry = { name: resolved.name, variant: resolved.variant, qty: q };
+              itemMap.set(resolved.key, entry);
+              validItems.push(entry);
+            }
+          }
           if (!validItems.length && !draft.buyer) continue;
 
           state.orders.unshift({
@@ -7640,6 +9041,7 @@
           state = {
             orders: parsed.orders,
             inventory: parsed.inventory || {},
+            skuAliases: parsed.skuAliases || {},
             expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
             pickedChecks: parsed.pickedChecks || {},
             materialChecks: parsed.materialChecks || {},
