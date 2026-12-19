@@ -531,19 +531,15 @@
         </button>
       </div>
 
-      <!-- Sub-Navigation for 庫存管理 (訂單 / 出貨 / 庫存 / 匯入) -->
+      <!-- Sub-Navigation for 庫存管理 (訂單 / 庫存與備貨 / 匯入) -->
       <div id="stockSubNav" class="border-b border-[var(--border)] flex items-center justify-between gap-2">
         <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto whitespace-nowrap" role="tablist">
           <button data-tab="orders" class="tab-btn active px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
             <span>訂單與出貨狀態</span>
             <span id="tabCountOrders" class="text-xs px-1.5 py-0.5 rounded-full surface-subtle font-mono">0</span>
           </button>
-          <button data-tab="picking" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
-            <span>揀貨與需出貨量</span>
-            <span id="tabCountPicking" class="text-xs px-1.5 py-0.5 rounded-full surface-subtle font-mono">0</span>
-          </button>
           <button data-tab="inventory" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
-            <span>商品庫存管理</span>
+            <span>商品庫存與備貨</span>
             <span id="tabCountShortage" class="hidden text-xs px-1.5 py-0.5 rounded-full badge-error font-mono">0 缺</span>
           </button>
           <button data-tab="import" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
@@ -735,115 +731,16 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: PICKING LIST ==================== -->
-    <section id="tab-picking" class="hidden space-y-3">
+    <!-- ==================== TAB 2: INVENTORY & PREP ==================== -->
+    <section id="tab-inventory" class="hidden space-y-3">
       <!-- Print Header -->
       <div class="print-only hidden pb-3 border-b border-gray-400">
-        <h2 class="text-lg font-bold">跨通路揀貨與出貨統計單（賣貨便 × 好賣+ × 官方LINE × 咖啡廳）</h2>
-        <p id="printTimestamp" class="text-xs mt-1"></p>
+        <h2 class="text-lg font-bold">商品庫存與備貨總表（含組合禮袋拆解需求）</h2>
+        <p id="invPrintTimestamp" class="text-xs mt-1"></p>
       </div>
 
-      <div class="no-print surface-card rounded-xl p-3">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          <div class="flex items-center gap-2.5 flex-wrap text-xs">
-            <span class="font-medium text-[var(--muted-foreground)]">納入狀態：</span>
-            <label class="flex items-center gap-1.5 cursor-pointer">
-              <input type="checkbox" class="pick-status-filter accent-[var(--primary)]" value="pending" checked />
-              <span>待處理</span>
-            </label>
-            <label class="flex items-center gap-1.5 cursor-pointer">
-              <input type="checkbox" class="pick-status-filter accent-[var(--primary)]" value="picking" checked />
-              <span>揀貨中</span>
-            </label>
-            <label class="flex items-center gap-1.5 cursor-pointer">
-              <input type="checkbox" class="pick-status-filter accent-[var(--primary)]" value="packed" checked />
-              <span>已打包</span>
-            </label>
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="btnResetPickedChecks" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">重設勾選</button>
-            <button id="btnExportPickingCsv" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">匯出 CSV</button>
-            <button id="btnPrintPicking" class="btn-primary text-xs px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12 0h12v4H6v-4z"/></svg>
-              列印揀貨單
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div id="pickingSummaryBanner" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
-
-      <div class="surface-card rounded-xl overflow-hidden">
-        <div class="px-3.5 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-xs sm:text-sm font-bold">表一：訂單商品／禮袋統計（裝袋與出貨用）</h3>
-            <p class="text-xs text-[var(--muted-foreground)]">統計各通路下單的禮袋與單品數量；點任一商品的「設配方」即可設定組合內容物。</p>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
-                <th class="py-2.5 px-3 w-10 text-center">已揀</th>
-                <th class="py-2.5 px-3">商品名稱 / 規格</th>
-                <th class="py-2.5 px-2.5 text-right whitespace-nowrap">賣貨便</th>
-                <th class="py-2.5 px-2.5 text-right whitespace-nowrap">好賣+</th>
-                <th class="py-2.5 px-2.5 text-right whitespace-nowrap">官方LINE</th>
-                <th class="py-2.5 px-2.5 text-right whitespace-nowrap">咖啡廳</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">需出貨總計</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">現有／可組</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">剩餘 / 缺口</th>
-                <th class="py-2.5 px-3 text-right no-print whitespace-nowrap">對應訂單</th>
-              </tr>
-            </thead>
-            <tbody id="pickingTableBody" class="divide-y divide-[var(--card-border)]">
-              <!-- rendered by JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Table 2: Exploded Component / Material Prep Summary -->
-      <div id="materialBreakdownCard" class="surface-card rounded-xl overflow-hidden">
-        <div class="px-3.5 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--primary) 6%, transparent);">
-          <div>
-            <h3 class="text-xs sm:text-sm font-bold flex items-center gap-2 flex-wrap">
-              <span>表二：實際內容物／備貨總表（已自動拆解組合禮袋）</span>
-              <span id="materialBundleCountBadge" class="text-xs font-normal px-2 py-0.5 rounded-full badge-info"></span>
-            </h3>
-            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-              自動將所有組合禮袋乘開並加上單買數量，備料、烘焙與實際取貨直接看這張！
-            </p>
-          </div>
-          <div class="no-print flex items-center gap-1.5">
-            <button id="btnExportMaterialCsv" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">匯出內容物備貨 CSV</button>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
-                <th class="py-2.5 px-3 w-10 text-center">已備</th>
-                <th class="py-2.5 px-3">單品／內容物名稱</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">來自單買</th>
-                <th class="py-2.5 px-3">來自組合禮袋拆解（計算明細）</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">合計需備貨</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">現有庫存</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">剩餘 / 還差</th>
-              </tr>
-            </thead>
-            <tbody id="materialTableBody" class="divide-y divide-[var(--card-border)]">
-              <!-- rendered by JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: INVENTORY ==================== -->
-    <section id="tab-inventory" class="hidden space-y-3">
       <!-- Top Control Bar: Demand Tabs + Actions -->
-      <div class="surface-card rounded-xl p-3 space-y-2.5">
+      <div class="no-print surface-card rounded-xl p-3 space-y-2.5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
           <!-- Demand Segmentation Tabs -->
           <div class="inline-flex p-1 rounded-lg surface-subtle gap-1 text-xs self-start flex-wrap">
@@ -871,7 +768,8 @@
               <span>品項整合／別名</span>
               <span id="invAliasCountBadge" class="hidden px-1.5 py-0.2 rounded-full badge-info font-mono text-[10px]">0</span>
             </button>
-            <button id="btnExportInvCsv" type="button" class="btn-secondary text-xs px-2.5 py-2 rounded-lg cursor-pointer">匯出庫存 CSV</button>
+            <button id="btnPrintInventory" type="button" class="btn-secondary text-xs px-2.5 py-2 rounded-lg cursor-pointer">列印備貨單</button>
+            <button id="btnExportInvCsv" type="button" class="btn-secondary text-xs px-2.5 py-2 rounded-lg cursor-pointer">匯出 CSV</button>
             <button id="btnOpenAddSku" type="button" class="btn-primary text-xs px-3 py-2 rounded-lg cursor-pointer">+ 新增商品庫存</button>
           </div>
         </div>
@@ -908,7 +806,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <h3 class="text-xs font-bold text-[var(--foreground)]">單品／內容物庫存</h3>
             <span id="invSingleCountBadge" class="px-1.5 py-0.5 rounded-full surface-subtle font-mono text-[11px] text-[var(--muted-foreground)]">0 項</span>
-            <span class="text-[11px] text-[var(--muted-foreground)]">可直接調整現貨數量或補貨；調整後下方組合「可組份數」會自動重算</span>
+            <span class="text-[11px] text-[var(--muted-foreground)]">可直接調整現貨或補貨；「待出貨保留」已自動加總單買＋組合拆解，點擊下方連結可展開訂單來源</span>
           </div>
           <div id="invSingleSummary" class="flex items-center gap-1.5 text-[11px]"></div>
         </div>
@@ -916,7 +814,7 @@
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
-                <th class="py-2 pl-3 pr-1 text-center w-8" title="勾選欲合併的重複品項">選</th>
+                <th class="no-print py-2 pl-3 pr-1 text-center w-8" title="勾選欲合併的重複品項">選</th>
                 <th class="py-2 px-2.5">商品名稱 / 規格</th>
                 <th class="py-2 px-2.5 whitespace-nowrap">貨號 / SKU</th>
                 <th class="py-2 px-2.5 text-center whitespace-nowrap">現有庫存（可輸入）</th>
@@ -924,7 +822,7 @@
                 <th class="py-2 px-2.5 text-right whitespace-nowrap">可用庫存</th>
                 <th class="py-2 px-2.5 text-center whitespace-nowrap">警戒值</th>
                 <th class="py-2 px-2.5 text-center whitespace-nowrap">狀態</th>
-                <th class="py-2 px-3 text-right whitespace-nowrap">操作</th>
+                <th class="no-print py-2 px-3 text-right whitespace-nowrap">操作</th>
               </tr>
             </thead>
             <tbody id="inventorySingleTableBody" class="divide-y divide-[var(--card-border)]">
@@ -944,14 +842,14 @@
           </div>
           <div class="flex items-center gap-2">
             <div id="invBundleSummary" class="flex items-center gap-1.5 text-[11px]"></div>
-            <button id="btnOpenAddBundle" type="button" class="btn-secondary text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">+ 新增組合配方</button>
+            <button id="btnOpenAddBundle" type="button" class="no-print btn-secondary text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">+ 新增組合配方</button>
           </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
-                <th class="py-2 pl-3 pr-1 text-center w-8" title="勾選欲合併的重複品項">選</th>
+                <th class="no-print py-2 pl-3 pr-1 text-center w-8" title="勾選欲合併的重複品項">選</th>
                 <th class="py-2 px-2.5">組合名稱 / 內容物配方</th>
                 <th class="py-2 px-2.5 whitespace-nowrap">貨號 / SKU</th>
                 <th class="py-2 px-2.5 text-center whitespace-nowrap">可組份數（自動換算）</th>
@@ -959,7 +857,7 @@
                 <th class="py-2 px-2.5 text-right whitespace-nowrap">可用組數</th>
                 <th class="py-2 px-2.5 text-center whitespace-nowrap">警戒值</th>
                 <th class="py-2 px-2.5 text-center whitespace-nowrap">狀態</th>
-                <th class="py-2 px-3 text-right whitespace-nowrap">操作</th>
+                <th class="no-print py-2 px-3 text-right whitespace-nowrap">操作</th>
               </tr>
             </thead>
             <tbody id="inventoryBundleTableBody" class="divide-y divide-[var(--card-border)]">
@@ -1872,7 +1770,7 @@
       calMonth: new Date().getMonth() + 1, // 1-12
       calSelectedDate: '', // 'YYYY-MM-DD'
       selectedOrderUids: new Set(),
-      expandedPickSkus: new Set(),
+      expandedInvSkus: new Set(),
       expandedRevPlatforms: new Set(),
       selectedRevenueMonth: '', // 'YYYY-MM'
       importBuffer: null, // { headers: [], rows: [], detectedPlatform, mapping: {}, usedSavedMapping: bool }
@@ -3206,6 +3104,78 @@
         if (isBundleSku(k)) result[k] = v;
       }
       return result;
+    }
+
+    // Detailed per-SKU demand breakdown (direct vs bundle sources + contributing unshipped orders)
+    function computeReservedBreakdownMap() {
+      const map = {};
+      const ensure = (k) => {
+        if (!map[k]) map[k] = { directQty: 0, bundleQty: 0, bundleSources: {}, orders: [] };
+        return map[k];
+      };
+      for (const order of state.orders || []) {
+        if (!STATUSES[order.status]?.activeDemand) continue;
+        if (order.stockDeducted) continue;
+        for (const item of order.items || []) {
+          const rawKey = makeSkuKey(item.name, item.variant);
+          const q = Number(item.qty) || 0;
+          if (q <= 0) continue;
+
+          if (isBundleSku(rawKey)) {
+            const bRec = ensure(rawKey);
+            bRec.directQty += q;
+            bRec.orders.push({
+              uid: order.uid,
+              platform: order.platform,
+              orderId: order.orderId,
+              buyer: order.buyer,
+              store: order.store || '',
+              status: order.status,
+              qty: q,
+              viaBundleLabel: ''
+            });
+          }
+
+          const expanded = expandItemToComponents(item.name, item.variant, q);
+          for (const leaf of expanded) {
+            const lRec = ensure(leaf.key);
+            if (leaf.isFromBundle) {
+              lRec.bundleQty += leaf.qty;
+              const bLabel = leaf.parentLabel || formatSkuLabel(item.name, item.variant);
+              if (!lRec.bundleSources[bLabel]) {
+                lRec.bundleSources[bLabel] = { bundleQty: 0, perQty: leaf.perParentQty || 1, subtotal: 0 };
+              }
+              lRec.bundleSources[bLabel].bundleQty += q;
+              lRec.bundleSources[bLabel].subtotal += leaf.qty;
+              lRec.orders.push({
+                uid: order.uid,
+                platform: order.platform,
+                orderId: order.orderId,
+                buyer: order.buyer,
+                store: order.store || '',
+                status: order.status,
+                qty: leaf.qty,
+                viaBundleLabel: bLabel,
+                parentQty: leaf.parentQty || q,
+                perParentQty: leaf.perParentQty || 1
+              });
+            } else {
+              lRec.directQty += leaf.qty;
+              lRec.orders.push({
+                uid: order.uid,
+                platform: order.platform,
+                orderId: order.orderId,
+                buyer: order.buyer,
+                store: order.store || '',
+                status: order.status,
+                qty: leaf.qty,
+                viaBundleLabel: ''
+              });
+            }
+          }
+        }
+      }
+      return map;
     }
 
     function applyOrderStatusChange(order, newStatus) {
@@ -6023,7 +5993,6 @@
       renderTabBadges();
       renderOverviewCalendar();
       renderOrdersTab();
-      renderPickingTab();
       renderInventoryTab();
       renderRevenueTab();
       renderSkuDatalist();
@@ -6166,9 +6135,6 @@
       const scheduledActive = state.orders.filter(o => STATUSES[o.status]?.activeDemand && getOrderExpectedShipDate(o)).length;
       const schedBadge = document.getElementById('tabCountSchedule');
       if (schedBadge) schedBadge.textContent = `${scheduledActive} 筆待出`;
-
-      const activeDemand = computeDemandMap(['pending', 'picking', 'packed']);
-      document.getElementById('tabCountPicking').textContent = Object.keys(activeDemand).length;
 
       const reservedMap = computeReservedStockMap();
       let shortage = 0;
@@ -6765,209 +6731,6 @@
       });
     }
 
-    function renderPickingTab() {
-      const checkedStatuses = Array.from(document.querySelectorAll('.pick-status-filter:checked')).map(el => el.value);
-      const demandMap = computeDemandMap(checkedStatuses, 'all');
-      const rows = Object.values(demandMap).sort((a, b) => b.totalQty - a.totalQty);
-
-      const totalSkus = rows.length;
-      const totalMyship = rows.reduce((s, r) => s + r.myshipQty, 0);
-      const totalFami = rows.reduce((s, r) => s + r.famiQty, 0);
-      const totalLine = rows.reduce((s, r) => s + r.lineQty, 0);
-      const totalCafe = rows.reduce((s, r) => s + r.cafeQty, 0);
-      const totalQty = totalMyship + totalFami + totalLine + totalCafe;
-      const pickedSkus = rows.filter(r => state.pickedChecks[r.key]).length;
-
-      document.getElementById('printTimestamp').textContent =
-        `列印時間：${new Date().toLocaleString('zh-TW')} ｜ 總計 ${totalSkus} 項、${totalQty} 件（賣貨便 ${totalMyship} / 好賣+ ${totalFami} / LINE ${totalLine} / 咖啡廳 ${totalCafe}）`;
-
-      document.getElementById('pickingSummaryBanner').innerHTML = `
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">需揀貨品項</div>
-          <div class="text-lg font-bold font-mono mt-0.5">${pickedSkus} / ${totalSkus}</div>
-        </div>
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">賣貨便 (7-11)</div>
-          <div class="text-lg font-bold font-mono mt-0.5 text-[var(--warning)]">${totalMyship} <span class="text-xs font-normal text-[var(--muted-foreground)]">件</span></div>
-        </div>
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">好賣+ (全家)</div>
-          <div class="text-lg font-bold font-mono mt-0.5" style="color: var(--chart-2);">${totalFami} <span class="text-xs font-normal text-[var(--muted-foreground)]">件</span></div>
-        </div>
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">官方 LINE</div>
-          <div class="text-lg font-bold font-mono mt-0.5 text-[var(--success)]">${totalLine} <span class="text-xs font-normal text-[var(--muted-foreground)]">件</span></div>
-        </div>
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">咖啡廳訂單</div>
-          <div class="text-lg font-bold font-mono mt-0.5" style="color: var(--chart-4);">${totalCafe} <span class="text-xs font-normal text-[var(--muted-foreground)]">件</span></div>
-        </div>
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">合計需出貨</div>
-          <div class="text-lg font-bold font-mono mt-0.5 text-[var(--primary)]">${totalQty} <span class="text-xs font-normal text-[var(--muted-foreground)]">件</span></div>
-        </div>
-      `;
-
-      // ---------- TABLE 1: ORDER ITEMS / KITS ----------
-      const tbody = document.getElementById('pickingTableBody');
-      if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-[var(--muted-foreground)]">目前篩選狀態下沒有需要出貨的商品</td></tr>`;
-      } else {
-        let html = '';
-        for (const r of rows) {
-          const inv = state.inventory[r.key] || { stock: 0, threshold: 5 };
-          const bundle = isBundleSku(r.key);
-          const stock = getEffectiveStock(r.key);
-          const diff = stock - r.totalQty;
-          const isPicked = Boolean(state.pickedChecks[r.key]);
-          const isExpanded = uiState.expandedPickSkus.has(r.key);
-          const recipeTxt = bundle ? getBundleRecipeSummary(r.key) : '';
-
-          const diffBadge = diff < 0
-            ? `<span class="px-2 py-0.5 rounded-full badge-error font-mono font-semibold">缺 ${Math.abs(diff)}</span>`
-            : diff <= (Number(inv.threshold) || 0)
-              ? `<span class="px-2 py-0.5 rounded-full badge-warning font-mono">剩 ${diff}</span>`
-              : `<span class="px-2 py-0.5 rounded-full badge-success font-mono">剩 ${diff}</span>`;
-
-          html += `
-            <tr class="${isPicked ? 'opacity-55' : ''}">
-              <td class="py-2.5 px-3 text-center">
-                <input type="checkbox" data-pick-key="${escapeHtml(r.key)}" ${isPicked ? 'checked' : ''} class="pick-chk accent-[var(--primary)] w-4 h-4 cursor-pointer" />
-              </td>
-              <td class="py-2.5 px-3">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-medium ${isPicked ? 'line-through' : ''}">${escapeHtml(r.name)}</span>
-                  ${r.variant ? `<span class="text-[var(--muted-foreground)]">（${escapeHtml(r.variant)}）</span>` : ''}
-                  ${bundle
-                    ? `<button data-recipe-key="${escapeHtml(r.key)}" class="btn-pick-recipe no-print px-1.5 py-0.5 rounded badge-info cursor-pointer" title="點此編輯內容物配方">組合 (${inv.components.length}項)</button>`
-                    : `<button data-recipe-key="${escapeHtml(r.key)}" class="btn-pick-recipe no-print text-[var(--muted-foreground)] hover:text-[var(--primary)] underline cursor-pointer" title="若此商品為禮袋／禮盒，點此設定內容物配方">+設配方</button>`
-                  }
-                </div>
-                ${recipeTxt ? `<div class="text-[var(--muted-foreground)] mt-0.5">每份含：${escapeHtml(recipeTxt)}</div>` : ''}
-              </td>
-              <td class="py-2.5 px-2.5 text-right font-mono">${r.myshipQty || '-'}</td>
-              <td class="py-2.5 px-2.5 text-right font-mono">${r.famiQty || '-'}</td>
-              <td class="py-2.5 px-2.5 text-right font-mono">${r.lineQty || '-'}</td>
-              <td class="py-2.5 px-2.5 text-right font-mono">${r.cafeQty || '-'}</td>
-              <td class="py-2.5 px-3 text-right font-mono font-bold text-sm">${r.totalQty}</td>
-              <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${bundle ? `<span title="依目前內容物庫存推算最多可組裝數量">可組 ${stock}</span>` : stock}</td>
-              <td class="py-2.5 px-3 text-right whitespace-nowrap">${diffBadge}</td>
-              <td class="py-2.5 px-3 text-right no-print whitespace-nowrap">
-                <button data-expand-key="${escapeHtml(r.key)}" class="btn-expand-pick text-[var(--primary)] hover:underline cursor-pointer">
-                  ${isExpanded ? '收合' : `看 ${r.orders.length} 筆`}
-                </button>
-              </td>
-            </tr>
-          `;
-
-          if (isExpanded) {
-            const subRows = r.orders.map(ord => {
-              const pf = PLATFORMS[ord.platform] || PLATFORMS.myship;
-              const st = STATUSES[ord.status] || STATUSES.pending;
-              return `
-                <div class="flex flex-wrap items-center justify-between gap-2 py-1 text-xs">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-1.5 py-0.5 rounded ${pf.badgeClass}">${pf.label}</span>
-                    <span class="font-mono font-medium">${escapeHtml(ord.orderId)}</span>
-                    <span>${escapeHtml(ord.buyer)}</span>
-                    <span class="text-[var(--muted-foreground)]">${escapeHtml(ord.store)}</span>
-                    <span class="px-1.5 py-0.5 rounded ${st.badgeClass}">${st.label}</span>
-                  </div>
-                  <span class="font-mono font-semibold">× ${ord.qty}</span>
-                </div>
-              `;
-            }).join('');
-
-            html += `
-              <tr class="no-print" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
-                <td colspan="10" class="px-4 py-2">
-                  <div class="divide-y divide-[var(--card-border)]">${subRows}</div>
-                </td>
-              </tr>
-            `;
-          }
-        }
-        tbody.innerHTML = html;
-
-        tbody.querySelectorAll('.pick-chk').forEach(chk => {
-          chk.onchange = () => {
-            state.pickedChecks[chk.dataset.pickKey] = chk.checked;
-            saveState();
-            renderPickingTab();
-          };
-        });
-
-        tbody.querySelectorAll('.btn-pick-recipe').forEach(btn => {
-          btn.onclick = () => openSkuModal(btn.dataset.recipeKey, true);
-        });
-
-        tbody.querySelectorAll('.btn-expand-pick').forEach(btn => {
-          btn.onclick = () => {
-            const k = btn.dataset.expandKey;
-            if (uiState.expandedPickSkus.has(k)) uiState.expandedPickSkus.delete(k);
-            else uiState.expandedPickSkus.add(k);
-            renderPickingTab();
-          };
-        });
-      }
-
-      // ---------- TABLE 2: EXPLODED MATERIAL / COMPONENT PREP SUMMARY ----------
-      const { map: matMap, activeBundleSkuCount } = computeMaterialDemandMap(checkedStatuses, 'all');
-      const matRows = Object.values(matMap).sort((a, b) => b.totalQty - a.totalQty);
-      const matBadge = document.getElementById('materialBundleCountBadge');
-      matBadge.textContent = activeBundleSkuCount > 0
-        ? `已自動拆解 ${activeBundleSkuCount} 款組合禮袋`
-        : '尚無組合禮袋（點表一商品旁「+設配方」即可啟用）';
-
-      const matTbody = document.getElementById('materialTableBody');
-      if (matRows.length === 0) {
-        matTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-[var(--muted-foreground)]">目前沒有需要備貨的內容物</td></tr>`;
-        return;
-      }
-
-      matTbody.innerHTML = matRows.map(m => {
-        const inv = state.inventory[m.key] || { stock: 0, threshold: 5 };
-        const stock = Number(inv.stock) || 0;
-        const diff = stock - m.totalQty;
-        const isDone = Boolean(state.materialChecks[m.key]);
-
-        const sourceBadges = Object.entries(m.bundleSources).map(([bLabel, info]) => {
-          return `<span class="inline-block px-2 py-0.5 rounded surface-subtle mr-1 mb-1">${escapeHtml(bLabel)} <strong class="font-mono">${info.bundleQty}×${info.perQty}=${info.subtotal}</strong></span>`;
-        }).join('');
-
-        const diffBadge = diff < 0
-          ? `<span class="px-2 py-0.5 rounded-full badge-error font-mono font-semibold">還差 ${Math.abs(diff)}</span>`
-          : diff <= (Number(inv.threshold) || 0)
-            ? `<span class="px-2 py-0.5 rounded-full badge-warning font-mono">剩 ${diff}</span>`
-            : `<span class="px-2 py-0.5 rounded-full badge-success font-mono">剩 ${diff}</span>`;
-
-        return `
-          <tr class="${isDone ? 'opacity-55' : ''}">
-            <td class="py-2.5 px-3 text-center">
-              <input type="checkbox" data-mat-key="${escapeHtml(m.key)}" ${isDone ? 'checked' : ''} class="mat-chk accent-[var(--primary)] w-4 h-4 cursor-pointer" />
-            </td>
-            <td class="py-2.5 px-3">
-              <div class="font-medium ${isDone ? 'line-through' : ''}">${escapeHtml(m.name)}</div>
-              ${m.variant ? `<div class="text-[var(--muted-foreground)]">${escapeHtml(m.variant)}</div>` : ''}
-            </td>
-            <td class="py-2.5 px-3 text-right font-mono">${m.directQty || '-'}</td>
-            <td class="py-2.5 px-3">${sourceBadges || '<span class="text-[var(--muted-foreground)]">-</span>'}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-bold text-sm text-[var(--primary)]">${m.totalQty}</td>
-            <td class="py-2.5 px-3 text-right font-mono">${stock}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap">${diffBadge}</td>
-          </tr>
-        `;
-      }).join('');
-
-      matTbody.querySelectorAll('.mat-chk').forEach(chk => {
-        chk.onchange = () => {
-          state.materialChecks[chk.dataset.matKey] = chk.checked;
-          saveState();
-          renderPickingTab();
-        };
-      });
-    }
-
     function getInventoryItemStatus(stock, reserved, threshold) {
       const available = stock - reserved;
       if (reserved > 0) {
@@ -6994,16 +6757,85 @@
       return `<span class="px-2 py-0.5 rounded-full surface-subtle text-[var(--muted-foreground)] font-medium" title="目前沒有待出貨訂單，且現有庫存為 0">無待出貨</span>`;
     }
 
+    function renderInventoryBreakdownRow(item, info) {
+      if (!info || !info.orders || !info.orders.length) return '';
+
+      const pfCounts = { myship: 0, fami: 0, line: 0, cafe: 0 };
+      info.orders.forEach(o => {
+        if (pfCounts[o.platform] !== undefined) pfCounts[o.platform] += o.qty;
+        else pfCounts.myship += o.qty;
+      });
+      const pfChips = [
+        pfCounts.myship ? `<span class="px-1.5 py-0.5 rounded badge-myship font-mono">賣貨便 ${pfCounts.myship}</span>` : '',
+        pfCounts.fami ? `<span class="px-1.5 py-0.5 rounded badge-fami font-mono">好賣+ ${pfCounts.fami}</span>` : '',
+        pfCounts.line ? `<span class="px-1.5 py-0.5 rounded badge-line font-mono">LINE ${pfCounts.line}</span>` : '',
+        pfCounts.cafe ? `<span class="px-1.5 py-0.5 rounded badge-cafe font-mono">咖啡廳 ${pfCounts.cafe}</span>` : ''
+      ].filter(Boolean).join('');
+
+      const sourceChips = [];
+      if (!item.bundle) {
+        if (info.directQty > 0) {
+          sourceChips.push(`<span class="px-2 py-0.5 rounded surface-card border border-[var(--border)]">單買 <strong class="font-mono">${info.directQty}</strong></span>`);
+        }
+        Object.entries(info.bundleSources || {}).forEach(([bLabel, bs]) => {
+          sourceChips.push(`<span class="px-2 py-0.5 rounded badge-info">組合拆解：${escapeHtml(bLabel)} <strong class="font-mono">${bs.bundleQty}×${bs.perQty}=${bs.subtotal}</strong></span>`);
+        });
+      }
+
+      const orderRows = info.orders.map(ord => {
+        const pf = PLATFORMS[ord.platform] || PLATFORMS.myship;
+        const st = STATUSES[ord.status] || STATUSES.pending;
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 py-1.5 text-xs">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-1.5 py-0.5 rounded ${pf.badgeClass}">${pf.label}</span>
+              <span class="font-mono font-medium">${escapeHtml(ord.orderId)}</span>
+              <span>${escapeHtml(ord.buyer)}</span>
+              ${ord.store ? `<span class="text-[var(--muted-foreground)]">${escapeHtml(ord.store)}</span>` : ''}
+              <span class="px-1.5 py-0.5 rounded ${st.badgeClass}">${st.label}</span>
+              ${ord.viaBundleLabel ? `<span class="px-1.5 py-0.5 rounded surface-card text-[11px] text-[var(--muted-foreground)]">來自 ${escapeHtml(ord.viaBundleLabel)} (${ord.parentQty}×${ord.perParentQty})</span>` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-mono font-semibold">需 ${ord.qty}</span>
+              <button type="button" data-inv-edit-order="${escapeHtml(ord.uid)}" class="btn-inv-open-order no-print text-[11px] text-[var(--primary)] hover:underline cursor-pointer">看訂單</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <tr style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
+          <td colspan="9" class="px-4 py-2.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
+              <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+                <span class="font-semibold text-[var(--foreground)]">需求來源明細：</span>
+                ${sourceChips.length ? sourceChips.join('') : `<span class="text-[var(--muted-foreground)]">共 ${info.orders.length} 筆待出貨訂單</span>`}
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+                <span class="text-[var(--muted-foreground)]">通路統計：</span>
+                ${pfChips}
+              </div>
+            </div>
+            <div class="divide-y divide-[var(--card-border)]">${orderRows}</div>
+          </td>
+        </tr>
+      `;
+    }
+
     function renderInventoryTab() {
       const q = document.getElementById('invSearch').value.trim().toLowerCase();
       const filter = document.getElementById('invFilter').value;
       const demandTab = uiState.invDemandTab || 'active';
       const reservedMap = computeReservedStockMap();
+      const breakdownMap = computeReservedBreakdownMap();
       const usedInBundles = getBundleComponentUsageSet();
 
-      // Prune stale merge selections
+      // Prune stale merge selections & expanded keys
       for (const k of Array.from(uiState.selectedMergeSkuKeys)) {
         if (!state.inventory[k]) uiState.selectedMergeSkuKeys.delete(k);
+      }
+      for (const k of Array.from(uiState.expandedInvSkus || [])) {
+        if (!state.inventory[k]) uiState.expandedInvSkus.delete(k);
       }
 
       const allEntries = Object.entries(state.inventory).map(([key, inv]) => {
@@ -7014,7 +6846,8 @@
         const threshold = Number(inv.threshold) || 0;
         const status = getInventoryItemStatus(stock, reserved, threshold);
         const aliases = getAliasesForTarget(key);
-        return { key, ...inv, bundle, stock, reserved, available, threshold, status, aliases, usedInBundle: usedInBundles.has(key) };
+        const breakdown = breakdownMap[key] || null;
+        return { key, ...inv, bundle, stock, reserved, available, threshold, status, aliases, breakdown, usedInBundle: usedInBundles.has(key) };
       });
 
       // Compute counts for demand tabs
@@ -7022,6 +6855,14 @@
       const idleAll = allEntries.filter(i => i.reserved === 0);
       const activeShortageSingle = activeAll.filter(i => !i.bundle && i.status === 'shortage').length;
       const idleEmptyDeletable = idleAll.filter(i => !i.bundle && i.stock === 0 && !i.usedInBundle).length;
+
+      // Update print header timestamp
+      const printTsEl = document.getElementById('invPrintTimestamp');
+      if (printTsEl) {
+        const activeSingleCount = activeAll.filter(i => !i.bundle).length;
+        const activeBundleCount = activeAll.filter(i => i.bundle).length;
+        printTsEl.textContent = `列印時間：${new Date().toLocaleString('zh-TW')} ｜ 有待出貨需求：單品 ${activeSingleCount} 項（缺貨 ${activeShortageSingle} 項）、組合配方 ${activeBundleCount} 項`;
+      }
 
       const activeCountEl = document.getElementById('invTabActiveCount');
       const idleCountEl = document.getElementById('invTabIdleCount');
@@ -7136,8 +6977,30 @@
       }
 
       const renderAliasChip = (item) => item.aliases.length > 0
-        ? `<button type="button" data-view-alias-target="${escapeHtml(item.key)}" class="btn-view-aliases px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] hover:text-[var(--primary)] text-[10px] cursor-pointer" title="已整合 ${item.aliases.length} 個跨平台別名，點擊管理">已歸戶 ${item.aliases.length} 別名</button>`
+        ? `<button type="button" data-view-alias-target="${escapeHtml(item.key)}" class="btn-view-aliases no-print px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] hover:text-[var(--primary)] text-[10px] cursor-pointer" title="已整合 ${item.aliases.length} 個跨平台別名，點擊管理">已歸戶 ${item.aliases.length} 別名</button>`
         : '';
+
+      const renderReservedCell = (item) => {
+        if (item.reserved <= 0) {
+          return `<span class="font-mono text-[var(--muted-foreground)]">0</span>`;
+        }
+        const info = item.breakdown;
+        const isExpanded = uiState.expandedInvSkus?.has(item.key);
+        const uniqueOrderCount = info ? new Set(info.orders.map(o => o.uid)).size : 0;
+        let subLabel = isExpanded ? '收合明細 ▲' : `看 ${uniqueOrderCount} 筆 ▾`;
+        if (!item.bundle && info && info.bundleQty > 0) {
+          const splitTxt = info.directQty > 0 ? `單${info.directQty}+組${info.bundleQty}` : `組合拆${info.bundleQty}`;
+          subLabel = isExpanded ? `${splitTxt} ▲` : `${splitTxt} ▾`;
+        }
+        return `
+          <div class="flex flex-col items-end">
+            <span class="font-mono font-semibold text-[var(--primary)]">${item.reserved}</span>
+            ${info && info.orders.length > 0
+              ? `<button type="button" data-inv-expand="${escapeHtml(item.key)}" class="btn-inv-expand no-print text-[10px] text-[var(--muted-foreground)] hover:text-[var(--primary)] underline cursor-pointer whitespace-nowrap">${subLabel}</button>`
+              : ''}
+          </div>
+        `;
+      };
 
       // 1. Render Upper Section: Single / Component SKUs (100% directly editable)
       const singleTbody = document.getElementById('inventorySingleTableBody');
@@ -7150,9 +7013,10 @@
         singleTbody.innerHTML = singleItems.map(item => {
           const checked = uiState.selectedMergeSkuKeys.has(item.key) ? 'checked' : '';
           const stBadge = renderInventoryStatusBadge(item);
-          return `
+          const isExpanded = uiState.expandedInvSkus?.has(item.key);
+          const mainRow = `
             <tr class="${item.status === 'idle_empty' ? 'opacity-75' : ''}">
-              <td class="py-2.5 pl-3 pr-1 text-center w-8">
+              <td class="no-print py-2.5 pl-3 pr-1 text-center w-8">
                 <input type="checkbox" data-merge-chk="${escapeHtml(item.key)}" class="inv-merge-chk accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" ${checked} title="勾選以合併重複品項" />
               </td>
               <td class="py-2.5 px-2.5">
@@ -7165,17 +7029,18 @@
               </td>
               <td class="py-2.5 px-2.5 font-mono text-[var(--muted-foreground)]">${escapeHtml(item.code || '-')}</td>
               <td class="py-2.5 px-2.5">
-                <div class="flex items-center justify-center gap-1">
+                <div class="no-print flex items-center justify-center gap-1">
                   <button data-step-key="${escapeHtml(item.key)}" data-step="-1" class="btn-stock-step btn-secondary w-6 h-6 rounded flex items-center justify-center font-mono cursor-pointer">-</button>
                   <input type="number" min="0" value="${item.stock}" data-input-key="${escapeHtml(item.key)}" class="inv-stock-input input-ctrl w-16 text-center py-1 rounded font-mono" />
                   <button data-step-key="${escapeHtml(item.key)}" data-step="1" class="btn-stock-step btn-secondary w-6 h-6 rounded flex items-center justify-center font-mono cursor-pointer">+</button>
                 </div>
+                <div class="print-only hidden text-center font-mono">${item.stock}</div>
               </td>
-              <td class="py-2.5 px-2.5 text-right font-mono ${item.reserved > 0 ? 'font-semibold text-[var(--primary)]' : 'text-[var(--muted-foreground)]'}">${item.reserved}</td>
+              <td class="py-2.5 px-2.5 text-right">${renderReservedCell(item)}</td>
               <td class="py-2.5 px-2.5 text-right font-mono font-bold ${item.available < 0 ? 'text-[var(--error)]' : item.reserved === 0 ? 'text-[var(--muted-foreground)]' : ''}">${item.available}</td>
               <td class="py-2.5 px-2.5 text-center font-mono text-[var(--muted-foreground)]">${item.threshold}</td>
               <td class="py-2.5 px-2.5 text-center whitespace-nowrap">${stBadge}</td>
-              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <td class="no-print py-2.5 px-3 text-right whitespace-nowrap">
                 <button data-restock-key="${escapeHtml(item.key)}" class="btn-restock text-[var(--primary)] hover:underline mr-2 cursor-pointer">+補貨</button>
                 <button data-quickmerge-key="${escapeHtml(item.key)}" class="btn-quick-merge text-[var(--muted-foreground)] hover:text-[var(--primary)] mr-2 cursor-pointer" title="將此品項與其他重複品項合併歸戶">合併</button>
                 <button data-editsku-key="${escapeHtml(item.key)}" class="btn-edit-sku text-[var(--muted-foreground)] hover:text-[var(--foreground)] mr-2 cursor-pointer">編輯／配方</button>
@@ -7183,6 +7048,7 @@
               </td>
             </tr>
           `;
+          return mainRow + (isExpanded ? renderInventoryBreakdownRow(item, item.breakdown) : '');
         }).join('');
       }
 
@@ -7198,9 +7064,10 @@
           const checked = uiState.selectedMergeSkuKeys.has(item.key) ? 'checked' : '';
           const stBadge = renderInventoryStatusBadge(item);
           const recipeSummary = getBundleRecipeSummary(item.key);
-          return `
+          const isExpanded = uiState.expandedInvSkus?.has(item.key);
+          const mainRow = `
             <tr class="${item.status === 'idle_empty' ? 'opacity-75' : ''}">
-              <td class="py-2.5 pl-3 pr-1 text-center w-8">
+              <td class="no-print py-2.5 pl-3 pr-1 text-center w-8">
                 <input type="checkbox" data-merge-chk="${escapeHtml(item.key)}" class="inv-merge-chk accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" ${checked} title="勾選以合併重複組合品項" />
               </td>
               <td class="py-2.5 px-2.5">
@@ -7219,22 +7086,37 @@
                   <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5">由上方單品自動換算</div>
                 </div>
               </td>
-              <td class="py-2.5 px-2.5 text-right font-mono ${item.reserved > 0 ? 'font-semibold text-[var(--primary)]' : 'text-[var(--muted-foreground)]'}">${item.reserved}</td>
+              <td class="py-2.5 px-2.5 text-right">${renderReservedCell(item)}</td>
               <td class="py-2.5 px-2.5 text-right font-mono font-bold ${item.available < 0 ? 'text-[var(--error)]' : item.reserved === 0 ? 'text-[var(--muted-foreground)]' : ''}">${item.available}</td>
               <td class="py-2.5 px-2.5 text-center font-mono text-[var(--muted-foreground)]">${item.threshold}</td>
               <td class="py-2.5 px-2.5 text-center whitespace-nowrap">${stBadge}</td>
-              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <td class="no-print py-2.5 px-3 text-right whitespace-nowrap">
                 <button data-quickmerge-key="${escapeHtml(item.key)}" class="btn-quick-merge text-[var(--muted-foreground)] hover:text-[var(--primary)] mr-2 cursor-pointer" title="將此品項與其他重複品項合併歸戶">合併</button>
                 <button data-editsku-key="${escapeHtml(item.key)}" class="btn-edit-sku text-[var(--primary)] hover:underline mr-2 cursor-pointer">編輯配方</button>
                 <button data-delsku-key="${escapeHtml(item.key)}" class="btn-del-sku text-[var(--error)] hover:underline cursor-pointer">刪</button>
               </td>
             </tr>
           `;
+          return mainRow + (isExpanded ? renderInventoryBreakdownRow(item, item.breakdown) : '');
         }).join('');
       }
 
       // Bind events across both tables
       const invTab = document.getElementById('tab-inventory');
+      invTab.querySelectorAll('.btn-inv-expand').forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.invExpand;
+          if (!uiState.expandedInvSkus) uiState.expandedInvSkus = new Set();
+          if (uiState.expandedInvSkus.has(k)) uiState.expandedInvSkus.delete(k);
+          else uiState.expandedInvSkus.add(k);
+          renderInventoryTab();
+        };
+      });
+
+      invTab.querySelectorAll('.btn-inv-open-order').forEach(btn => {
+        btn.onclick = () => openOrderModal(btn.dataset.invEditOrder);
+      });
+
       invTab.querySelectorAll('.inv-merge-chk').forEach(chk => {
         chk.onchange = () => {
           const k = chk.dataset.mergeChk;
@@ -8043,6 +7925,7 @@
     }
 
     function switchTab(tabName) {
+      if (tabName === 'picking') tabName = 'inventory';
       uiState.activeTab = tabName;
       const group = getNavGroupForTab(tabName);
       if (group === 'stock') uiState.lastStockTab = tabName;
@@ -8056,7 +7939,7 @@
       document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      ['overview', 'orders', 'picking', 'inventory', 'revenue', 'import'].forEach(t => {
+      ['overview', 'orders', 'inventory', 'revenue', 'import'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
         if (sec) sec.classList.toggle('hidden', t !== tabName);
       });
@@ -8206,44 +8089,8 @@
         showToast('已匯出統整訂單 CSV（含預計出貨日、取貨時間與運費）', 'success');
       };
 
-      // Picking tab controls
-      document.querySelectorAll('.pick-status-filter').forEach(chk => {
-        chk.onchange = renderPickingTab;
-      });
-      document.getElementById('btnResetPickedChecks').onclick = () => {
-        state.pickedChecks = {};
-        state.materialChecks = {};
-        saveState();
-        renderPickingTab();
-        showToast('已重設所有揀貨與備貨勾選', 'info');
-      };
-      document.getElementById('btnPrintPicking').onclick = () => window.print();
-      document.getElementById('btnExportPickingCsv').onclick = () => {
-        const checkedStatuses = Array.from(document.querySelectorAll('.pick-status-filter:checked')).map(el => el.value);
-        const demand = Object.values(computeDemandMap(checkedStatuses, 'all')).sort((a, b) => b.totalQty - a.totalQty);
-        const rows = [['商品名稱', '規格', '組合內容物', '賣貨便需出', '好賣+需出', '官方LINE需出', '咖啡廳需出', '總需出貨量', '現有／可組庫存', '剩餘/缺口', '涉及訂單數']];
-        demand.forEach(r => {
-          const stock = getEffectiveStock(r.key);
-          rows.push([r.name, r.variant, getBundleRecipeSummary(r.key), r.myshipQty, r.famiQty, r.lineQty, r.cafeQty, r.totalQty, stock, stock - r.totalQty, r.orders.length]);
-        });
-        downloadCsv(`揀貨統計單_${getLocalDateStr()}.csv`, rows);
-        showToast('已匯出四通路揀貨單 CSV', 'success');
-      };
-      document.getElementById('btnExportMaterialCsv').onclick = () => {
-        const checkedStatuses = Array.from(document.querySelectorAll('.pick-status-filter:checked')).map(el => el.value);
-        const { map: matMap } = computeMaterialDemandMap(checkedStatuses, 'all');
-        const matRows = Object.values(matMap).sort((a, b) => b.totalQty - a.totalQty);
-        const rows = [['單品／內容物名稱', '規格', '來自單買', '來自組合禮袋拆解', '組合拆解計算明細', '合計需備貨量', '現有庫存', '剩餘／還差']];
-        matRows.forEach(m => {
-          const stock = Number(state.inventory[m.key]?.stock) || 0;
-          const detail = Object.entries(m.bundleSources).map(([bLabel, info]) => `${bLabel} ${info.bundleQty}×${info.perQty}=${info.subtotal}`).join('；');
-          rows.push([m.name, m.variant, m.directQty, m.bundleQty, detail, m.totalQty, stock, stock - m.totalQty]);
-        });
-        downloadCsv(`內容物備貨總表_${getLocalDateStr()}.csv`, rows);
-        showToast('已匯出內容物備貨總表 CSV（含禮袋拆解明細）', 'success');
-      };
-
       // Inventory controls
+      document.getElementById('btnPrintInventory').onclick = () => window.print();
       document.querySelectorAll('[data-inv-demand-tab]').forEach(btn => {
         btn.onclick = () => {
           uiState.invDemandTab = btn.dataset.invDemandTab;
