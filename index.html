@@ -215,6 +215,49 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .badge-prep {
+      background-color: color-mix(in srgb, #8b5cf6 15%, transparent);
+      color: #7c3aed;
+      border: 1px solid color-mix(in srgb, #8b5cf6 32%, transparent);
+    }
+    html.dark .badge-prep {
+      color: #c4b5fd;
+    }
+    .badge-bake {
+      background-color: color-mix(in srgb, var(--chart-4) 16%, transparent);
+      color: var(--chart-4);
+      border: 1px solid color-mix(in srgb, var(--chart-4) 35%, transparent);
+    }
+    .baking-day-card {
+      background-color: var(--card);
+      border: 1px solid var(--card-border);
+      transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .baking-day-card:hover {
+      border-color: color-mix(in srgb, var(--primary) 50%, var(--card-border));
+    }
+    .baking-day-card.is-selected {
+      border-color: var(--primary);
+      background-color: color-mix(in srgb, var(--primary) 6%, var(--card));
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .baking-day-card.is-today .baking-day-num {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+    .baking-task-card {
+      background-color: var(--card);
+      border: 1px solid var(--card-border);
+      transition: border-color 0.12s ease, opacity 0.12s ease, transform 0.12s ease;
+    }
+    .baking-task-card.is-done {
+      opacity: 0.72;
+      background-color: color-mix(in srgb, var(--success) 4%, var(--card));
+    }
+    .baking-task-card.drag-over {
+      border-color: var(--primary);
+      box-shadow: 0 -2px 0 0 var(--primary);
+    }
     .drop-zone {
       border: 2px dashed var(--border);
       transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -512,9 +555,9 @@
           <div class="min-w-0">
             <div class="text-xs sm:text-sm font-bold flex items-center gap-1.5">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-              <span>訂單總覽</span>
+              <span>時程與烘焙排程</span>
             </div>
-            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5 truncate">訂單時程管理（指定日期日曆）</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5 truncate">出貨日曆・每日烘焙工作與跨天備料</div>
           </div>
           <span id="tabCountSchedule" class="text-xs px-2 py-0.5 rounded-full surface-subtle font-mono shrink-0">0 筆排程</span>
         </button>
@@ -541,6 +584,7 @@
           <button data-tab="inventory" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
             <span>商品庫存與備貨</span>
             <span id="tabCountShortage" class="hidden text-xs px-1.5 py-0.5 rounded-full badge-error font-mono">0 缺</span>
+            <span id="tabCountExpiry" class="hidden text-xs px-1.5 py-0.5 rounded-full badge-warning font-mono">0 效期</span>
           </button>
           <button data-tab="import" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
             <span>匯入與備份</span>
@@ -549,6 +593,24 @@
         <label class="hidden md:flex items-center gap-2 text-xs text-[var(--muted-foreground)] shrink-0 cursor-pointer pb-1" title="將訂單狀態改為「已寄出」或「已完成」時，自動從庫存扣減商品數量；若改回未寄出則自動回補">
           <input id="toggleAutoDeduct" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" />
           <span>寄出自動扣庫存</span>
+        </label>
+      </div>
+
+      <!-- Sub-Navigation for 時程與烘焙排程 (出貨日曆 / 烘焙工作排程) -->
+      <div id="scheduleSubNav" class="hidden border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto whitespace-nowrap" role="tablist">
+          <button data-tab="overview" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
+            <span>出貨日曆</span>
+            <span id="tabCountOverviewOrders" class="text-xs px-1.5 py-0.5 rounded-full surface-subtle font-mono">0</span>
+          </button>
+          <button data-tab="baking" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
+            <span>烘焙排程</span>
+            <span id="tabCountBakingToday" class="hidden text-xs px-1.5 py-0.5 rounded-full badge-bake font-mono">今日 0</span>
+          </button>
+        </div>
+        <label class="hidden md:flex items-center gap-2 text-xs text-[var(--muted-foreground)] shrink-0 cursor-pointer pb-1" title="在烘焙排程勾選烘烤任務為「已完成」時，自動將產出數量加回商品庫存並建立賞味期限批次；取消勾選會自動撤銷入庫">
+          <input id="toggleAutoAddOnBake" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" />
+          <span>烘烤完成自動入庫</span>
         </label>
       </div>
     </nav>
@@ -630,6 +692,15 @@
             <div id="calDayPrepList" class="space-y-1 text-xs"></div>
           </div>
 
+          <!-- Day Baking Tasks Summary (linked to Baking Schedule) -->
+          <div id="calDayBakingBox" class="surface-subtle rounded-lg p-2.5 space-y-1.5">
+            <div class="text-xs font-semibold flex items-center justify-between gap-2">
+              <span class="flex items-center gap-1">🔥 當日烘焙工作</span>
+              <button id="btnCalJumpBaking" type="button" class="text-[11px] text-[var(--primary)] hover:underline cursor-pointer">前往排程 →</button>
+            </div>
+            <div id="calDayBakingList" class="space-y-1 text-xs text-[var(--muted-foreground)]">這一天尚未安排烘焙工作</div>
+          </div>
+
           <!-- Day Orders List -->
           <div id="calDayOrdersList" class="space-y-2 max-h-[540px] overflow-y-auto pr-0.5">
             <!-- rendered by JS -->
@@ -648,6 +719,97 @@
         </div>
         <div id="calUnscheduledList" class="divide-y divide-[var(--card-border)]">
           <!-- rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: BAKING SCHEDULE (烘焙工作時程) ==================== -->
+    <section id="tab-baking" class="hidden space-y-3">
+      <!-- Print Header -->
+      <div class="print-only hidden pb-3 border-b border-gray-400">
+        <h2 id="bakingPrintTitle" class="text-lg font-bold">烘焙工作清單</h2>
+        <p id="bakingPrintSubtitle" class="text-xs mt-1"></p>
+      </div>
+
+      <!-- Week Toolbar -->
+      <div class="no-print surface-card rounded-xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1">
+            <button id="btnBakingPrevWeek" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer" title="上一週">◀ 上週</button>
+            <button id="btnBakingThisWeek" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">本週</button>
+            <button id="btnBakingNextWeek" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer" title="下一週">下週 ▶</button>
+          </div>
+          <h2 id="bakingWeekTitle" class="text-sm sm:text-base font-bold font-mono px-1">本週排程</h2>
+          <span id="bakingWeekSummary" class="text-xs text-[var(--muted-foreground)]"></span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="md:hidden flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
+            <input id="toggleAutoAddOnBakeMobile" type="checkbox" class="accent-[var(--primary)]" />
+            <span>完成自動入庫</span>
+          </label>
+          <button id="btnPrintBakingDay" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">列印今日工作單</button>
+          <button id="btnOpenAddBakingTask" type="button" class="btn-primary text-xs px-3 py-1.5 rounded-lg font-medium cursor-pointer">+ 新增烘焙工作</button>
+        </div>
+      </div>
+
+      <!-- 7-Day Horizontal Overview Strip -->
+      <div class="no-print surface-card rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap text-[11px] text-[var(--muted-foreground)]">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-1.5 py-0.5 rounded badge-prep">🥣 備料／靜置</span>
+            <span class="px-1.5 py-0.5 rounded badge-bake">🔥 烘烤製作</span>
+            <span class="px-1.5 py-0.5 rounded badge-info">📦 包裝／組裝</span>
+            <span class="px-1.5 py-0.5 rounded badge-muted">📝 其他</span>
+          </div>
+          <span>點選任一天查看並調整工作順序；支援跨天麵糊靜置與完成自動入庫</span>
+        </div>
+        <div id="bakingWeekGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          <!-- rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Main 2-Column Workspace: Selected Day Ordered Checklist (7 cols) + Shortage Suggestions (5 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <!-- Left: Selected Day Checklist -->
+        <div class="lg:col-span-7 surface-card rounded-xl p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 id="bakingSelectedDateTitle" class="text-sm sm:text-base font-bold font-mono">今日工作清單</h3>
+                <span id="bakingSelectedDateProgress" class="text-xs px-2 py-0.5 rounded-full surface-subtle font-mono">0 / 0 完成</span>
+              </div>
+              <p id="bakingSelectedDateSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">照順序執行即可，不需要設定時間；可使用 ▲ / ▼ 或拖曳調整順序</p>
+            </div>
+            <button id="btnAddTaskForSelectedDay" type="button" class="no-print btn-primary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer shrink-0">+ 新增這天工作</button>
+          </div>
+
+          <!-- Day Shipping Context Banner (if orders ship today or tomorrow) -->
+          <div id="bakingDayShipContext" class="hidden rounded-lg px-3 py-2 text-xs surface-subtle flex flex-wrap items-center justify-between gap-2">
+            <span id="bakingDayShipContextText" class="text-[var(--foreground)]"></span>
+            <button id="btnBakingJumpCalendar" type="button" class="no-print text-[11px] text-[var(--primary)] hover:underline cursor-pointer shrink-0">查看出貨日曆 →</button>
+          </div>
+
+          <!-- Ordered Task List -->
+          <div id="bakingDayTasksList" class="space-y-2">
+            <!-- rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Right: Unscheduled Shortage / Demand Suggestions -->
+        <div class="no-print lg:col-span-5 surface-card rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+            <div>
+              <h3 class="text-sm font-bold flex items-center gap-1.5">
+                <span>待補烤缺口清單</span>
+                <span id="bakingNeedCountBadge" class="text-xs px-2 py-0.5 rounded-full surface-subtle font-mono">0 項</span>
+              </h3>
+              <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">已自動拆解組合禮袋並排除已過期庫存，扣掉已排程數量算出還差多少</p>
+            </div>
+          </div>
+
+          <div id="bakingNeedList" class="space-y-2 max-h-[540px] overflow-y-auto pr-0.5">
+            <!-- rendered by JS -->
+          </div>
         </div>
       </div>
     </section>
@@ -764,6 +926,10 @@
               <input id="toggleAutoDeductMobile" type="checkbox" class="accent-[var(--primary)]" />
               <span>寄出自動扣庫存</span>
             </label>
+            <button id="btnOpenWasteLogs" type="button" class="btn-secondary text-xs px-2.5 py-2 rounded-lg cursor-pointer flex items-center gap-1.5">
+              <span>報廢紀錄</span>
+              <span id="invWasteCountBadge" class="hidden px-1.5 py-0.2 rounded-full badge-error font-mono text-[10px]">0</span>
+            </button>
             <button id="btnOpenSkuMerge" type="button" class="btn-secondary text-xs px-2.5 py-2 rounded-lg cursor-pointer flex items-center gap-1.5">
               <span>品項整合／別名</span>
               <span id="invAliasCountBadge" class="hidden px-1.5 py-0.2 rounded-full badge-info font-mono text-[10px]">0</span>
@@ -782,6 +948,8 @@
             <option value="shortage">缺貨（庫存不足以出貨）</option>
             <option value="low">低庫存警示（有訂單且偏低）</option>
             <option value="ok">庫存充足（有訂單）</option>
+            <option value="expired">🔴 含已過期庫存（需報廢）</option>
+            <option value="expiring_soon">🟡 即將到期（優先出貨）</option>
             <option value="idle_stocked">無待出貨・有現貨</option>
             <option value="idle_empty">無待出貨・0 庫存</option>
           </select>
@@ -790,6 +958,25 @@
             <span>已勾選 <strong id="invSelectedCount" class="font-mono">0</strong> 項</span>
             <button id="btnMergeSelectedSkus" type="button" class="btn-primary text-[11px] px-2.5 py-1 rounded cursor-pointer">合併為同一品項</button>
             <button id="btnClearSelectedSkus" type="button" class="text-[11px] underline cursor-pointer opacity-80 hover:opacity-100">取消</button>
+          </div>
+        </div>
+
+        <!-- Shelf-Life / Expiry Alert Banner -->
+        <div id="invExpiryAlertBanner" class="hidden rounded-lg px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);">
+          <div id="invExpiryAlertText" class="flex items-center gap-2 flex-wrap text-[var(--foreground)]"></div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="flex items-center gap-1 text-[11px] text-[var(--muted-foreground)]">
+              <span>快到期提醒</span>
+              <select id="invExpiryWarnDaysSelect" class="input-ctrl text-[11px] px-1.5 py-0.5 rounded cursor-pointer">
+                <option value="1">前 1 天</option>
+                <option value="2">前 2 天</option>
+                <option value="3">前 3 天</option>
+                <option value="5">前 5 天</option>
+                <option value="7">前 7 天</option>
+              </select>
+            </label>
+            <button id="btnInvFilterExpired" type="button" class="hidden btn-secondary text-[11px] px-2 py-1 rounded-md cursor-pointer text-[var(--error)] font-medium">查看已過期</button>
+            <button id="btnInvFilterExpiringSoon" type="button" class="hidden btn-secondary text-[11px] px-2 py-1 rounded-md cursor-pointer text-[var(--warning)] font-medium">查看快到期</button>
           </div>
         </div>
 
@@ -1460,6 +1647,13 @@
             <label class="block text-[var(--muted-foreground)] mb-1">低庫存警戒值</label>
             <input id="sThreshold" type="number" min="0" value="5" class="input-ctrl w-full px-2.5 py-2 rounded-lg font-mono" />
           </div>
+          <div id="sShelfLifeWrap" class="col-span-2">
+            <label class="block text-[var(--muted-foreground)] mb-1">最佳賞味期（天，選填）</label>
+            <div class="flex items-center gap-2">
+              <input id="sShelfLifeDays" type="number" min="0" max="3650" placeholder="例：費南雪 7、曲奇 14（留空或 0 不控管效期）" class="input-ctrl flex-1 px-2.5 py-2 rounded-lg font-mono" />
+              <span class="text-[11px] text-[var(--muted-foreground)] shrink-0">烘焙完成／補貨時自動推算到期日</span>
+            </div>
+          </div>
         </div>
 
         <!-- Bundle / Gift-bag BOM Recipe Section -->
@@ -1635,6 +1829,252 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: ADD / EDIT BAKING TASK ==================== -->
+  <div id="bakingTaskModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="surface-card rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 id="bakingTaskModalTitle" class="text-sm font-bold">新增烘焙工作</h3>
+        <button id="btnCloseBakingTaskModal" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-lg leading-none cursor-pointer px-1">&times;</button>
+      </div>
+      <form id="bakingTaskForm" class="p-4 space-y-3 overflow-y-auto text-xs">
+        <input type="hidden" id="editBakingTaskId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">工作類型 *</label>
+            <select id="btType" class="input-ctrl w-full px-2.5 py-2 rounded-lg cursor-pointer">
+              <option value="bake">🔥 烘烤製作</option>
+              <option value="prep">🥣 備料／麵糊靜置</option>
+              <option value="pack">📦 包裝／禮袋組裝</option>
+              <option value="other">📝 其他工作</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">排定日期 *</label>
+            <input id="btDate" type="date" class="input-ctrl w-full px-2.5 py-2 rounded-lg font-mono" required />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">關聯庫存商品（單品，選填）</label>
+          <select id="btSkuSelect" class="input-ctrl w-full px-2.5 py-2 rounded-lg cursor-pointer">
+            <option value="">— 不關聯庫存（自由填寫工作）—</option>
+          </select>
+          <p class="text-[11px] text-[var(--muted-foreground)] mt-1">選擇商品後會自動帶入名稱與最佳賞味天數，烘烤完成時可自動加回庫存</p>
+        </div>
+
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">工作名稱／品項 *</label>
+          <input id="btTitle" type="text" placeholder="例：費南雪、聖誕曲奇、整理包材..." class="input-ctrl w-full px-2.5 py-2 rounded-lg" required />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">預計數量（份／顆）</label>
+            <input id="btQty" type="number" min="0" value="12" class="input-ctrl w-full px-2.5 py-2 rounded-lg font-mono" />
+          </div>
+          <div id="btShelfLifeWrap">
+            <label class="block text-[var(--muted-foreground)] mb-1">最佳賞味期（天，選填）</label>
+            <input id="btShelfLifeDays" type="number" min="0" max="3650" placeholder="依商品設定或留空" class="input-ctrl w-full px-2.5 py-2 rounded-lg font-mono" />
+          </div>
+        </div>
+
+        <!-- Overnight / Cross-day Resting Helper (shown when adding a bake task) -->
+        <div id="btOvernightBox" class="surface-subtle rounded-xl p-3 space-y-2">
+          <label class="flex items-start gap-2 cursor-pointer select-none">
+            <input id="btNeedPrepDay" type="checkbox" class="accent-[var(--primary)] w-4 h-4 mt-0.5 cursor-pointer" />
+            <div>
+              <div class="font-semibold text-[var(--foreground)]">跨天行程：需要提前備料／靜置麵糊・麵糰</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">例如費南雪麵糊或餅乾麵糰靜置一晚，系統會自動在前一天建立關聯的「🥣 備料／靜置」卡（不重複入庫）</div>
+            </div>
+          </label>
+          <div id="btOvernightDetails" class="hidden pt-2 border-t border-[var(--card-border)] space-y-2">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[var(--muted-foreground)] mb-1">提前天數</label>
+                <select id="btPrepOffsetDays" class="input-ctrl w-full px-2 py-1.5 rounded-lg cursor-pointer">
+                  <option value="1">提前 1 天（靜置一晚）</option>
+                  <option value="2">提前 2 天</option>
+                  <option value="3">提前 3 天</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[var(--muted-foreground)] mb-1">前一天備料說明</label>
+                <input id="btPrepLabel" type="text" value="打麵糊／麵糰並冷藏靜置" class="input-ctrl w-full px-2 py-1.5 rounded-lg" />
+              </div>
+            </div>
+            <div id="btOvernightPreview" class="text-[11px] px-2.5 py-1.5 rounded-lg badge-prep"></div>
+          </div>
+        </div>
+
+        <!-- Auto Add Stock Toggle -->
+        <label id="btAutoAddStockWrap" class="flex items-start gap-2 cursor-pointer select-none pt-1">
+          <input id="btAutoAddStock" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4 mt-0.5 cursor-pointer" />
+          <div>
+            <div class="font-medium text-[var(--foreground)]">勾選「已完成」時自動加回商品庫存</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">會自動以烘烤日計算最佳賞味期限並建立庫存批次；取消勾選時也會自動撤銷</div>
+          </div>
+        </label>
+
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">備註（選填）</label>
+          <input id="btNote" type="text" placeholder="例：烤 2 盤、焦化奶油先放涼、抹茶粉過篩..." class="input-ctrl w-full px-2.5 py-2 rounded-lg" />
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btnCancelBakingTaskModal" class="btn-secondary px-3.5 py-2 rounded-lg cursor-pointer">取消</button>
+          <button type="submit" class="btn-primary px-4 py-2 rounded-lg font-medium cursor-pointer">儲存排程</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RESTOCK WITH EXPIRY DATE ==================== -->
+  <div id="restockModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="surface-card rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold">補貨入庫</h3>
+          <p id="restockModalSkuLabel" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">-</p>
+        </div>
+        <button id="btnCloseRestockModal" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-lg leading-none cursor-pointer px-1">&times;</button>
+      </div>
+      <form id="restockForm" class="p-4 space-y-3 overflow-y-auto text-xs">
+        <input type="hidden" id="restockSkuKey" />
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">本次入庫數量 *</label>
+          <input id="restockQty" type="number" min="1" value="10" class="input-ctrl w-full px-2.5 py-2 rounded-lg font-mono" required />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">出爐／製作日期</label>
+            <input id="restockBakedDate" type="date" class="input-ctrl w-full px-2.5 py-2 rounded-lg font-mono" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">最佳賞味期限（選填）</label>
+            <input id="restockExpireDate" type="date" class="input-ctrl w-full px-2.5 py-2 rounded-lg font-mono" />
+          </div>
+        </div>
+        <p id="restockShelfHint" class="text-[11px] text-[var(--muted-foreground)]"></p>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">批次備註（選填）</label>
+          <input id="restockNote" type="text" placeholder="例：上午出爐、常溫密封保存" class="input-ctrl w-full px-2.5 py-2 rounded-lg" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btnCancelRestockModal" class="btn-secondary px-3.5 py-2 rounded-lg cursor-pointer">取消</button>
+          <button type="submit" class="btn-primary px-4 py-2 rounded-lg font-medium cursor-pointer">確認入庫</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INVENTORY BATCHES & SCRAP / WASTE ==================== -->
+  <div id="batchModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="surface-card rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div>
+          <h3 id="batchModalTitle" class="text-sm font-bold">批次賞味期與報廢管理</h3>
+          <p id="batchModalSub" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">-</p>
+        </div>
+        <button id="btnCloseBatchModal" type="button" class="btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer">關閉</button>
+      </div>
+      <div class="p-4 overflow-y-auto text-xs space-y-3 flex-1">
+        <!-- Summary & Quick Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2 surface-subtle rounded-xl p-3">
+          <div id="batchModalSummary" class="flex flex-wrap items-center gap-2 text-xs"></div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btnBatchScrapAllExpired" type="button" class="hidden btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer text-[var(--error)] font-medium">一鍵報廢全部過期</button>
+            <button id="btnBatchQuickRestock" type="button" class="btn-primary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">+ 新增入庫批次</button>
+          </div>
+        </div>
+
+        <!-- Inline Scrap Form (toggled when user clicks 報廢 on a batch or untracked stock) -->
+        <form id="batchScrapForm" class="hidden rounded-xl p-3.5 space-y-2.5" style="background-color: color-mix(in srgb, var(--error) 8%, transparent); border: 1px solid color-mix(in srgb, var(--error) 28%, transparent);">
+          <input type="hidden" id="scrapTargetBatchId" />
+          <div class="flex items-center justify-between gap-2">
+            <span id="scrapFormTitle" class="font-bold text-[var(--error)]">報廢處理</span>
+            <button id="btnCancelScrapForm" type="button" class="text-[11px] text-[var(--muted-foreground)] hover:underline cursor-pointer">取消</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">報廢數量 *</label>
+              <input id="scrapQty" type="number" min="1" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg font-mono" required />
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">報廢原因</label>
+              <select id="scrapReason" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <option value="超過最佳賞味期">超過最佳賞味期</option>
+                <option value="烤壞／外觀瑕疵">烤壞／外觀瑕疵</option>
+                <option value="受潮／保存損耗">受潮／保存損耗</option>
+                <option value="試吃／自用／贈送">試吃／自用／贈送</option>
+                <option value="其他損耗">其他損耗</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">估算損失金額 (NT$，選填)</label>
+              <input id="scrapLoss" type="number" min="0" placeholder="0" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg font-mono" />
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="scrapNote" type="text" placeholder="備註（選填）" class="input-ctrl flex-1 px-2.5 py-1.5 rounded-lg" />
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg font-medium cursor-pointer text-white shrink-0" style="background-color: var(--error);">確認報廢並扣庫存</button>
+          </div>
+        </form>
+
+        <!-- Batches Table -->
+        <div class="surface-card rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
+                <th class="py-2 px-2.5">效期狀態</th>
+                <th class="py-2 px-2.5 whitespace-nowrap">出爐日</th>
+                <th class="py-2 px-2.5 whitespace-nowrap">最佳賞味期限</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">剩餘數量</th>
+                <th class="py-2 px-2.5">備註</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">操作</th>
+              </tr>
+            </thead>
+            <tbody id="batchModalTableBody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+        <p class="text-[11px] text-[var(--muted-foreground)]">💡 訂單寄出自動扣庫存時，系統會依「先進先出（FIFO）」原則優先扣除最快到期且未過期的批次；已過期批次不會計入可用庫存。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: WASTE / SCRAP LOG HISTORY ==================== -->
+  <div id="wasteLogModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="surface-card rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold">報廢與損耗紀錄</h3>
+          <p id="wasteLogSummary" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">追蹤超過賞味期或損耗的甜點數量，幫助調整後續烘焙產量</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnExportWasteCsv" type="button" class="btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer">匯出 CSV</button>
+          <button id="btnCloseWasteLogModal" type="button" class="btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer">關閉</button>
+        </div>
+      </div>
+      <div class="p-4 overflow-y-auto text-xs space-y-3 flex-1">
+        <div class="surface-card rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
+                <th class="py-2 px-2.5 whitespace-nowrap">報廢日期</th>
+                <th class="py-2 px-2.5">品項名稱</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">報廢數量</th>
+                <th class="py-2 px-2.5 whitespace-nowrap">原因</th>
+                <th class="py-2 px-2.5 whitespace-nowrap">原賞味期限</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">估算損失</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">操作</th>
+              </tr>
+            </thead>
+            <tbody id="wasteLogTableBody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Vendor Account & Cloud Sync Modal -->
   <div id="vendorAccountModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="surface-card rounded-2xl max-w-md w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
@@ -1742,16 +2182,27 @@
       { key: 'note',        label: '買家／店家備註',         aliases: ['買家備註', '買家留言', '訂單備註', '店家備註', '出貨備註', '備註', '留言', '賣家備註'] }
     ];
 
+    const BAKING_TASK_TYPES = {
+      prep:  { label: '備料／靜置', icon: '🥣', badgeClass: 'badge-prep', defaultAutoAdd: false },
+      bake:  { label: '烘烤製作',   icon: '🔥', badgeClass: 'badge-bake', defaultAutoAdd: true },
+      pack:  { label: '包裝／組裝', icon: '📦', badgeClass: 'badge-info', defaultAutoAdd: false },
+      other: { label: '其他工作',   icon: '📝', badgeClass: 'badge-muted', defaultAutoAdd: false }
+    };
+
     let state = {
       orders: [],
-      inventory: {}, // key: skuKey -> { name, variant, code, stock, threshold, components?: [{name, variant, qty}] }
+      inventory: {}, // key: skuKey -> { name, variant, code, stock, threshold, shelfLifeDays?, batches?: [{id, qty, bakedDate, expireDate, note, sourceTaskId}], components?: [{name, variant, qty}] }
       skuAliases: {}, // key: aliasSkuKey -> targetSkuKey (canonical SKU key)
       expenses: [], // [{ id, date, category, title, amount, note }]
+      bakingTasks: [], // [{ id, groupId, date, order, type, title, skuKey, skuName, skuVariant, qty, status, autoAddStock, stockAdded, stockAddedQty, stockAddedBatchId, shelfLifeDays, note, completedAt }]
+      wasteLogs: [], // [{ id, date, skuKey, name, variant, qty, bakedDate, expireDate, reason, estimatedLoss, note }]
       pickedChecks: {}, // key: skuKey -> boolean
       materialChecks: {}, // key: skuKey -> boolean (Table 2 exploded prep checks)
       savedMappings: {}, // platform -> { fieldKey: headerText }
       settings: {
         autoDeductOnShip: true,
+        autoAddStockOnBakeDone: true,
+        expiryWarnDays: 2,
         lineRules: { leadDays: 5, minQty: 4, pickupLocation: '' }
       },
       lastImportBatch: '',
@@ -1762,6 +2213,7 @@
     let uiState = {
       activeTab: 'orders',
       lastStockTab: 'orders',
+      lastScheduleTab: 'overview',
       invDemandTab: 'active', // 'active' (待出貨 > 0) | 'idle' (目前無訂單) | 'all'
       selectedMergeSkuKeys: new Set(),
       mergeModalTab: 'merge', // 'merge' | 'cleanup' | 'aliases'
@@ -1769,6 +2221,9 @@
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth() + 1, // 1-12
       calSelectedDate: '', // 'YYYY-MM-DD'
+      bakingWeekStart: '', // 'YYYY-MM-DD' (Sunday or Monday start of visible 7-day strip)
+      bakingSelectedDate: '', // 'YYYY-MM-DD'
+      batchModalSkuKey: '',
       selectedOrderUids: new Set(),
       expandedInvSkus: new Set(),
       expandedRevPlatforms: new Set(),
@@ -1784,6 +2239,41 @@
 
     function getLocalDateStr(d = new Date()) {
       return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function parseLocalDateStr(dateStr) {
+      const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    }
+
+    function addDaysDateStr(dateStr, days) {
+      const dt = parseLocalDateStr(dateStr) || new Date();
+      dt.setDate(dt.getDate() + (Number(days) || 0));
+      return getLocalDateStr(dt);
+    }
+
+    function diffDateDays(fromDateStr, toDateStr) {
+      const a = parseLocalDateStr(fromDateStr);
+      const b = parseLocalDateStr(toDateStr);
+      if (!a || !b) return null;
+      const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+      const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+      return Math.round((utcB - utcA) / 86400000);
+    }
+
+    function getWeekdayZh(dateStr) {
+      const dt = parseLocalDateStr(dateStr);
+      if (!dt) return '';
+      return ['週日', '週一', '週二', '週三', '週四', '週五', '週六'][dt.getDay()];
+    }
+
+    function getWeekStartDateStr(dateStr = getLocalDateStr()) {
+      const dt = parseLocalDateStr(dateStr) || new Date();
+      const dow = dt.getDay(); // 0=Sun..6=Sat; use Monday as start of baking week
+      const diffToMon = dow === 0 ? -6 : (1 - dow);
+      dt.setDate(dt.getDate() + diffToMon);
+      return getLocalDateStr(dt);
     }
 
     function getLocalTimeStr(d = new Date()) {
@@ -1982,7 +2472,8 @@
           variant: tVar,
           code: firstSrc.code || '',
           stock: 0,
-          threshold: firstSrc.threshold ?? 5
+          threshold: firstSrc.threshold ?? 5,
+          ...(firstSrc.shelfLifeDays ? { shelfLifeDays: Number(firstSrc.shelfLifeDays) || 0 } : {})
         };
         if (Array.isArray(firstSrc.components) && firstSrc.components.length) {
           state.inventory[targetKey].components = firstSrc.components.map(c => ({ ...c }));
@@ -1997,11 +2488,19 @@
         const sInv = state.inventory[sKey];
         if (!sInv) continue;
         if (!targetInv.code && sInv.code) targetInv.code = sInv.code;
+        if (!targetInv.shelfLifeDays && sInv.shelfLifeDays) targetInv.shelfLifeDays = Number(sInv.shelfLifeDays) || 0;
         const srcIsBundle = Array.isArray(sInv.components) && sInv.components.length > 0;
         if (!targetIsBundle && !srcIsBundle && stockMode === 'sum') {
           targetInv.stock = (Number(targetInv.stock) || 0) + (Number(sInv.stock) || 0);
+          if (Array.isArray(sInv.batches) && sInv.batches.length) {
+            if (!Array.isArray(targetInv.batches)) targetInv.batches = [];
+            sInv.batches.forEach(b => targetInv.batches.push({ ...b }));
+          }
         }
         delete state.inventory[sKey];
+      }
+      if (!targetIsBundle && Array.isArray(targetInv.batches)) {
+        normalizeInventoryBatches(targetInv);
       }
 
       // 2. Rewrite all order items & deductedBreakdown
@@ -2084,7 +2583,7 @@
         }
       }
 
-      // 4. Transfer pickedChecks & materialChecks
+      // 4. Transfer pickedChecks, materialChecks, bakingTasks & wasteLogs
       for (const sKey of srcList) {
         if (state.pickedChecks?.[sKey]) {
           state.pickedChecks[targetKey] = true;
@@ -2093,6 +2592,20 @@
         if (state.materialChecks?.[sKey]) {
           state.materialChecks[targetKey] = true;
           delete state.materialChecks[sKey];
+        }
+      }
+      for (const bt of state.bakingTasks || []) {
+        if (bt.skuKey && srcSet.has(bt.skuKey)) {
+          bt.skuKey = targetKey;
+          bt.skuName = tName;
+          bt.skuVariant = tVar;
+        }
+      }
+      for (const wl of state.wasteLogs || []) {
+        if (wl.skuKey && srcSet.has(wl.skuKey)) {
+          wl.skuKey = targetKey;
+          wl.name = tName;
+          wl.variant = tVar;
         }
       }
 
@@ -2381,11 +2894,15 @@
         inventory: {},
         skuAliases: {},
         expenses: [],
+        bakingTasks: [],
+        wasteLogs: [],
         pickedChecks: {},
         materialChecks: {},
         savedMappings: {},
         settings: {
           autoDeductOnShip: true,
+          autoAddStockOnBakeDone: true,
+          expiryWarnDays: 2,
           lineRules: { leadDays: 5, minQty: 4, pickupLocation: '' }
         },
         lastImportBatch: '',
@@ -2585,11 +3102,15 @@
         inventory: parsed.inventory || {},
         skuAliases: parsed.skuAliases || {},
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+        bakingTasks: Array.isArray(parsed.bakingTasks) ? parsed.bakingTasks : [],
+        wasteLogs: Array.isArray(parsed.wasteLogs) ? parsed.wasteLogs : [],
         pickedChecks: parsed.pickedChecks || {},
         materialChecks: parsed.materialChecks || {},
         savedMappings: parsed.savedMappings || {},
         settings: {
           autoDeductOnShip: true,
+          autoAddStockOnBakeDone: true,
+          expiryWarnDays: 2,
           ...parsedSettings,
           lineRules: { leadDays: 5, minQty: 4, pickupLocation: '', ...(parsedSettings.lineRules || {}) }
         },
@@ -2598,6 +3119,9 @@
         isDemo: Boolean(parsed.isDemo)
       };
       const metaFixed = normalizeOrderImportMeta(state.orders);
+      for (const inv of Object.values(state.inventory || {})) {
+        if (Array.isArray(inv.batches)) normalizeInventoryBatches(inv);
+      }
       syncMissingInventoryFromOrders();
       return metaFixed;
     }
@@ -2770,19 +3294,64 @@
       const wave1 = `${today} 第1波 (09:30)`;
       const wave2 = `${today} 第2波 (13:30)`;
 
+      const tomorrow = addDaysDateStr(today, 1);
+      const baked5DaysAgo = addDaysDateStr(today, -5);
+      const baked8DaysAgo = addDaysDateStr(today, -8);
+      const baked2DaysAgo = addDaysDateStr(today, -2);
+      const demoFinancierGroupId = genUid();
+      const demoCookieGroupId = genUid();
+
       state = {
         isDemo: true,
         pickedChecks: {},
         materialChecks: {},
         savedMappings: state.savedMappings || {},
         skuAliases: state.skuAliases || {},
-        settings: { autoDeductOnShip: true, lineRules: getLineRules() },
+        settings: { autoDeductOnShip: true, autoAddStockOnBakeDone: true, expiryWarnDays: 2, lineRules: getLineRules() },
         lastImportBatch: wave2,
         lastImportSummary: { batch: wave2, added: 3, updated: 0, skipped: 2 },
         expenses: [
           { id: genUid(), date: today, category: '原物料食材', title: '小山園宇治抹茶粉＆法國發酵奶油', amount: 1850, note: '烘焙材料行' },
           { id: genUid(), date: yesterday, category: '包材耗材', title: '聖誕小禮袋提袋＆防油紙 100組', amount: 640, note: '' },
           { id: genUid(), date: prevMonthStr, category: '原物料食材', title: '上月烘焙原物料採購', amount: 2100, note: '' }
+        ],
+        wasteLogs: [
+          {
+            id: genUid(), date: yesterday, skuKey: makeSkuKey('抹茶布列塔尼', ''),
+            name: '抹茶布列塔尼', variant: '', qty: 2,
+            bakedDate: addDaysDateStr(yesterday, -8), expireDate: addDaysDateStr(yesterday, -1),
+            reason: '超過最佳賞味期', estimatedLoss: 120, note: '示範報廢紀錄'
+          }
+        ],
+        bakingTasks: [
+          {
+            id: genUid(), groupId: demoCookieGroupId, date: yesterday, order: 0,
+            type: 'prep', title: '聖誕曲奇（打麵糰並冷藏靜置）',
+            skuKey: makeSkuKey('聖誕曲奇', ''), skuName: '聖誕曲奇', skuVariant: '',
+            qty: 24, status: 'done', autoAddStock: false, stockAdded: false, stockAddedQty: 0, stockAddedBatchId: '',
+            shelfLifeDays: 14, note: '奶油回溫打發，冷藏靜置一晚', completedAt: `${yesterday} 19:30`
+          },
+          {
+            id: genUid(), groupId: demoCookieGroupId, date: today, order: 0,
+            type: 'bake', title: '聖誕曲奇',
+            skuKey: makeSkuKey('聖誕曲奇', ''), skuName: '聖誕曲奇', skuVariant: '',
+            qty: 24, status: 'todo', autoAddStock: true, stockAdded: false, stockAddedQty: 0, stockAddedBatchId: '',
+            shelfLifeDays: 14, note: '烤 2 盤，出爐放涼後密封（勾選完成會自動入庫 +24）', completedAt: ''
+          },
+          {
+            id: genUid(), groupId: demoFinancierGroupId, date: today, order: 1,
+            type: 'prep', title: '經典費南雪（打麵糊並冷藏靜置）',
+            skuKey: makeSkuKey('經典費南雪', ''), skuName: '經典費南雪', skuVariant: '',
+            qty: 20, status: 'todo', autoAddStock: false, stockAdded: false, stockAddedQty: 0, stockAddedBatchId: '',
+            shelfLifeDays: 7, note: '焦化奶油放涼後拌入，冷藏靜置一晚隔天烤', completedAt: ''
+          },
+          {
+            id: genUid(), groupId: demoFinancierGroupId, date: tomorrow, order: 0,
+            type: 'bake', title: '經典費南雪',
+            skuKey: makeSkuKey('經典費南雪', ''), skuName: '經典費南雪', skuVariant: '',
+            qty: 20, status: 'todo', autoAddStock: true, stockAdded: false, stockAddedQty: 0, stockAddedBatchId: '',
+            shelfLifeDays: 7, note: '高溫烘烤出爐，自動算 7 天賞味期', completedAt: ''
+          }
         ],
         inventory: {
           [makeSkuKey('小禮袋', '濃抹款')]: {
@@ -2793,10 +3362,33 @@
               { name: '雪球餅乾', variant: '', qty: 6 }
             ]
           },
-          [makeSkuKey('聖誕曲奇', '')]:     { name: '聖誕曲奇',     variant: '', code: 'CK-01', stock: 25, threshold: 10 },
-          [makeSkuKey('抹茶布列塔尼', '')]: { name: '抹茶布列塔尼', variant: '', code: 'BR-02', stock: 24, threshold: 8 },
-          [makeSkuKey('雪球餅乾', '')]:     { name: '雪球餅乾',     variant: '', code: 'SB-03', stock: 70, threshold: 20 },
-          [makeSkuKey('冷萃濾掛咖啡包', '淺焙耶加10入')]: { name: '冷萃濾掛咖啡包', variant: '淺焙耶加10入', code: 'CF-05', stock: 25, threshold: 8 }
+          [makeSkuKey('聖誕曲奇', '')]: {
+            name: '聖誕曲奇', variant: '', code: 'CK-01', stock: 25, threshold: 10, shelfLifeDays: 14,
+            batches: [
+              { id: genUid(), qty: 25, bakedDate: baked2DaysAgo, expireDate: addDaysDateStr(baked2DaysAgo, 14), note: '常溫密封保存' }
+            ]
+          },
+          [makeSkuKey('抹茶布列塔尼', '')]: {
+            name: '抹茶布列塔尼', variant: '', code: 'BR-02', stock: 24, threshold: 8, shelfLifeDays: 7,
+            batches: [
+              { id: genUid(), qty: 4, bakedDate: baked8DaysAgo, expireDate: addDaysDateStr(baked8DaysAgo, 7), note: '已超過賞味期（可點效期/報廢處理）' },
+              { id: genUid(), qty: 8, bakedDate: baked5DaysAgo, expireDate: addDaysDateStr(baked5DaysAgo, 7), note: '即將到期優先出貨' },
+              { id: genUid(), qty: 12, bakedDate: yesterday, expireDate: addDaysDateStr(yesterday, 7), note: '昨日出爐' }
+            ]
+          },
+          [makeSkuKey('雪球餅乾', '')]: {
+            name: '雪球餅乾', variant: '', code: 'SB-03', stock: 70, threshold: 20, shelfLifeDays: 10,
+            batches: [
+              { id: genUid(), qty: 70, bakedDate: yesterday, expireDate: addDaysDateStr(yesterday, 10), note: '' }
+            ]
+          },
+          [makeSkuKey('經典費南雪', '')]: {
+            name: '經典費南雪', variant: '', code: 'FN-04', stock: 6, threshold: 8, shelfLifeDays: 7,
+            batches: [
+              { id: genUid(), qty: 6, bakedDate: baked5DaysAgo, expireDate: addDaysDateStr(baked5DaysAgo, 7), note: '2 天內到期' }
+            ]
+          },
+          [makeSkuKey('冷萃濾掛咖啡包', '淺焙耶加10入')]: { name: '冷萃濾掛咖啡包', variant: '淺焙耶加10入', code: 'CF-05', stock: 25, threshold: 8, shelfLifeDays: 180 }
         },
         orders: [
           {
@@ -2946,12 +3538,320 @@
       return inv.components.map(c => `${formatSkuLabel(c.name, c.variant)}×${c.qty}`).join('、');
     }
 
-    // Effective stock: direct stock for normal SKUs; max assembleable kits for bundle SKUs
+    // =========================================================================
+    // SHELF-LIFE BATCHES, FIFO DEDUCTION & WASTE / SCRAP ENGINE
+    // =========================================================================
+    function getExpiryWarnDays() {
+      const n = parseInt(state.settings?.expiryWarnDays, 10);
+      return Number.isFinite(n) && n >= 0 ? n : 2;
+    }
+
+    function normalizeInventoryBatches(inv) {
+      if (!inv || !Array.isArray(inv.batches)) return;
+      inv.batches = inv.batches
+        .map(b => ({
+          id: b.id || genUid(),
+          qty: Math.max(0, Math.round(Number(b.qty) || 0)),
+          bakedDate: String(b.bakedDate || '').trim(),
+          expireDate: String(b.expireDate || '').trim(),
+          note: String(b.note || '').trim(),
+          ...(b.sourceTaskId ? { sourceTaskId: b.sourceTaskId } : {})
+        }))
+        .filter(b => b.qty > 0)
+        .sort((a, b) => {
+          const ea = a.expireDate || '9999-12-31';
+          const eb = b.expireDate || '9999-12-31';
+          if (ea !== eb) return ea.localeCompare(eb);
+          return (a.bakedDate || '').localeCompare(b.bakedDate || '');
+        });
+      const trackedSum = inv.batches.reduce((s, b) => s + b.qty, 0);
+      const curStock = Math.max(0, Math.round(Number(inv.stock) || 0));
+      if (trackedSum > curStock) {
+        inv.stock = trackedSum;
+      }
+    }
+
+    function getBatchExpiryState(batch, todayStr = getLocalDateStr(), warnDays = getExpiryWarnDays()) {
+      if (!batch || !batch.expireDate) return { status: 'none', daysLeft: null };
+      const daysLeft = diffDateDays(todayStr, batch.expireDate);
+      if (daysLeft === null) return { status: 'none', daysLeft: null };
+      if (daysLeft < 0) return { status: 'expired', daysLeft };
+      if (daysLeft <= warnDays) return { status: 'expiring_soon', daysLeft };
+      return { status: 'fresh', daysLeft };
+    }
+
+    function getInventoryExpiryStats(skuKey, todayStr = getLocalDateStr()) {
+      const inv = state.inventory[skuKey];
+      const warnDays = getExpiryWarnDays();
+      if (!inv) {
+        return { totalStock: 0, usableStock: 0, expiredQty: 0, expiringSoonQty: 0, freshQty: 0, untrackedQty: 0, batches: [], expiredBatches: [], expiringSoonBatches: [], soonestExpireDate: '' };
+      }
+      if (Array.isArray(inv.batches)) normalizeInventoryBatches(inv);
+      const batches = Array.isArray(inv.batches) ? inv.batches : [];
+      const totalStock = Math.max(0, Math.round(Number(inv.stock) || 0));
+      let trackedQty = 0;
+      let expiredQty = 0;
+      let expiringSoonQty = 0;
+      let freshQty = 0;
+      const expiredBatches = [];
+      const expiringSoonBatches = [];
+      let soonestValid = '';
+      let soonestAny = '';
+
+      for (const b of batches) {
+        trackedQty += b.qty;
+        const st = getBatchExpiryState(b, todayStr, warnDays);
+        if (b.expireDate && (!soonestAny || b.expireDate < soonestAny)) soonestAny = b.expireDate;
+        if (st.status === 'expired') {
+          expiredQty += b.qty;
+          expiredBatches.push({ ...b, ...st });
+        } else if (st.status === 'expiring_soon') {
+          expiringSoonQty += b.qty;
+          expiringSoonBatches.push({ ...b, ...st });
+          if (b.expireDate && (!soonestValid || b.expireDate < soonestValid)) soonestValid = b.expireDate;
+        } else {
+          freshQty += b.qty;
+          if (b.expireDate && (!soonestValid || b.expireDate < soonestValid)) soonestValid = b.expireDate;
+        }
+      }
+      const untrackedQty = Math.max(0, totalStock - trackedQty);
+      const usableStock = Math.max(0, totalStock - expiredQty);
+      return {
+        totalStock,
+        usableStock,
+        expiredQty,
+        expiringSoonQty,
+        freshQty,
+        untrackedQty,
+        batches,
+        expiredBatches,
+        expiringSoonBatches,
+        soonestExpireDate: soonestValid || soonestAny
+      };
+    }
+
+    function getUsableStock(skuKey) {
+      return getInventoryExpiryStats(skuKey).usableStock;
+    }
+
+    function addStockBatch(skuKey, qty, opts = {}) {
+      const addQty = Math.max(0, Math.round(Number(qty) || 0));
+      if (!skuKey || addQty <= 0) return '';
+      if (!state.inventory[skuKey]) {
+        const parsed = parseSkuKey(skuKey);
+        state.inventory[skuKey] = { name: parsed.name, variant: parsed.variant, code: '', stock: 0, threshold: 5 };
+      }
+      const inv = state.inventory[skuKey];
+      inv.stock = Math.max(0, Math.round(Number(inv.stock) || 0)) + addQty;
+
+      const bakedDate = String(opts.bakedDate || '').trim();
+      let expireDate = String(opts.expireDate || '').trim();
+      const effectiveShelfDays = opts.shelfLifeDays !== undefined && opts.shelfLifeDays !== null && opts.shelfLifeDays !== ''
+        ? Math.max(0, parseInt(opts.shelfLifeDays, 10) || 0)
+        : Math.max(0, parseInt(inv.shelfLifeDays, 10) || 0);
+      if (!expireDate && bakedDate && effectiveShelfDays > 0) {
+        expireDate = addDaysDateStr(bakedDate, effectiveShelfDays);
+      }
+
+      if (bakedDate || expireDate) {
+        if (!Array.isArray(inv.batches)) inv.batches = [];
+        const batchId = opts.batchId || genUid();
+        inv.batches.push({
+          id: batchId,
+          qty: addQty,
+          bakedDate,
+          expireDate,
+          note: String(opts.note || '').trim(),
+          ...(opts.sourceTaskId ? { sourceTaskId: opts.sourceTaskId } : {})
+        });
+        normalizeInventoryBatches(inv);
+        return batchId;
+      }
+      return '';
+    }
+
+    function adjustSingleSkuStock(skuKey, nextStockValue) {
+      const inv = state.inventory[skuKey];
+      if (!inv) return;
+      const target = Math.max(0, Math.round(Number(nextStockValue) || 0));
+      inv.stock = target;
+      if (Array.isArray(inv.batches) && inv.batches.length) {
+        let trackedSum = inv.batches.reduce((s, b) => s + (Number(b.qty) || 0), 0);
+        if (trackedSum > target) {
+          let excess = trackedSum - target;
+          const todayStr = getLocalDateStr();
+          // Trim excess from earliest non-expired batches first, then remaining
+          const ordered = [...inv.batches].sort((a, b) => {
+            const aExp = a.expireDate && a.expireDate < todayStr ? 1 : 0;
+            const bExp = b.expireDate && b.expireDate < todayStr ? 1 : 0;
+            if (aExp !== bExp) return aExp - bExp;
+            return (a.expireDate || '9999-12-31').localeCompare(b.expireDate || '9999-12-31');
+          });
+          for (const b of ordered) {
+            if (excess <= 0) break;
+            const take = Math.min(b.qty, excess);
+            b.qty -= take;
+            excess -= take;
+          }
+          normalizeInventoryBatches(inv);
+        }
+      }
+    }
+
+    function removeStockFromBatchOrTotal(skuKey, batchId, qty) {
+      const inv = state.inventory[skuKey];
+      const remQty = Math.max(0, Math.round(Number(qty) || 0));
+      if (!inv || remQty <= 0) return 0;
+      const curStock = Math.max(0, Math.round(Number(inv.stock) || 0));
+      const actual = Math.min(curStock, remQty);
+      if (batchId && Array.isArray(inv.batches)) {
+        const b = inv.batches.find(x => x.id === batchId);
+        if (b) {
+          const takeFromBatch = Math.min(b.qty, actual);
+          b.qty -= takeFromBatch;
+          inv.stock = Math.max(0, curStock - actual);
+          normalizeInventoryBatches(inv);
+          return actual;
+        }
+      }
+      adjustSingleSkuStock(skuKey, curStock - actual);
+      return actual;
+    }
+
+    function deductStockFIFO(skuKey, qty) {
+      const need = Math.max(0, Math.round(Number(qty) || 0));
+      const inv = state.inventory[skuKey];
+      if (!inv || need <= 0) return { batchDeductions: [] };
+      if (Array.isArray(inv.batches)) normalizeInventoryBatches(inv);
+
+      const todayStr = getLocalDateStr();
+      const batchDeductions = [];
+      let remaining = need;
+
+      if (Array.isArray(inv.batches) && inv.batches.length) {
+        const trackedBefore = inv.batches.reduce((s, b) => s + b.qty, 0);
+        const untrackedBefore = Math.max(0, (Number(inv.stock) || 0) - trackedBefore);
+
+        // 1. Non-expired dated batches first (earliest expireDate first = FIFO)
+        const nonExpired = inv.batches
+          .filter(b => !b.expireDate || b.expireDate >= todayStr)
+          .sort((a, b) => (a.expireDate || '9999-12-31').localeCompare(b.expireDate || '9999-12-31'));
+        for (const b of nonExpired) {
+          if (remaining <= 0) break;
+          const take = Math.min(b.qty, remaining);
+          if (take > 0) {
+            b.qty -= take;
+            remaining -= take;
+            batchDeductions.push({
+              id: b.id, qty: take, bakedDate: b.bakedDate || '', expireDate: b.expireDate || '', note: b.note || '',
+              ...(b.sourceTaskId ? { sourceTaskId: b.sourceTaskId } : {})
+            });
+          }
+        }
+        // 2. Untracked legacy stock next
+        if (remaining > 0 && untrackedBefore > 0) {
+          remaining -= Math.min(untrackedBefore, remaining);
+        }
+        // 3. Fallback: remaining batches if user forces shipping
+        if (remaining > 0) {
+          for (const b of inv.batches) {
+            if (remaining <= 0 || b.qty <= 0) continue;
+            const take = Math.min(b.qty, remaining);
+            b.qty -= take;
+            remaining -= take;
+            batchDeductions.push({
+              id: b.id, qty: take, bakedDate: b.bakedDate || '', expireDate: b.expireDate || '', note: b.note || '',
+              ...(b.sourceTaskId ? { sourceTaskId: b.sourceTaskId } : {})
+            });
+          }
+        }
+      }
+
+      inv.stock = Math.max(0, (Number(inv.stock) || 0) - need);
+      if (Array.isArray(inv.batches)) normalizeInventoryBatches(inv);
+      return { batchDeductions };
+    }
+
+    function restoreStockFromBreakdown(b) {
+      const inv = state.inventory[b.key];
+      if (!inv) return;
+      const restoreQty = Math.max(0, Math.round(Number(b.qty) || 0));
+      inv.stock = Math.max(0, Math.round(Number(inv.stock) || 0)) + restoreQty;
+      if (Array.isArray(b.batchDeductions) && b.batchDeductions.length) {
+        if (!Array.isArray(inv.batches)) inv.batches = [];
+        for (const bd of b.batchDeductions) {
+          const existing = inv.batches.find(x => x.id === bd.id);
+          if (existing) {
+            existing.qty += (Number(bd.qty) || 0);
+          } else {
+            inv.batches.push({
+              id: bd.id || genUid(),
+              qty: Number(bd.qty) || 0,
+              bakedDate: bd.bakedDate || '',
+              expireDate: bd.expireDate || '',
+              note: bd.note || '',
+              ...(bd.sourceTaskId ? { sourceTaskId: bd.sourceTaskId } : {})
+            });
+          }
+        }
+        normalizeInventoryBatches(inv);
+      }
+    }
+
+    function scrapInventoryBatch(skuKey, opts = {}) {
+      const inv = state.inventory[skuKey];
+      if (!inv) return null;
+      const batchId = opts.batchId || '';
+      const reqQty = Math.max(1, Math.round(Number(opts.qty) || 0));
+      const reason = String(opts.reason || '超過最佳賞味期').trim() || '超過最佳賞味期';
+      const estimatedLoss = Math.max(0, Math.round(Number(opts.estimatedLoss) || 0));
+      const note = String(opts.note || '').trim();
+
+      let bakedDate = '';
+      let expireDate = '';
+      let actualQty = 0;
+
+      if (batchId && batchId !== '__untracked__' && Array.isArray(inv.batches)) {
+        const target = inv.batches.find(b => b.id === batchId);
+        if (!target) return null;
+        bakedDate = target.bakedDate || '';
+        expireDate = target.expireDate || '';
+        actualQty = Math.min(target.qty, reqQty);
+        target.qty -= actualQty;
+        inv.stock = Math.max(0, (Number(inv.stock) || 0) - actualQty);
+        normalizeInventoryBatches(inv);
+      } else {
+        const stats = getInventoryExpiryStats(skuKey);
+        actualQty = Math.min(stats.untrackedQty > 0 ? stats.untrackedQty : stats.totalStock, reqQty);
+        if (actualQty <= 0) return null;
+        adjustSingleSkuStock(skuKey, stats.totalStock - actualQty);
+      }
+
+      if (actualQty <= 0) return null;
+      if (!Array.isArray(state.wasteLogs)) state.wasteLogs = [];
+      const log = {
+        id: genUid(),
+        date: getLocalDateStr(),
+        skuKey,
+        name: inv.name,
+        variant: inv.variant || '',
+        qty: actualQty,
+        bakedDate,
+        expireDate,
+        reason,
+        estimatedLoss,
+        note
+      };
+      state.wasteLogs.unshift(log);
+      return log;
+    }
+
+    // Effective stock: usable (non-expired) stock for normal SKUs; max assembleable kits for bundle SKUs
     function getEffectiveStock(skuKey, visited = new Set()) {
       const inv = state.inventory[skuKey];
       if (!inv) return 0;
       if (!isBundleSku(skuKey) || visited.has(skuKey)) {
-        return Number(inv.stock) || 0;
+        return getUsableStock(skuKey);
       }
       const nextVisited = new Set(visited);
       nextVisited.add(skuKey);
@@ -3202,20 +4102,21 @@
             if (!state.inventory[b.key]) {
               state.inventory[b.key] = { name: b.name, variant: b.variant || '', code: '', stock: 0, threshold: 5 };
             }
-            state.inventory[b.key].stock = Math.max(0, (Number(state.inventory[b.key].stock) || 0) - b.qty);
+            const fifoRes = deductStockFIFO(b.key, b.qty);
+            if (fifoRes.batchDeductions.length) {
+              b.batchDeductions = fifoRes.batchDeductions;
+            }
           }
           order.deductedBreakdown = breakdown;
           order.stockDeducted = true;
           stockChanged = true;
         } else if (!shouldBeDeducted && order.stockDeducted) {
-          // Restore exact previously deducted breakdown (safe even if recipe changed later!)
+          // Restore exact previously deducted breakdown & batches (safe even if recipe changed later!)
           const toRestore = Array.isArray(order.deductedBreakdown) && order.deductedBreakdown.length
             ? order.deductedBreakdown
             : (order.items || []).map(it => ({ key: makeSkuKey(it.name, it.variant), qty: Number(it.qty) || 0 }));
           for (const b of toRestore) {
-            if (state.inventory[b.key]) {
-              state.inventory[b.key].stock = (Number(state.inventory[b.key].stock) || 0) + (Number(b.qty) || 0);
-            }
+            restoreStockFromBreakdown(b);
           }
           order.deductedBreakdown = null;
           order.stockDeducted = false;
@@ -5992,6 +6893,7 @@
       renderKpis();
       renderTabBadges();
       renderOverviewCalendar();
+      renderBakingScheduleTab();
       renderOrdersTab();
       renderInventoryTab();
       renderRevenueTab();
@@ -6000,6 +6902,12 @@
       const autoDeduct = state.settings.autoDeductOnShip;
       document.getElementById('toggleAutoDeduct').checked = autoDeduct;
       document.getElementById('toggleAutoDeductMobile').checked = autoDeduct;
+
+      const autoAddBake = state.settings.autoAddStockOnBakeDone !== false;
+      const elAutoBake = document.getElementById('toggleAutoAddOnBake');
+      const elAutoBakeMob = document.getElementById('toggleAutoAddOnBakeMobile');
+      if (elAutoBake) elAutoBake.checked = autoAddBake;
+      if (elAutoBakeMob) elAutoBakeMob.checked = autoAddBake;
 
       const lr = getLineRules();
       const elLead = document.getElementById('cfgLineLeadDays');
@@ -6071,13 +6979,25 @@
       const reservedMap = computeReservedStockMap();
       let shortageCount = 0;
       let lowStockCount = 0;
+      let expiredSkuCount = 0;
+      let expiringSoonSkuCount = 0;
+      const todayStr = getLocalDateStr();
       Object.entries(state.inventory).forEach(([key, inv]) => {
         if (isBundleSku(key)) return; // Count shortages on actual leaf components to avoid double-counting
+        const exp = getInventoryExpiryStats(key, todayStr);
+        if (exp.expiredQty > 0) expiredSkuCount++;
+        if (exp.expiringSoonQty > 0) expiringSoonSkuCount++;
         const need = reservedMap[key] || 0;
-        const avail = (Number(inv.stock) || 0) - need;
+        const avail = exp.usableStock - need;
         if (avail < 0) shortageCount++;
         else if (need > 0 && avail <= (Number(inv.threshold) || 0)) lowStockCount++;
       });
+
+      const expirySubNote = expiredSkuCount > 0
+        ? `<span class="text-[var(--error)] font-medium">🔴 ${expiredSkuCount} 項含過期需報廢</span>`
+        : expiringSoonSkuCount > 0
+          ? `<span class="text-[var(--warning)] font-medium">🟡 ${expiringSoonSkuCount} 項即將到期</span>`
+          : (shortageCount > 0 ? `已含禮袋拆解需求（點擊查看）` : '點此查看所有商品、配方與效期');
 
       const kpiHtml = `
         <div class="surface-card rounded-xl p-3.5">
@@ -6105,22 +7025,26 @@
           </div>
         </div>
         <div id="kpiShortageCard" class="surface-card rounded-xl p-3.5 cursor-pointer hover:opacity-90 transition">
-          <div class="text-xs text-[var(--muted-foreground)]">單品／內容物庫存警示</div>
-          <div class="text-xl sm:text-2xl font-bold font-mono mt-1 ${shortageCount > 0 ? 'text-[var(--error)]' : lowStockCount > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]'}">
-            ${shortageCount > 0 ? `${shortageCount} 項缺貨` : lowStockCount > 0 ? `${lowStockCount} 項偏低` : '全部充足'}
+          <div class="text-xs text-[var(--muted-foreground)]">單品庫存與賞味期警示</div>
+          <div class="text-xl sm:text-2xl font-bold font-mono mt-1 ${shortageCount > 0 ? 'text-[var(--error)]' : (lowStockCount > 0 || expiredSkuCount > 0) ? 'text-[var(--warning)]' : 'text-[var(--success)]'}">
+            ${shortageCount > 0 ? `${shortageCount} 項缺貨` : expiredSkuCount > 0 ? `${expiredSkuCount} 項過期` : lowStockCount > 0 ? `${lowStockCount} 項偏低` : '全部充足'}
           </div>
           <div class="text-xs text-[var(--muted-foreground)] mt-1">
-            ${shortageCount > 0 ? `已含禮袋拆解需求（點擊查看）` : '點此查看所有商品與配方'}
+            ${expirySubNote}
           </div>
         </div>
       `;
       document.getElementById('kpiSection').innerHTML = kpiHtml;
       document.getElementById('kpiShortageCard').onclick = () => {
         switchTab('inventory');
-        uiState.invDemandTab = 'active';
         if (shortageCount > 0) {
+          uiState.invDemandTab = 'active';
           document.getElementById('invFilter').value = 'shortage';
+        } else if (expiredSkuCount > 0) {
+          uiState.invDemandTab = 'all';
+          document.getElementById('invFilter').value = 'expired';
         } else {
+          uiState.invDemandTab = 'active';
           document.getElementById('invFilter').value = 'all';
         }
         renderInventoryTab();
@@ -6132,15 +7056,37 @@
       const stockBadge = document.getElementById('navGroupStockBadge');
       if (stockBadge) stockBadge.textContent = `${state.orders.length} 筆`;
 
+      const todayStr = getLocalDateStr();
       const scheduledActive = state.orders.filter(o => STATUSES[o.status]?.activeDemand && getOrderExpectedShipDate(o)).length;
+      const todayTodoBaking = (state.bakingTasks || []).filter(t => t.date === todayStr && t.status !== 'done').length;
+
       const schedBadge = document.getElementById('tabCountSchedule');
-      if (schedBadge) schedBadge.textContent = `${scheduledActive} 筆待出`;
+      if (schedBadge) {
+        schedBadge.textContent = todayTodoBaking > 0
+          ? `今日 ${todayTodoBaking} 烘 · ${scheduledActive} 出`
+          : `${scheduledActive} 筆待出`;
+      }
+      const ovBadge = document.getElementById('tabCountOverviewOrders');
+      if (ovBadge) ovBadge.textContent = `${scheduledActive} 待出`;
+
+      const bakeBadge = document.getElementById('tabCountBakingToday');
+      if (bakeBadge) {
+        if (todayTodoBaking > 0) {
+          bakeBadge.textContent = `今日 ${todayTodoBaking} 待做`;
+          bakeBadge.classList.remove('hidden');
+        } else {
+          bakeBadge.classList.add('hidden');
+        }
+      }
 
       const reservedMap = computeReservedStockMap();
       let shortage = 0;
+      let expiryIssues = 0;
       Object.entries(state.inventory).forEach(([k, inv]) => {
         if (isBundleSku(k)) return;
-        if ((Number(inv.stock) || 0) - (reservedMap[k] || 0) < 0) shortage++;
+        const exp = getInventoryExpiryStats(k, todayStr);
+        if (exp.usableStock - (reservedMap[k] || 0) < 0) shortage++;
+        if (exp.expiredQty > 0 || exp.expiringSoonQty > 0) expiryIssues++;
       });
       const badge = document.getElementById('tabCountShortage');
       if (shortage > 0) {
@@ -6148,6 +7094,15 @@
         badge.classList.remove('hidden');
       } else {
         badge.classList.add('hidden');
+      }
+      const expBadge = document.getElementById('tabCountExpiry');
+      if (expBadge) {
+        if (expiryIssues > 0) {
+          expBadge.textContent = `${expiryIssues} 效期`;
+          expBadge.classList.remove('hidden');
+        } else {
+          expBadge.classList.add('hidden');
+        }
       }
     }
 
@@ -6250,12 +7205,19 @@
           ? `<div class="text-[10px] font-mono text-[var(--primary)] font-semibold px-1">+${dayOrders.length - 3} 筆</div>`
           : '';
 
+        const dayBaking = getBakingTasksForDate(dateStr);
+        const dayBakingTodo = dayBaking.filter(t => t.status !== 'done').length;
+        const bakingBadgeHtml = dayBaking.length
+          ? `<span class="text-[10px] font-mono px-1 rounded ${dayBakingTodo > 0 ? 'badge-bake' : 'badge-success'}" title="當日共 ${dayBaking.length} 項烘焙工作（待做 ${dayBakingTodo}）">${dayBakingTodo > 0 ? `🔥${dayBakingTodo}` : `✓烘${dayBaking.length}`}</span>`
+          : '';
+
         cellsHtml.push(`
           <button type="button" data-cal-date="${dateStr}" class="cal-cell text-left rounded-lg p-1.5 flex flex-col gap-1 cursor-pointer ${isOutside ? 'is-outside' : ''} ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}">
             <div class="flex items-center justify-between gap-1">
               <span class="cal-day-num text-xs font-mono font-semibold w-5 h-5 rounded-full inline-flex items-center justify-center">${d.getDate()}</span>
-              <div class="flex items-center gap-1">
+              <div class="flex items-center gap-1 flex-wrap justify-end">
                 ${hasOverdue ? `<span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--warning);" title="有逾期未出貨訂單"></span>` : ''}
+                ${bakingBadgeHtml}
                 ${dayOrders.length ? `<span class="text-[10px] font-mono text-[var(--muted-foreground)]">${dayOrders.length}單</span>` : ''}
               </div>
             </div>
@@ -6333,6 +7295,30 @@
         prepBox.classList.remove('hidden');
       } else {
         prepBox.classList.add('hidden');
+      }
+
+      // Day Baking Tasks Preview (linked to Baking Schedule)
+      const calBakingListEl = document.getElementById('calDayBakingList');
+      const btnCalJumpBaking = document.getElementById('btnCalJumpBaking');
+      if (btnCalJumpBaking) {
+        btnCalJumpBaking.onclick = () => jumpToBakingDate(selDate);
+      }
+      if (calBakingListEl) {
+        const selBaking = getBakingTasksForDate(selDate);
+        if (!selBaking.length) {
+          calBakingListEl.innerHTML = `<div class="text-[11px] text-[var(--muted-foreground)]">這一天尚未安排烘焙工作（點右側「前往排程」可快速新增）</div>`;
+        } else {
+          calBakingListEl.innerHTML = selBaking.map((t, i) => {
+            const meta = BAKING_TASK_TYPES[t.type] || BAKING_TASK_TYPES.other;
+            const done = t.status === 'done';
+            return `
+              <div class="flex items-center justify-between gap-2 text-xs ${done ? 'opacity-65 line-through' : ''}">
+                <span class="truncate">${i + 1}. ${meta.icon} ${escapeHtml(t.title)}${t.qty > 0 && t.type === 'bake' ? ` ×${t.qty}` : ''}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 ${done ? 'badge-success' : meta.badgeClass}">${done ? '已完成' : meta.label}</span>
+              </div>
+            `;
+          }).join('');
+        }
       }
 
       // Day Orders List
@@ -6442,6 +7428,620 @@
       }
     }
 
+    // =========================================================================
+    // BAKING WORK SCHEDULE ENGINE & UI (跨天靜置・順序排序・完成自動入庫)
+    // =========================================================================
+    function getBakingTasksForDate(dateStr) {
+      return (state.bakingTasks || [])
+        .filter(t => t.date === dateStr)
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+    }
+
+    function normalizeDayTaskOrder(dateStr) {
+      const list = getBakingTasksForDate(dateStr);
+      list.forEach((t, idx) => { t.order = idx; });
+    }
+
+    function getLinkedGroupPartners(task) {
+      if (!task || !task.groupId) return [];
+      return (state.bakingTasks || [])
+        .filter(t => t.groupId === task.groupId && t.id !== task.id)
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    }
+
+    function jumpToBakingDate(dateStr) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) dateStr = getLocalDateStr();
+      uiState.bakingSelectedDate = dateStr;
+      uiState.bakingWeekStart = getWeekStartDateStr(dateStr);
+      switchTab('baking');
+      renderBakingScheduleTab();
+    }
+
+    function moveBakingTask(taskId, delta) {
+      const task = (state.bakingTasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      const dayTasks = getBakingTasksForDate(task.date);
+      const idx = dayTasks.findIndex(t => t.id === taskId);
+      const nextIdx = idx + delta;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= dayTasks.length) return;
+      const [moved] = dayTasks.splice(idx, 1);
+      dayTasks.splice(nextIdx, 0, moved);
+      dayTasks.forEach((t, i) => { t.order = i; });
+      saveState();
+      renderAll();
+    }
+
+    function reorderBakingTask(dragId, targetId) {
+      if (!dragId || !targetId || dragId === targetId) return;
+      const dragTask = (state.bakingTasks || []).find(t => t.id === dragId);
+      const targetTask = (state.bakingTasks || []).find(t => t.id === targetId);
+      if (!dragTask || !targetTask || dragTask.date !== targetTask.date) return;
+      const dayTasks = getBakingTasksForDate(dragTask.date);
+      const fromIdx = dayTasks.findIndex(t => t.id === dragId);
+      const toIdx = dayTasks.findIndex(t => t.id === targetId);
+      if (fromIdx < 0 || toIdx < 0) return;
+      const [moved] = dayTasks.splice(fromIdx, 1);
+      dayTasks.splice(toIdx, 0, moved);
+      dayTasks.forEach((t, i) => { t.order = i; });
+      saveState();
+      renderAll();
+    }
+
+    function postponeBakingTaskToTomorrow(taskId) {
+      const task = (state.bakingTasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      const oldDate = task.date;
+      const nextDate = addDaysDateStr(oldDate, 1);
+      task.date = nextDate;
+      task.order = getBakingTasksForDate(nextDate).length;
+      normalizeDayTaskOrder(oldDate);
+      normalizeDayTaskOrder(nextDate);
+      saveState();
+      renderAll();
+      showToast(`已將「${task.title}」順延至 ${nextDate}`, 'info');
+    }
+
+    function toggleBakingTaskDone(taskId) {
+      const task = (state.bakingTasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      const globalAutoAdd = state.settings?.autoAddStockOnBakeDone !== false;
+
+      if (task.status !== 'done') {
+        task.status = 'done';
+        task.completedAt = getLocalDateTimeStr();
+        let stockMsg = '';
+        if (globalAutoAdd && task.autoAddStock && task.skuKey && (Number(task.qty) || 0) > 0 && !task.stockAdded) {
+          const addQty = Math.round(Number(task.qty) || 0);
+          const inv = state.inventory[task.skuKey];
+          const shelfDays = (task.shelfLifeDays !== null && task.shelfLifeDays !== undefined && task.shelfLifeDays !== '')
+            ? Math.max(0, parseInt(task.shelfLifeDays, 10) || 0)
+            : Math.max(0, parseInt(inv?.shelfLifeDays, 10) || 0);
+          const bakedDate = task.date || getLocalDateStr();
+          const expireDate = shelfDays > 0 ? addDaysDateStr(bakedDate, shelfDays) : '';
+          const batchId = addStockBatch(task.skuKey, addQty, {
+            bakedDate,
+            expireDate,
+            shelfLifeDays: shelfDays,
+            note: '烘焙排程完成入庫',
+            sourceTaskId: task.id
+          });
+          task.stockAdded = true;
+          task.stockAddedQty = addQty;
+          task.stockAddedBatchId = batchId;
+          stockMsg = `，已自動入庫 +${addQty} 份${expireDate ? `（賞味至 ${expireDate.slice(5)}）` : ''}`;
+        }
+        saveState();
+        renderAll();
+        showToast(`已完成「${task.title}」${stockMsg}`, 'success');
+      } else {
+        task.status = 'todo';
+        task.completedAt = '';
+        let revertMsg = '';
+        if (task.stockAdded && task.stockAddedQty > 0 && task.skuKey) {
+          const removed = removeStockFromBatchOrTotal(task.skuKey, task.stockAddedBatchId, task.stockAddedQty);
+          task.stockAdded = false;
+          task.stockAddedQty = 0;
+          task.stockAddedBatchId = '';
+          if (removed > 0) revertMsg = `，已撤銷入庫 -${removed} 份`;
+        }
+        saveState();
+        renderAll();
+        showToast(`已改回待做「${task.title}」${revertMsg}`, 'info');
+      }
+    }
+
+    function deleteBakingTask(taskId) {
+      const task = (state.bakingTasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      const partners = getLinkedGroupPartners(task);
+      let deletePartners = false;
+      if (partners.length > 0) {
+        const pDesc = partners.map(p => `${p.date} ${p.title}`).join('、');
+        if (!confirm(`確定刪除「${task.title}」嗎？`)) return;
+        deletePartners = confirm(`這筆工作有跨天關聯任務（${pDesc}），要一併刪除關聯任務嗎？\n按「確定」一起刪除；按「取消」只刪這一筆。`);
+      } else {
+        if (!confirm(`確定刪除「${task.date} ${task.title}」嗎？`)) return;
+      }
+
+      const toRemoveIds = new Set([taskId]);
+      if (deletePartners) partners.forEach(p => toRemoveIds.add(p.id));
+      const touchedDates = new Set();
+      state.bakingTasks = (state.bakingTasks || []).filter(t => {
+        if (toRemoveIds.has(t.id)) {
+          touchedDates.add(t.date);
+          return false;
+        }
+        return true;
+      });
+      touchedDates.forEach(d => normalizeDayTaskOrder(d));
+      saveState();
+      renderAll();
+      showToast(deletePartners ? '已刪除這組跨天烘焙排程' : '已刪除烘焙工作', 'info');
+    }
+
+    function computeBakingShortageList() {
+      const reservedMap = computeReservedStockMap();
+      const todayStr = getLocalDateStr();
+
+      // Find earliest upcoming expectedShipDate for each leaf SKU across unshipped orders
+      const earliestShipBySku = {};
+      for (const o of state.orders || []) {
+        if (!STATUSES[o.status]?.activeDemand || o.stockDeducted) continue;
+        const sd = getOrderExpectedShipDate(o);
+        if (!sd) continue;
+        for (const it of o.items || []) {
+          for (const leaf of expandItemToComponents(it.name, it.variant, it.qty)) {
+            if (!earliestShipBySku[leaf.key] || sd < earliestShipBySku[leaf.key]) {
+              earliestShipBySku[leaf.key] = sd;
+            }
+          }
+        }
+      }
+
+      // Sum planned unfinished bake qty by skuKey
+      const plannedBySku = {};
+      for (const t of state.bakingTasks || []) {
+        if (t.status === 'done' || t.type !== 'bake' || !t.skuKey) continue;
+        plannedBySku[t.skuKey] = (plannedBySku[t.skuKey] || 0) + (Math.max(0, Number(t.qty) || 0));
+      }
+
+      const needBaking = [];
+      const alreadyPlanned = [];
+
+      Object.entries(state.inventory || {}).forEach(([key, inv]) => {
+        if (isBundleSku(key)) return;
+        const need = reservedMap[key] || 0;
+        if (need <= 0) return;
+        const exp = getInventoryExpiryStats(key, todayStr);
+        const shortageBeforePlan = Math.max(0, need - exp.usableStock);
+        if (shortageBeforePlan <= 0) return;
+        const plannedQty = plannedBySku[key] || 0;
+        const remainingToSchedule = Math.max(0, shortageBeforePlan - plannedQty);
+        const rec = {
+          key,
+          name: inv.name,
+          variant: inv.variant || '',
+          label: formatSkuLabel(inv.name, inv.variant),
+          need,
+          usableStock: exp.usableStock,
+          expiredQty: exp.expiredQty,
+          shortageBeforePlan,
+          plannedQty,
+          remainingToSchedule,
+          earliestShipDate: earliestShipBySku[key] || '',
+          shelfLifeDays: Number(inv.shelfLifeDays) || 0
+        };
+        if (remainingToSchedule > 0) needBaking.push(rec);
+        else alreadyPlanned.push(rec);
+      });
+
+      const sorter = (a, b) => {
+        const da = a.earliestShipDate || '9999-12-31';
+        const db = b.earliestShipDate || '9999-12-31';
+        if (da !== db) return da.localeCompare(db);
+        return b.remainingToSchedule - a.remainingToSchedule;
+      };
+      needBaking.sort(sorter);
+      alreadyPlanned.sort(sorter);
+      return { needBaking, alreadyPlanned };
+    }
+
+    function renderBakingScheduleTab() {
+      const weekGrid = document.getElementById('bakingWeekGrid');
+      if (!weekGrid) return;
+
+      const todayStr = getLocalDateStr();
+      if (!uiState.bakingSelectedDate) uiState.bakingSelectedDate = todayStr;
+      if (!uiState.bakingWeekStart) uiState.bakingWeekStart = getWeekStartDateStr(uiState.bakingSelectedDate);
+
+      const weekStart = uiState.bakingWeekStart;
+      const weekDates = [];
+      for (let i = 0; i < 7; i++) weekDates.push(addDaysDateStr(weekStart, i));
+      const weekEnd = weekDates[6];
+
+      // Count active shipping orders by date for quick reference on week cards
+      const shipOrdersByDate = {};
+      for (const o of state.orders || []) {
+        if (!STATUSES[o.status]?.activeDemand) continue;
+        const sd = getOrderExpectedShipDate(o);
+        if (!sd) continue;
+        if (!shipOrdersByDate[sd]) shipOrdersByDate[sd] = [];
+        shipOrdersByDate[sd].push(o);
+      }
+
+      // Week Header Summary
+      let weekTotalTasks = 0;
+      let weekDoneTasks = 0;
+      weekDates.forEach(d => {
+        const list = getBakingTasksForDate(d);
+        weekTotalTasks += list.length;
+        weekDoneTasks += list.filter(t => t.status === 'done').length;
+      });
+      document.getElementById('bakingWeekTitle').textContent =
+        `${weekStart.replace(/-/g, '/')}（${getWeekdayZh(weekStart).slice(1)}）～ ${weekEnd.slice(5).replace(/-/g, '/')}（${getWeekdayZh(weekEnd).slice(1)}）`;
+      document.getElementById('bakingWeekSummary').textContent =
+        weekTotalTasks > 0
+          ? `本週共 ${weekTotalTasks} 項工作（已完成 ${weekDoneTasks} 項）`
+          : '本週尚未排定烘焙工作，可從右側缺口清單一鍵排入';
+
+      // Render 7-Day Week Cards
+      weekGrid.innerHTML = weekDates.map(d => {
+        const isToday = d === todayStr;
+        const isSelected = d === uiState.bakingSelectedDate;
+        const dayTasks = getBakingTasksForDate(d);
+        const shipList = shipOrdersByDate[d] || [];
+        const wd = getWeekdayZh(d);
+        const dayNum = parseInt(d.slice(8, 10), 10);
+        const monthNum = parseInt(d.slice(5, 7), 10);
+
+        const taskChips = dayTasks.slice(0, 4).map(t => {
+          const meta = BAKING_TASK_TYPES[t.type] || BAKING_TASK_TYPES.other;
+          const isDone = t.status === 'done';
+          const qtyTxt = t.qty > 0 && t.type === 'bake' ? ` ×${t.qty}` : '';
+          return `<div class="cal-chip ${isDone ? 'badge-success opacity-65 line-through' : meta.badgeClass}" title="${escapeHtml(`${meta.label}｜${t.title}${qtyTxt}`)}">${isDone ? '✓ ' : `${meta.icon} `}${escapeHtml(t.title)}${qtyTxt}</div>`;
+        }).join('');
+        const moreTxt = dayTasks.length > 4
+          ? `<div class="text-[10px] font-mono text-[var(--primary)] font-semibold px-1">+${dayTasks.length - 4} 項</div>`
+          : '';
+
+        return `
+          <button type="button" data-baking-day="${d}" class="baking-day-card text-left rounded-xl p-2 flex flex-col gap-1.5 min-h-[112px] cursor-pointer ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1">
+                <span class="baking-day-num text-xs font-mono font-bold px-1.5 py-0.5 rounded-md">${monthNum}/${dayNum}</span>
+                <span class="text-[11px] ${wd === '週日' ? 'text-[var(--error)]' : wd === '週六' ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'}">${wd.slice(1)}</span>
+                ${isToday ? `<span class="text-[10px] px-1 rounded badge-info">今</span>` : ''}
+              </div>
+              ${shipList.length ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded badge-warning shrink-0" title="這天有 ${shipList.length} 筆待出貨訂單">出${shipList.length}</span>` : ''}
+            </div>
+            <div class="space-y-1 flex-1 min-w-0 w-full">
+              ${taskChips || `<div class="text-[11px] text-[var(--muted-foreground)] opacity-60 pt-1">無排程</div>`}
+              ${moreTxt}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      weekGrid.querySelectorAll('[data-baking-day]').forEach(btn => {
+        btn.onclick = () => {
+          uiState.bakingSelectedDate = btn.dataset.bakingDay;
+          renderBakingScheduleTab();
+        };
+      });
+
+      // Render Selected Day Ordered Checklist
+      const selDate = uiState.bakingSelectedDate;
+      const selTasks = getBakingTasksForDate(selDate);
+      const selDoneCount = selTasks.filter(t => t.status === 'done').length;
+      const selWd = getWeekdayZh(selDate);
+
+      document.getElementById('bakingSelectedDateTitle').textContent =
+        `${selDate}（${selWd}）${selDate === todayStr ? ' · 今天' : ''}`;
+      document.getElementById('bakingSelectedDateProgress').textContent =
+        `${selDoneCount} / ${selTasks.length} 完成`;
+
+      // Print header update
+      const printTitle = document.getElementById('bakingPrintTitle');
+      const printSub = document.getElementById('bakingPrintSubtitle');
+      if (printTitle) printTitle.textContent = `烘焙工作清單｜${selDate}（${selWd}）`;
+      if (printSub) printSub.textContent = `共 ${selTasks.length} 項工作（已完成 ${selDoneCount} 項）｜列印時間：${new Date().toLocaleString('zh-TW')}`;
+
+      // Shipping context banner for selected day / tomorrow
+      const shipToday = shipOrdersByDate[selDate] || [];
+      const shipTmrw = shipOrdersByDate[addDaysDateStr(selDate, 1)] || [];
+      const ctxEl = document.getElementById('bakingDayShipContext');
+      const ctxText = document.getElementById('bakingDayShipContextText');
+      if (ctxEl && ctxText) {
+        if (shipToday.length || shipTmrw.length) {
+          const parts = [];
+          if (shipToday.length) parts.push(`今天 (${selDate.slice(5)}) 有 <strong>${shipToday.length}</strong> 筆待出貨單`);
+          if (shipTmrw.length) parts.push(`明天 (${addDaysDateStr(selDate, 1).slice(5)}) 有 <strong>${shipTmrw.length}</strong> 筆待出貨單`);
+          ctxText.innerHTML = `📅 出貨提醒：${parts.join(' · ')}`;
+          ctxEl.classList.remove('hidden');
+          document.getElementById('btnBakingJumpCalendar').onclick = () => jumpToCalendarDate(shipToday.length ? selDate : addDaysDateStr(selDate, 1));
+        } else {
+          ctxEl.classList.add('hidden');
+        }
+      }
+
+      const listEl = document.getElementById('bakingDayTasksList');
+      if (!selTasks.length) {
+        listEl.innerHTML = `
+          <div class="py-10 text-center space-y-2 surface-subtle rounded-xl">
+            <div class="text-sm font-medium text-[var(--foreground)]">這一天還沒有排定烘焙工作</div>
+            <div class="text-xs text-[var(--muted-foreground)]">點右上角「+ 新增這天工作」，或從右側「待補烤缺口清單」一鍵帶入</div>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = selTasks.map((t, idx) => {
+          const meta = BAKING_TASK_TYPES[t.type] || BAKING_TASK_TYPES.other;
+          const isDone = t.status === 'done';
+          const partners = getLinkedGroupPartners(t);
+          const inv = t.skuKey ? state.inventory[t.skuKey] : null;
+          const shelfDays = (t.shelfLifeDays !== null && t.shelfLifeDays !== undefined && t.shelfLifeDays !== '')
+            ? Math.max(0, parseInt(t.shelfLifeDays, 10) || 0)
+            : Math.max(0, parseInt(inv?.shelfLifeDays, 10) || 0);
+          const expectedExpire = shelfDays > 0 ? addDaysDateStr(t.date, shelfDays) : '';
+          const globalAutoAdd = state.settings?.autoAddStockOnBakeDone !== false;
+
+          // Linked cross-day badges
+          const partnerHtml = partners.map(p => {
+            const pMeta = BAKING_TASK_TYPES[p.type] || BAKING_TASK_TYPES.other;
+            const pDone = p.status === 'done';
+            const relLabel = p.date < t.date
+              ? (pDone ? `✓ ${p.date.slice(5)} ${pMeta.label}已完成` : `⏳ 待 ${p.date.slice(5)} 先${pMeta.label}`)
+              : `↳ 跨天銜接 ${p.date.slice(5)} ${pMeta.icon}${pMeta.label}`;
+            const cls = p.date < t.date
+              ? (pDone ? 'badge-success' : 'badge-warning')
+              : 'badge-prep';
+            return `<button type="button" data-jump-baking-date="${escapeHtml(p.date)}" class="btn-jump-baking-date px-1.5 py-0.5 rounded text-[11px] font-medium cursor-pointer hover:opacity-80 ${cls}" title="點擊跳至 ${p.date}">${escapeHtml(relLabel)}</button>`;
+          }).join('');
+
+          // Stock auto-add status badge
+          let stockChip = '';
+          if (t.stockAdded && t.stockAddedQty > 0) {
+            stockChip = `<span class="px-1.5 py-0.5 rounded badge-success text-[11px] font-mono">已入庫 +${t.stockAddedQty}${expectedExpire ? ` · 賞味至 ${expectedExpire.slice(5)}` : ''}</span>`;
+          } else if (globalAutoAdd && t.autoAddStock && t.skuKey && t.qty > 0 && !isDone) {
+            stockChip = `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-[11px]">完成自動入庫 +${t.qty}${expectedExpire ? `（賞味至 ${expectedExpire.slice(5)}）` : ''}</span>`;
+          }
+
+          return `
+            <div class="baking-task-card rounded-xl p-3 flex items-start gap-2.5 ${isDone ? 'is-done' : ''}" draggable="true" data-task-id="${escapeHtml(t.id)}">
+              <!-- Order # + Drag Handle -->
+              <div class="no-print flex flex-col items-center gap-0.5 pt-0.5 shrink-0 select-none">
+                <span class="text-[11px] font-mono font-bold text-[var(--muted-foreground)] w-5 text-center">#${idx + 1}</span>
+                <span class="text-[11px] text-[var(--muted-foreground)] cursor-grab" title="拖曳調整順序">⠿</span>
+              </div>
+
+              <!-- Completion Checkbox -->
+              <div class="pt-0.5 shrink-0">
+                <input type="checkbox" data-toggle-task="${escapeHtml(t.id)}" class="chk-baking-done accent-[var(--success)] w-4 h-4 cursor-pointer" ${isDone ? 'checked' : ''} title="${isDone ? '取消已完成' : '標記為已完成'}" />
+              </div>
+
+              <!-- Task Content -->
+              <div class="flex-1 min-w-0 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${meta.badgeClass}">${meta.icon} ${meta.label}</span>
+                  <span class="font-bold text-xs sm:text-sm ${isDone ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${escapeHtml(t.title)}</span>
+                  ${t.qty > 0 ? `<span class="px-1.5 py-0.5 rounded-full surface-subtle font-mono font-semibold text-xs">× ${t.qty}</span>` : ''}
+                  ${isDone ? `<span class="px-1.5 py-0.5 rounded badge-success text-[10px] font-medium">已完成</span>` : ''}
+                </div>
+                ${(partnerHtml || stockChip) ? `<div class="flex items-center gap-1.5 flex-wrap">${partnerHtml}${stockChip}</div>` : ''}
+                ${t.note ? `<div class="text-xs text-[var(--muted-foreground)] leading-relaxed">備註：${escapeHtml(t.note)}</div>` : ''}
+              </div>
+
+              <!-- Reorder & Actions -->
+              <div class="no-print flex flex-col sm:flex-row items-end sm:items-center gap-1 shrink-0 text-[11px]">
+                <div class="flex items-center gap-0.5">
+                  <button type="button" data-move-task="${escapeHtml(t.id)}" data-move-dir="-1" class="btn-move-task btn-secondary w-6 h-6 rounded flex items-center justify-center cursor-pointer disabled:opacity-35" ${idx === 0 ? 'disabled' : ''} title="往上移（提前順序）">▲</button>
+                  <button type="button" data-move-task="${escapeHtml(t.id)}" data-move-dir="1" class="btn-move-task btn-secondary w-6 h-6 rounded flex items-center justify-center cursor-pointer disabled:opacity-35" ${idx === selTasks.length - 1 ? 'disabled' : ''} title="往下移（延後順序）">▼</button>
+                </div>
+                <div class="flex items-center gap-1.5 pl-1">
+                  ${!isDone ? `<button type="button" data-postpone-task="${escapeHtml(t.id)}" class="btn-postpone-task text-[var(--muted-foreground)] hover:text-[var(--primary)] cursor-pointer whitespace-nowrap" title="改排到明天">順延明天</button>` : ''}
+                  <button type="button" data-edit-task="${escapeHtml(t.id)}" class="btn-edit-task text-[var(--primary)] hover:underline cursor-pointer">編輯</button>
+                  <button type="button" data-del-task="${escapeHtml(t.id)}" class="btn-del-task text-[var(--error)] hover:underline cursor-pointer">刪</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Bind Task Card Events
+        listEl.querySelectorAll('.chk-baking-done').forEach(chk => {
+          chk.onchange = () => toggleBakingTaskDone(chk.dataset.toggleTask);
+        });
+        listEl.querySelectorAll('.btn-move-task').forEach(btn => {
+          btn.onclick = () => moveBakingTask(btn.dataset.moveTask, parseInt(btn.dataset.moveDir, 10));
+        });
+        listEl.querySelectorAll('.btn-postpone-task').forEach(btn => {
+          btn.onclick = () => postponeBakingTaskToTomorrow(btn.dataset.postponeTask);
+        });
+        listEl.querySelectorAll('.btn-edit-task').forEach(btn => {
+          btn.onclick = () => openBakingTaskModal({ taskId: btn.dataset.editTask });
+        });
+        listEl.querySelectorAll('.btn-del-task').forEach(btn => {
+          btn.onclick = () => deleteBakingTask(btn.dataset.delTask);
+        });
+        listEl.querySelectorAll('.btn-jump-baking-date').forEach(btn => {
+          btn.onclick = () => jumpToBakingDate(btn.dataset.jumpBakingDate);
+        });
+
+        // HTML5 Drag & Drop Reorder within the day
+        let draggingTaskId = '';
+        listEl.querySelectorAll('.baking-task-card').forEach(card => {
+          card.addEventListener('dragstart', (e) => {
+            draggingTaskId = card.dataset.taskId;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggingTaskId);
+          });
+          card.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (draggingTaskId && draggingTaskId !== card.dataset.taskId) {
+              card.classList.add('drag-over');
+            }
+          });
+          card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            card.classList.remove('drag-over');
+            const srcId = draggingTaskId || e.dataTransfer.getData('text/plain');
+            reorderBakingTask(srcId, card.dataset.taskId);
+            draggingTaskId = '';
+          });
+          card.addEventListener('dragend', () => {
+            draggingTaskId = '';
+            listEl.querySelectorAll('.baking-task-card').forEach(c => c.classList.remove('drag-over'));
+          });
+        });
+      }
+
+      // Render Right Panel: Shortage & Suggested Baking List
+      const { needBaking, alreadyPlanned } = computeBakingShortageList();
+      const needBadge = document.getElementById('bakingNeedCountBadge');
+      if (needBadge) {
+        needBadge.textContent = `${needBaking.length} 項待排`;
+        needBadge.className = `text-xs px-2 py-0.5 rounded-full font-mono ${needBaking.length > 0 ? 'badge-error' : 'badge-success'}`;
+      }
+      const needListEl = document.getElementById('bakingNeedList');
+      if (!needBaking.length && !alreadyPlanned.length) {
+        needListEl.innerHTML = `
+          <div class="py-8 text-center text-xs text-[var(--muted-foreground)] surface-subtle rounded-xl space-y-1">
+            <div class="font-medium text-[var(--success)]">目前所有待出貨訂單的可用庫存都充足 🎉</div>
+            <div>仍可點上方「+ 新增烘焙工作」安排常備品項提前烘烤</div>
+          </div>
+        `;
+      } else {
+        const blocks = [];
+        needBaking.forEach(r => {
+          const shipTag = r.earliestShipDate
+            ? `<span class="px-1.5 py-0.5 rounded ${r.earliestShipDate <= addDaysDateStr(todayStr, 2) ? 'badge-error' : 'badge-warning'} font-mono text-[10px]">最早出 ${r.earliestShipDate.slice(5)}</span>`
+            : '';
+          blocks.push(`
+            <div class="surface-subtle rounded-xl p-2.5 space-y-1.5 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5 flex-wrap">
+                    <span>${escapeHtml(r.label)}</span>
+                    ${shipTag}
+                  </div>
+                  <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5 flex flex-wrap gap-x-2">
+                    <span>待出 <strong class="font-mono text-[var(--foreground)]">${r.need}</strong></span>
+                    <span>可用 <strong class="font-mono text-[var(--foreground)]">${r.usableStock}</strong>${r.expiredQty > 0 ? `<span class="text-[var(--error)]">(不含過期${r.expiredQty})</span>` : ''}</span>
+                    ${r.plannedQty > 0 ? `<span>已排 <strong class="font-mono text-[var(--primary)]">${r.plannedQty}</strong></span>` : ''}
+                  </div>
+                </div>
+                <button type="button" data-quick-schedule-sku="${escapeHtml(r.key)}" data-quick-schedule-qty="${r.remainingToSchedule}" class="btn-quick-schedule btn-primary text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer shrink-0">+ 排烤 ${r.remainingToSchedule}</button>
+              </div>
+            </div>
+          `);
+        });
+        if (alreadyPlanned.length) {
+          blocks.push(`<div class="pt-2 text-[11px] font-semibold text-[var(--muted-foreground)]">已排入烘焙計畫（待完成即可補足）</div>`);
+          alreadyPlanned.forEach(r => {
+            blocks.push(`
+              <div class="surface-subtle rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-xs opacity-75">
+                <span class="truncate">${escapeHtml(r.label)}</span>
+                <span class="px-1.5 py-0.5 rounded badge-success font-mono text-[10px] shrink-0">缺 ${r.shortageBeforePlan} / 已排 ${r.plannedQty} ✓</span>
+              </div>
+            `);
+          });
+        }
+        needListEl.innerHTML = blocks.join('');
+
+        needListEl.querySelectorAll('.btn-quick-schedule').forEach(btn => {
+          btn.onclick = () => {
+            openBakingTaskModal({
+              date: uiState.bakingSelectedDate || todayStr,
+              skuKey: btn.dataset.quickScheduleSku,
+              qty: parseInt(btn.dataset.quickScheduleQty, 10) || 12,
+              type: 'bake'
+            });
+          };
+        });
+      }
+    }
+
+    function updateBakingModalDynamicFields() {
+      const isEdit = Boolean(document.getElementById('editBakingTaskId').value);
+      const type = document.getElementById('btType').value;
+      const skuKey = document.getElementById('btSkuSelect').value;
+      const needPrep = document.getElementById('btNeedPrepDay').checked;
+      const dateStr = document.getElementById('btDate').value || getLocalDateStr();
+      const offsetDays = parseInt(document.getElementById('btPrepOffsetDays').value, 10) || 1;
+      const prepLabel = document.getElementById('btPrepLabel').value.trim() || '備料／靜置麵糊';
+      const title = document.getElementById('btTitle').value.trim() || '此品項';
+
+      const overnightBox = document.getElementById('btOvernightBox');
+      const overnightDetails = document.getElementById('btOvernightDetails');
+      const previewEl = document.getElementById('btOvernightPreview');
+      const shelfWrap = document.getElementById('btShelfLifeWrap');
+      const autoAddWrap = document.getElementById('btAutoAddStockWrap');
+
+      if (overnightBox) overnightBox.classList.toggle('hidden', isEdit || type !== 'bake');
+      if (overnightDetails) overnightDetails.classList.toggle('hidden', !needPrep);
+      if (shelfWrap) shelfWrap.classList.toggle('hidden', type !== 'bake');
+      if (autoAddWrap) autoAddWrap.classList.toggle('hidden', !skuKey || type === 'prep');
+
+      if (previewEl && !isEdit && type === 'bake' && needPrep) {
+        const prepDate = addDaysDateStr(dateStr, -offsetDays);
+        previewEl.textContent = `將自動建立兩張關聯卡：① ${prepDate}（${getWeekdayZh(prepDate)}）🥣 ${title}（${prepLabel}）→ ② ${dateStr}（${getWeekdayZh(dateStr)}）🔥 ${title}`;
+      }
+    }
+
+    function openBakingTaskModal(opts = {}) {
+      const form = document.getElementById('bakingTaskForm');
+      form.reset();
+
+      // Populate single-SKU dropdown
+      const skuSel = document.getElementById('btSkuSelect');
+      const singleSkus = Object.entries(state.inventory || {})
+        .filter(([k]) => !isBundleSku(k))
+        .sort((a, b) => a[1].name.localeCompare(b[1].name, 'zh-Hant'));
+      skuSel.innerHTML = `<option value="">— 不關聯庫存（自由填寫工作）—</option>` +
+        singleSkus.map(([k, inv]) => `<option value="${escapeHtml(k)}">${escapeHtml(formatSkuLabel(inv.name, inv.variant))}${inv.shelfLifeDays > 0 ? `（賞味${inv.shelfLifeDays}天）` : ''}</option>`).join('');
+
+      const editTask = opts.taskId ? (state.bakingTasks || []).find(t => t.id === opts.taskId) : null;
+      if (editTask) {
+        document.getElementById('bakingTaskModalTitle').textContent = '編輯烘焙工作';
+        document.getElementById('editBakingTaskId').value = editTask.id;
+        document.getElementById('btType').value = editTask.type || 'bake';
+        document.getElementById('btDate').value = editTask.date || getLocalDateStr();
+        skuSel.value = editTask.skuKey && state.inventory[editTask.skuKey] ? editTask.skuKey : '';
+        document.getElementById('btTitle').value = editTask.title || '';
+        document.getElementById('btQty').value = editTask.qty ?? 0;
+        document.getElementById('btShelfLifeDays').value = editTask.shelfLifeDays ?? '';
+        document.getElementById('btAutoAddStock').checked = Boolean(editTask.autoAddStock);
+        document.getElementById('btNeedPrepDay').checked = false;
+        document.getElementById('btNote').value = editTask.note || '';
+      } else {
+        document.getElementById('bakingTaskModalTitle').textContent = '新增烘焙工作';
+        document.getElementById('editBakingTaskId').value = '';
+        const type = opts.type || 'bake';
+        document.getElementById('btType').value = type;
+        document.getElementById('btDate').value = opts.date || uiState.bakingSelectedDate || getLocalDateStr();
+        const preSku = opts.skuKey && state.inventory[opts.skuKey] ? opts.skuKey : '';
+        skuSel.value = preSku;
+        if (preSku) {
+          const inv = state.inventory[preSku];
+          document.getElementById('btTitle').value = formatSkuLabel(inv.name, inv.variant);
+          document.getElementById('btShelfLifeDays').value = inv.shelfLifeDays > 0 ? inv.shelfLifeDays : '';
+        } else {
+          document.getElementById('btTitle').value = opts.title || '';
+          document.getElementById('btShelfLifeDays').value = '';
+        }
+        document.getElementById('btQty').value = opts.qty ?? (type === 'bake' ? 12 : 0);
+        document.getElementById('btAutoAddStock').checked = type === 'bake';
+        document.getElementById('btNeedPrepDay').checked = false;
+        document.getElementById('btPrepOffsetDays').value = '1';
+        document.getElementById('btPrepLabel').value = '打麵糊／麵糰並冷藏靜置';
+        document.getElementById('btNote').value = '';
+      }
+
+      updateBakingModalDynamicFields();
+      document.getElementById('bakingTaskModal').classList.remove('hidden');
+      document.getElementById('btTitle').focus();
+    }
+
     function getFilteredOrders() {
       const q = document.getElementById('orderSearch').value.trim().toLowerCase();
       const pf = document.getElementById('filterPlatform').value;
@@ -6546,13 +8146,13 @@
         const shipBadgeClass = !expScheduleLabel ? '' : (isShipDue ? 'badge-warning' : (st.activeDemand ? 'badge-info' : 'surface-subtle text-[var(--muted-foreground)]'));
         const isLineUnpaid = Boolean(o.platform === 'line' && st.activeDemand && !String(o.shipCode || '').trim());
 
-        // Check if any item (or its bundle components) in this unshipped order is short on stock
+        // Check if any item (or its bundle components) in this unshipped order is short on usable stock
         let hasShortage = false;
         if (st.activeDemand && !o.stockDeducted) {
           for (const it of o.items || []) {
             const leaves = expandItemToComponents(it.name, it.variant, it.qty);
             for (const leaf of leaves) {
-              const stock = Number(state.inventory[leaf.key]?.stock) || 0;
+              const stock = getUsableStock(leaf.key);
               const totalNeed = reservedMap[leaf.key] || 0;
               if (stock < totalNeed) { hasShortage = true; break; }
             }
@@ -6568,17 +8168,17 @@
           if (st.activeDemand && !o.stockDeducted) {
             if (bundle) {
               const leaves = expandItemToComponents(it.name, it.variant, it.qty);
-              const lacking = leaves.filter(l => (Number(state.inventory[l.key]?.stock) || 0) < (reservedMap[l.key] || 0));
+              const lacking = leaves.filter(l => getUsableStock(l.key) < (reservedMap[l.key] || 0));
               if (lacking.length) {
                 itemShort = true;
                 shortText = `內容物不足：${lacking.map(l => l.name).join('、')}`;
               }
             } else {
-              const stock = Number(state.inventory[key]?.stock) || 0;
+              const stock = getUsableStock(key);
               const totalNeed = reservedMap[key] || 0;
               if (stock < totalNeed) {
                 itemShort = true;
-                shortText = `庫存不足(${stock}/${totalNeed})`;
+                shortText = `可用庫存不足(${stock}/${totalNeed})`;
               }
             }
           }
@@ -6826,6 +8426,8 @@
       const q = document.getElementById('invSearch').value.trim().toLowerCase();
       const filter = document.getElementById('invFilter').value;
       const demandTab = uiState.invDemandTab || 'active';
+      const todayStr = getLocalDateStr();
+      const warnDays = getExpiryWarnDays();
       const reservedMap = computeReservedStockMap();
       const breakdownMap = computeReservedBreakdownMap();
       const usedInBundles = getBundleComponentUsageSet();
@@ -6840,14 +8442,18 @@
 
       const allEntries = Object.entries(state.inventory).map(([key, inv]) => {
         const bundle = isBundleSku(key);
-        const stock = bundle ? getEffectiveStock(key) : (Number(inv.stock) || 0);
+        const expiry = bundle
+          ? { totalStock: 0, usableStock: 0, expiredQty: 0, expiringSoonQty: 0, freshQty: 0, untrackedQty: 0, batches: [], expiredBatches: [], expiringSoonBatches: [], soonestExpireDate: '' }
+          : getInventoryExpiryStats(key, todayStr);
+        const rawStock = bundle ? getEffectiveStock(key) : expiry.totalStock;
+        const usableStock = bundle ? getEffectiveStock(key) : expiry.usableStock;
         const reserved = reservedMap[key] || 0;
-        const available = stock - reserved;
+        const available = usableStock - reserved;
         const threshold = Number(inv.threshold) || 0;
-        const status = getInventoryItemStatus(stock, reserved, threshold);
+        const status = getInventoryItemStatus(usableStock, reserved, threshold);
         const aliases = getAliasesForTarget(key);
         const breakdown = breakdownMap[key] || null;
-        return { key, ...inv, bundle, stock, reserved, available, threshold, status, aliases, breakdown, usedInBundle: usedInBundles.has(key) };
+        return { key, ...inv, bundle, stock: rawStock, usableStock, expiry, reserved, available, threshold, status, aliases, breakdown, usedInBundle: usedInBundles.has(key) };
       });
 
       // Compute counts for demand tabs
@@ -6855,6 +8461,47 @@
       const idleAll = allEntries.filter(i => i.reserved === 0);
       const activeShortageSingle = activeAll.filter(i => !i.bundle && i.status === 'shortage').length;
       const idleEmptyDeletable = idleAll.filter(i => !i.bundle && i.stock === 0 && !i.usedInBundle).length;
+
+      // Global expiry & waste summary
+      const expiredSingles = allEntries.filter(i => !i.bundle && i.expiry.expiredQty > 0);
+      const expiringSoonSingles = allEntries.filter(i => !i.bundle && i.expiry.expiringSoonQty > 0);
+      const totalExpiredQty = expiredSingles.reduce((s, i) => s + i.expiry.expiredQty, 0);
+      const totalExpiringSoonQty = expiringSoonSingles.reduce((s, i) => s + i.expiry.expiringSoonQty, 0);
+
+      const wasteCount = (state.wasteLogs || []).length;
+      const wasteBadge = document.getElementById('invWasteCountBadge');
+      if (wasteBadge) {
+        if (wasteCount > 0) {
+          wasteBadge.textContent = wasteCount;
+          wasteBadge.classList.remove('hidden');
+        } else {
+          wasteBadge.classList.add('hidden');
+        }
+      }
+
+      const expBanner = document.getElementById('invExpiryAlertBanner');
+      const expText = document.getElementById('invExpiryAlertText');
+      const expWarnSel = document.getElementById('invExpiryWarnDaysSelect');
+      const btnFiltExp = document.getElementById('btnInvFilterExpired');
+      const btnFiltSoon = document.getElementById('btnInvFilterExpiringSoon');
+      if (expWarnSel) expWarnSel.value = String(warnDays);
+      if (expBanner && expText) {
+        if (expiredSingles.length > 0 || expiringSoonSingles.length > 0) {
+          const parts = [];
+          if (expiredSingles.length > 0) {
+            parts.push(`<span class="px-2 py-0.5 rounded-full badge-error font-semibold">🔴 已超過賞味期：${expiredSingles.length} 品項（共 ${totalExpiredQty} 份，已排除於可用庫存，請報廢處理）</span>`);
+          }
+          if (expiringSoonSingles.length > 0) {
+            parts.push(`<span class="px-2 py-0.5 rounded-full badge-warning font-semibold">🟡 ${warnDays} 天內到期：${expiringSoonSingles.length} 品項（共 ${totalExpiringSoonQty} 份，建議優先出貨）</span>`);
+          }
+          expText.innerHTML = parts.join('');
+          expBanner.classList.remove('hidden');
+          if (btnFiltExp) btnFiltExp.classList.toggle('hidden', expiredSingles.length === 0);
+          if (btnFiltSoon) btnFiltSoon.classList.toggle('hidden', expiringSoonSingles.length === 0);
+        } else {
+          expBanner.classList.add('hidden');
+        }
+      }
 
       // Update print header timestamp
       const printTsEl = document.getElementById('invPrintTimestamp');
@@ -6934,7 +8581,13 @@
       const filtered = allEntries.filter(item => {
         if (demandTab === 'active' && item.reserved <= 0) return false;
         if (demandTab === 'idle' && item.reserved > 0) return false;
-        if (filter !== 'all' && item.status !== filter) return false;
+        if (filter === 'expired') {
+          if (item.bundle || item.expiry.expiredQty <= 0) return false;
+        } else if (filter === 'expiring_soon') {
+          if (item.bundle || item.expiry.expiringSoonQty <= 0) return false;
+        } else if (filter !== 'all' && item.status !== filter) {
+          return false;
+        }
         if (q) {
           const aliasText = item.aliases.map(ak => { const p = parseSkuKey(ak); return `${p.name} ${p.variant}`; }).join(' ');
           const hay = `${item.name} ${item.variant} ${item.code} ${getBundleRecipeSummary(item.key)} ${aliasText}`.toLowerCase();
@@ -7002,6 +8655,22 @@
         `;
       };
 
+      const renderExpiryChip = (item) => {
+        const exp = item.expiry;
+        const parts = [];
+        if (item.shelfLifeDays > 0) {
+          parts.push(`<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-[10px]">賞味${item.shelfLifeDays}天</span>`);
+        }
+        if (exp.expiredQty > 0) {
+          parts.push(`<button type="button" data-batch-key="${escapeHtml(item.key)}" class="btn-open-batches no-print px-1.5 py-0.5 rounded badge-error text-[10px] font-semibold cursor-pointer hover:opacity-85" title="點擊檢視過期批次並執行報廢處理">🔴 過期 ${exp.expiredQty}（報廢）</button>`);
+        } else if (exp.expiringSoonQty > 0) {
+          parts.push(`<button type="button" data-batch-key="${escapeHtml(item.key)}" class="btn-open-batches no-print px-1.5 py-0.5 rounded badge-warning text-[10px] font-medium cursor-pointer hover:opacity-85" title="點擊檢視即將到期批次">🟡 ${exp.soonestExpireDate.slice(5)}到期(${exp.expiringSoonQty})</button>`);
+        } else if (exp.batches.length > 0 && exp.soonestExpireDate) {
+          parts.push(`<button type="button" data-batch-key="${escapeHtml(item.key)}" class="btn-open-batches no-print px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] hover:text-[var(--primary)] text-[10px] cursor-pointer" title="點擊檢視各批次效期">效期至 ${exp.soonestExpireDate.slice(5)}（${exp.batches.length}批）</button>`);
+        }
+        return parts.join('');
+      };
+
       // 1. Render Upper Section: Single / Component SKUs (100% directly editable)
       const singleTbody = document.getElementById('inventorySingleTableBody');
       if (singleItems.length === 0) {
@@ -7014,6 +8683,7 @@
           const checked = uiState.selectedMergeSkuKeys.has(item.key) ? 'checked' : '';
           const stBadge = renderInventoryStatusBadge(item);
           const isExpanded = uiState.expandedInvSkus?.has(item.key);
+          const hasExpired = item.expiry.expiredQty > 0;
           const mainRow = `
             <tr class="${item.status === 'idle_empty' ? 'opacity-75' : ''}">
               <td class="no-print py-2.5 pl-3 pr-1 text-center w-8">
@@ -7026,6 +8696,7 @@
                   ${renderAliasChip(item)}
                   ${item.usedInBundle && item.reserved === 0 ? `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-[10px]">配方原料</span>` : ''}
                 </div>
+                ${(item.shelfLifeDays > 0 || item.expiry.batches.length > 0) ? `<div class="flex items-center gap-1 flex-wrap mt-1">${renderExpiryChip(item)}</div>` : ''}
               </td>
               <td class="py-2.5 px-2.5 font-mono text-[var(--muted-foreground)]">${escapeHtml(item.code || '-')}</td>
               <td class="py-2.5 px-2.5">
@@ -7034,7 +8705,8 @@
                   <input type="number" min="0" value="${item.stock}" data-input-key="${escapeHtml(item.key)}" class="inv-stock-input input-ctrl w-16 text-center py-1 rounded font-mono" />
                   <button data-step-key="${escapeHtml(item.key)}" data-step="1" class="btn-stock-step btn-secondary w-6 h-6 rounded flex items-center justify-center font-mono cursor-pointer">+</button>
                 </div>
-                <div class="print-only hidden text-center font-mono">${item.stock}</div>
+                ${hasExpired ? `<div class="text-[10px] text-[var(--error)] font-mono text-center mt-0.5">可用 ${item.usableStock}（過期 ${item.expiry.expiredQty}）</div>` : ''}
+                <div class="print-only hidden text-center font-mono">${item.usableStock}${hasExpired ? ` (過期${item.expiry.expiredQty})` : ''}</div>
               </td>
               <td class="py-2.5 px-2.5 text-right">${renderReservedCell(item)}</td>
               <td class="py-2.5 px-2.5 text-right font-mono font-bold ${item.available < 0 ? 'text-[var(--error)]' : item.reserved === 0 ? 'text-[var(--muted-foreground)]' : ''}">${item.available}</td>
@@ -7042,6 +8714,7 @@
               <td class="py-2.5 px-2.5 text-center whitespace-nowrap">${stBadge}</td>
               <td class="no-print py-2.5 px-3 text-right whitespace-nowrap">
                 <button data-restock-key="${escapeHtml(item.key)}" class="btn-restock text-[var(--primary)] hover:underline mr-2 cursor-pointer">+補貨</button>
+                <button data-batch-key="${escapeHtml(item.key)}" class="btn-open-batches ${hasExpired ? 'text-[var(--error)] font-semibold' : 'text-[var(--muted-foreground)] hover:text-[var(--primary)]'} hover:underline mr-2 cursor-pointer" title="檢視批次效期與報廢處理">效期/報廢</button>
                 <button data-quickmerge-key="${escapeHtml(item.key)}" class="btn-quick-merge text-[var(--muted-foreground)] hover:text-[var(--primary)] mr-2 cursor-pointer" title="將此品項與其他重複品項合併歸戶">合併</button>
                 <button data-editsku-key="${escapeHtml(item.key)}" class="btn-edit-sku text-[var(--muted-foreground)] hover:text-[var(--foreground)] mr-2 cursor-pointer">編輯／配方</button>
                 <button data-delsku-key="${escapeHtml(item.key)}" class="btn-del-sku text-[var(--error)] hover:underline cursor-pointer">刪</button>
@@ -7082,8 +8755,8 @@
               <td class="py-2.5 px-2.5 font-mono text-[var(--muted-foreground)]">${escapeHtml(item.code || '-')}</td>
               <td class="py-2.5 px-2.5">
                 <div class="text-center">
-                  <span class="px-2 py-0.5 rounded-full badge-info font-mono">可組 ${item.stock} 份</span>
-                  <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5">由上方單品自動換算</div>
+                  <span class="px-2 py-0.5 rounded-full badge-info font-mono">可組 ${item.usableStock} 份</span>
+                  <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5">由上方有效單品換算</div>
                 </div>
               </td>
               <td class="py-2.5 px-2.5 text-right">${renderReservedCell(item)}</td>
@@ -7135,7 +8808,7 @@
           const k = btn.dataset.stepKey;
           const delta = parseInt(btn.dataset.step, 10);
           if (!state.inventory[k]) return;
-          state.inventory[k].stock = Math.max(0, (Number(state.inventory[k].stock) || 0) + delta);
+          adjustSingleSkuStock(k, (Number(state.inventory[k].stock) || 0) + delta);
           saveState();
           renderAll();
         };
@@ -7145,26 +8818,18 @@
         inp.onchange = () => {
           const k = inp.dataset.inputKey;
           if (!state.inventory[k]) return;
-          state.inventory[k].stock = Math.max(0, parseInt(inp.value, 10) || 0);
+          adjustSingleSkuStock(k, parseInt(inp.value, 10) || 0);
           saveState();
           renderAll();
         };
       });
 
       invTab.querySelectorAll('.btn-restock').forEach(btn => {
-        btn.onclick = () => {
-          const k = btn.dataset.restockKey;
-          const inv = state.inventory[k];
-          if (!inv) return;
-          const addStr = prompt(`請輸入「${formatSkuLabel(inv.name, inv.variant)}」本次補貨入庫數量：`, '10');
-          if (addStr === null) return;
-          const add = parseInt(addStr, 10);
-          if (isNaN(add) || add <= 0) return showToast('請輸入大於 0 的整數', 'warning');
-          inv.stock = (Number(inv.stock) || 0) + add;
-          saveState();
-          renderAll();
-          showToast(`已補貨 +${add}，目前庫存 ${inv.stock} 件`, 'success');
-        };
+        btn.onclick = () => openRestockModal(btn.dataset.restockKey);
+      });
+
+      invTab.querySelectorAll('.btn-open-batches').forEach(btn => {
+        btn.onclick = () => openBatchModal(btn.dataset.batchKey);
       });
 
       invTab.querySelectorAll('.btn-quick-merge').forEach(btn => {
@@ -7198,6 +8863,212 @@
           showToast('已刪除庫存項目', 'info');
         };
       });
+    }
+
+    // =========================================================================
+    // RESTOCK, BATCH EXPIRY & WASTE / SCRAP MODALS
+    // =========================================================================
+    function openRestockModal(skuKey) {
+      const inv = state.inventory[skuKey];
+      if (!inv) return;
+      const todayStr = getLocalDateStr();
+      const shelfDays = Math.max(0, parseInt(inv.shelfLifeDays, 10) || 0);
+
+      document.getElementById('restockSkuKey').value = skuKey;
+      document.getElementById('restockModalSkuLabel').textContent =
+        `${formatSkuLabel(inv.name, inv.variant)}（目前總庫存 ${inv.stock || 0} 份）`;
+      document.getElementById('restockQty').value = 10;
+      document.getElementById('restockBakedDate').value = todayStr;
+      document.getElementById('restockExpireDate').value = shelfDays > 0 ? addDaysDateStr(todayStr, shelfDays) : '';
+      document.getElementById('restockNote').value = '';
+      document.getElementById('restockShelfHint').textContent = shelfDays > 0
+        ? `已依此品項預設「最佳賞味期 ${shelfDays} 天」自動推算賞味期限（可手動調整或清空）`
+        : '此品項尚未設定預設賞味天數，可手動填寫賞味期限，或留空代表不控管效期';
+
+      document.getElementById('restockModal').classList.remove('hidden');
+      document.getElementById('restockQty').focus();
+    }
+
+    function openBatchModal(skuKey) {
+      const inv = state.inventory[skuKey];
+      if (!inv) return;
+      uiState.batchModalSkuKey = skuKey;
+      document.getElementById('batchScrapForm').classList.add('hidden');
+      renderBatchModal();
+      document.getElementById('batchModal').classList.remove('hidden');
+    }
+
+    function openInlineScrapForm(skuKey, batchId, defaultQty, defaultReason, labelText) {
+      const form = document.getElementById('batchScrapForm');
+      document.getElementById('scrapTargetBatchId').value = batchId;
+      document.getElementById('scrapFormTitle').textContent = `報廢處理：${labelText}`;
+      const qtyEl = document.getElementById('scrapQty');
+      qtyEl.max = Math.max(1, defaultQty);
+      qtyEl.value = Math.max(1, defaultQty);
+      document.getElementById('scrapReason').value = defaultReason || '超過最佳賞味期';
+      document.getElementById('scrapLoss').value = '';
+      document.getElementById('scrapNote').value = '';
+      form.classList.remove('hidden');
+      qtyEl.focus();
+    }
+
+    function renderBatchModal() {
+      const skuKey = uiState.batchModalSkuKey;
+      const inv = state.inventory[skuKey];
+      if (!inv) {
+        document.getElementById('batchModal').classList.add('hidden');
+        return;
+      }
+      const todayStr = getLocalDateStr();
+      const warnDays = getExpiryWarnDays();
+      const stats = getInventoryExpiryStats(skuKey, todayStr);
+      const label = formatSkuLabel(inv.name, inv.variant);
+
+      document.getElementById('batchModalTitle').textContent = `批次賞味期與報廢：${label}`;
+      document.getElementById('batchModalSub').textContent = inv.shelfLifeDays > 0
+        ? `預設最佳賞味期：${inv.shelfLifeDays} 天 · 快到期提醒：前 ${warnDays} 天`
+        : `尚未設定預設賞味天數（可在「編輯／配方」中設定）· 快到期提醒：前 ${warnDays} 天`;
+
+      const summaryParts = [
+        `<span class="px-2 py-0.5 rounded-full surface-card font-mono">總庫存 <strong>${stats.totalStock}</strong></span>`,
+        `<span class="px-2 py-0.5 rounded-full badge-success font-mono">可用 <strong>${stats.usableStock}</strong></span>`
+      ];
+      if (stats.expiredQty > 0) {
+        summaryParts.push(`<span class="px-2 py-0.5 rounded-full badge-error font-mono">🔴 已過期 <strong>${stats.expiredQty}</strong></span>`);
+      }
+      if (stats.expiringSoonQty > 0) {
+        summaryParts.push(`<span class="px-2 py-0.5 rounded-full badge-warning font-mono">🟡 快到期 <strong>${stats.expiringSoonQty}</strong></span>`);
+      }
+      if (stats.untrackedQty > 0) {
+        summaryParts.push(`<span class="px-2 py-0.5 rounded-full badge-muted font-mono">未指定效期 ${stats.untrackedQty}</span>`);
+      }
+      document.getElementById('batchModalSummary').innerHTML = summaryParts.join('');
+
+      const btnScrapAll = document.getElementById('btnBatchScrapAllExpired');
+      if (btnScrapAll) {
+        btnScrapAll.classList.toggle('hidden', stats.expiredBatches.length === 0);
+        if (stats.expiredBatches.length > 0) {
+          btnScrapAll.textContent = `一鍵報廢全部過期 (${stats.expiredQty} 份)`;
+        }
+      }
+
+      const tbody = document.getElementById('batchModalTableBody');
+      const rows = [];
+      for (const b of stats.batches) {
+        const st = getBatchExpiryState(b, todayStr, warnDays);
+        let stBadge = `<span class="px-1.5 py-0.5 rounded badge-muted text-[11px]">無效期</span>`;
+        if (st.status === 'expired') {
+          stBadge = `<span class="px-1.5 py-0.5 rounded badge-error text-[11px] font-semibold">🔴 過期 ${Math.abs(st.daysLeft)} 天</span>`;
+        } else if (st.status === 'expiring_soon') {
+          stBadge = `<span class="px-1.5 py-0.5 rounded badge-warning text-[11px] font-semibold">🟡 ${st.daysLeft === 0 ? '今天到期' : `剩 ${st.daysLeft} 天`}</span>`;
+        } else if (st.status === 'fresh') {
+          stBadge = `<span class="px-1.5 py-0.5 rounded badge-success text-[11px]">🟢 剩 ${st.daysLeft} 天</span>`;
+        }
+        rows.push(`
+          <tr class="${st.status === 'expired' ? 'bg-red-500/5' : ''}">
+            <td class="py-2 px-2.5 whitespace-nowrap">${stBadge}</td>
+            <td class="py-2 px-2.5 font-mono text-[var(--muted-foreground)] whitespace-nowrap">${escapeHtml(b.bakedDate || '-')}</td>
+            <td class="py-2 px-2.5 font-mono font-medium whitespace-nowrap">${escapeHtml(b.expireDate || '未指定')}</td>
+            <td class="py-2 px-2.5 text-right font-mono font-bold">${b.qty}</td>
+            <td class="py-2 px-2.5 text-[var(--muted-foreground)]">${escapeHtml(b.note || '-')}</td>
+            <td class="py-2 px-2.5 text-right whitespace-nowrap">
+              <button type="button" data-scrap-bid="${escapeHtml(b.id)}" data-scrap-qty="${b.qty}" data-scrap-exp="${escapeHtml(b.expireDate || '')}" data-scrap-expired="${st.status === 'expired' ? '1' : '0'}" class="btn-row-scrap text-[var(--error)] hover:underline font-medium cursor-pointer">報廢</button>
+            </td>
+          </tr>
+        `);
+      }
+
+      if (stats.untrackedQty > 0) {
+        rows.push(`
+          <tr>
+            <td class="py-2 px-2.5 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded badge-muted text-[11px]">未指定效期</span></td>
+            <td class="py-2 px-2.5 font-mono text-[var(--muted-foreground)]">-</td>
+            <td class="py-2 px-2.5 text-[var(--muted-foreground)]">既有／手動庫存</td>
+            <td class="py-2 px-2.5 text-right font-mono font-bold">${stats.untrackedQty}</td>
+            <td class="py-2 px-2.5 text-[var(--muted-foreground)]">未標註出爐日與效期</td>
+            <td class="py-2 px-2.5 text-right whitespace-nowrap">
+              <button type="button" data-scrap-bid="__untracked__" data-scrap-qty="${stats.untrackedQty}" data-scrap-exp="" data-scrap-expired="0" class="btn-row-scrap text-[var(--error)] hover:underline cursor-pointer">報廢</button>
+            </td>
+          </tr>
+        `);
+      }
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-[var(--muted-foreground)]">目前沒有現貨庫存批次；可在烘焙排程勾選完成自動入庫，或點右上方「+ 新增入庫批次」</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.join('');
+      }
+
+      tbody.querySelectorAll('.btn-row-scrap').forEach(btn => {
+        btn.onclick = () => {
+          const bid = btn.dataset.scrapBid;
+          const q = parseInt(btn.dataset.scrapQty, 10) || 1;
+          const expStr = btn.dataset.scrapExp;
+          const isExp = btn.dataset.scrapExpired === '1';
+          const desc = bid === '__untracked__'
+            ? `未指定效期庫存（剩 ${q} 份）`
+            : `${expStr ? `賞味至 ${expStr}` : '未填效期批次'}（剩 ${q} 份）`;
+          openInlineScrapForm(skuKey, bid, q, isExp ? '超過最佳賞味期' : '烤壞／外觀瑕疵', desc);
+        };
+      });
+    }
+
+    function openWasteLogModal() {
+      renderWasteLogModal();
+      document.getElementById('wasteLogModal').classList.remove('hidden');
+    }
+
+    function renderWasteLogModal() {
+      const logs = Array.isArray(state.wasteLogs) ? state.wasteLogs : [];
+      const totalQty = logs.reduce((s, l) => s + (Number(l.qty) || 0), 0);
+      const totalLoss = logs.reduce((s, l) => s + (Number(l.estimatedLoss) || 0), 0);
+      document.getElementById('wasteLogSummary').textContent = logs.length
+        ? `累計 ${logs.length} 筆報廢紀錄 · 共報廢 ${totalQty} 份${totalLoss > 0 ? ` · 估算損耗 ${formatMoney(totalLoss)}` : ''}`
+        : '目前尚無報廢紀錄，做得太好了！';
+
+      const tbody = document.getElementById('wasteLogTableBody');
+      if (!logs.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-[var(--muted-foreground)]">尚無報廢紀錄；若商品超過最佳賞味期，可在庫存表點「效期/報廢」執行報廢處理</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.map(l => `
+        <tr>
+          <td class="py-2 px-2.5 font-mono whitespace-nowrap">${escapeHtml(l.date || '-')}</td>
+          <td class="py-2 px-2.5">
+            <div class="font-medium">${escapeHtml(formatSkuLabel(l.name, l.variant))}</div>
+            ${l.note ? `<div class="text-[11px] text-[var(--muted-foreground)]">${escapeHtml(l.note)}</div>` : ''}
+          </td>
+          <td class="py-2 px-2.5 text-right font-mono font-bold text-[var(--error)]">-${l.qty}</td>
+          <td class="py-2 px-2.5 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded badge-error text-[11px]">${escapeHtml(l.reason || '報廢')}</span></td>
+          <td class="py-2 px-2.5 font-mono text-[var(--muted-foreground)] whitespace-nowrap">${escapeHtml(l.expireDate || '-')}</td>
+          <td class="py-2 px-2.5 text-right font-mono">${l.estimatedLoss > 0 ? formatMoney(l.estimatedLoss) : '-'}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap">
+            <button type="button" data-del-waste="${escapeHtml(l.id)}" class="btn-del-waste text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">刪紀錄</button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('.btn-del-waste').forEach(btn => {
+        btn.onclick = () => {
+          const wid = btn.dataset.delWaste;
+          if (!confirm('確定刪除此筆報廢紀錄嗎？（僅刪除紀錄，不會變更現有庫存）')) return;
+          state.wasteLogs = (state.wasteLogs || []).filter(x => x.id !== wid);
+          saveState();
+          renderAll();
+          renderWasteLogModal();
+          showToast('已刪除該筆報廢紀錄', 'info');
+        };
+      });
+    }
+
+    function exportWasteLogsCsv() {
+      const logs = Array.isArray(state.wasteLogs) ? state.wasteLogs : [];
+      if (!logs.length) return showToast('目前沒有報廢紀錄可匯出', 'warning');
+      const rows = [['報廢日期', '商品名稱', '規格', '報廢數量', '報廢原因', '原出爐日', '原賞味期限', '估算損失金額', '備註']];
+      logs.forEach(l => {
+        rows.push([l.date || '', l.name || '', l.variant || '', l.qty || 0, l.reason || '', l.bakedDate || '', l.expireDate || '', l.estimatedLoss || 0, l.note || '']);
+      });
+      downloadCsv(`報廢損耗紀錄_${getLocalDateStr()}.csv`, rows);
     }
 
     function renderSkuDatalist() {
@@ -7572,9 +9443,11 @@
       document.getElementById('bundleEditorBox').classList.toggle('hidden', !isBundle);
       const stockWrap = document.getElementById('sStockFieldWrap');
       const stockInp = document.getElementById('sStock');
+      const shelfWrap = document.getElementById('sShelfLifeWrap');
       stockWrap.classList.toggle('opacity-50', isBundle);
       stockInp.disabled = isBundle;
       stockInp.required = !isBundle;
+      if (shelfWrap) shelfWrap.classList.toggle('hidden', isBundle);
       if (isBundle && document.getElementById('bundleCompsEditor').children.length === 0) {
         addBundleCompRow();
         addBundleCompRow();
@@ -7596,6 +9469,7 @@
         document.getElementById('sCode').value = inv.code || '';
         document.getElementById('sStock').value = inv.stock ?? 0;
         document.getElementById('sThreshold').value = inv.threshold ?? 5;
+        document.getElementById('sShelfLifeDays').value = inv.shelfLifeDays > 0 ? inv.shelfLifeDays : '';
         document.getElementById('sIsBundle').checked = hasComps || autoEnableBundle;
         if (hasComps) {
           inv.components.forEach(c => addBundleCompRow(c.name, c.variant || '', c.qty || 1));
@@ -7603,6 +9477,7 @@
       } else {
         document.getElementById('skuModalTitle').textContent = '新增商品庫存／組合禮袋';
         document.getElementById('editSkuKey').value = '';
+        document.getElementById('sShelfLifeDays').value = '';
         document.getElementById('sIsBundle').checked = Boolean(autoEnableBundle);
       }
       syncBundleEditorVisibility();
@@ -7909,14 +9784,14 @@
     // TAB SWITCHING & EVENT LISTENERS
     // =========================================================================
     function getNavGroupForTab(tabName) {
-      if (tabName === 'overview') return 'schedule';
+      if (tabName === 'overview' || tabName === 'baking') return 'schedule';
       if (tabName === 'revenue') return 'revenue';
       return 'stock';
     }
 
     function switchNavGroup(groupName) {
       if (groupName === 'schedule') {
-        switchTab('overview');
+        switchTab(uiState.lastScheduleTab || 'overview');
       } else if (groupName === 'revenue') {
         switchTab('revenue');
       } else {
@@ -7929,21 +9804,25 @@
       uiState.activeTab = tabName;
       const group = getNavGroupForTab(tabName);
       if (group === 'stock') uiState.lastStockTab = tabName;
+      if (group === 'schedule') uiState.lastScheduleTab = tabName;
 
       document.querySelectorAll('[data-nav-group]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.navGroup === group);
       });
       const stockSubNav = document.getElementById('stockSubNav');
       if (stockSubNav) stockSubNav.classList.toggle('hidden', group !== 'stock');
+      const scheduleSubNav = document.getElementById('scheduleSubNav');
+      if (scheduleSubNav) scheduleSubNav.classList.toggle('hidden', group !== 'schedule');
 
       document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      ['overview', 'orders', 'inventory', 'revenue', 'import'].forEach(t => {
+      ['overview', 'baking', 'orders', 'inventory', 'revenue', 'import'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
         if (sec) sec.classList.toggle('hidden', t !== tabName);
       });
       if (tabName === 'overview') renderOverviewCalendar();
+      if (tabName === 'baking') renderBakingScheduleTab();
     }
 
     function bindEvents() {
@@ -7994,11 +9873,287 @@
         openOrderModal(null, uiState.calSelectedDate || getLocalDateStr());
       };
 
+      // Baking Schedule controls (烘焙工作時程)
+      document.getElementById('btnBakingPrevWeek').onclick = () => {
+        const curStart = uiState.bakingWeekStart || getWeekStartDateStr();
+        const prevStart = addDaysDateStr(curStart, -7);
+        uiState.bakingWeekStart = prevStart;
+        uiState.bakingSelectedDate = prevStart;
+        renderBakingScheduleTab();
+      };
+      document.getElementById('btnBakingNextWeek').onclick = () => {
+        const curStart = uiState.bakingWeekStart || getWeekStartDateStr();
+        const nextStart = addDaysDateStr(curStart, 7);
+        uiState.bakingWeekStart = nextStart;
+        uiState.bakingSelectedDate = nextStart;
+        renderBakingScheduleTab();
+      };
+      document.getElementById('btnBakingThisWeek').onclick = () => {
+        const todayStr = getLocalDateStr();
+        uiState.bakingSelectedDate = todayStr;
+        uiState.bakingWeekStart = getWeekStartDateStr(todayStr);
+        renderBakingScheduleTab();
+      };
+      document.getElementById('btnOpenAddBakingTask').onclick = () => {
+        openBakingTaskModal({ date: uiState.bakingSelectedDate || getLocalDateStr() });
+      };
+      document.getElementById('btnAddTaskForSelectedDay').onclick = () => {
+        openBakingTaskModal({ date: uiState.bakingSelectedDate || getLocalDateStr() });
+      };
+      document.getElementById('btnPrintBakingDay').onclick = () => {
+        renderBakingScheduleTab();
+        window.print();
+      };
+      const syncAutoAddOnBake = (checked) => {
+        state.settings.autoAddStockOnBakeDone = checked;
+        saveState();
+        renderAll();
+        showToast(checked ? '已開啟「烘烤完成自動入庫」' : '已關閉「烘烤完成自動入庫」', 'info');
+      };
+      document.getElementById('toggleAutoAddOnBake').onchange = (e) => syncAutoAddOnBake(e.target.checked);
+      document.getElementById('toggleAutoAddOnBakeMobile').onchange = (e) => syncAutoAddOnBake(e.target.checked);
+
+      // Baking Task Modal events
+      document.getElementById('btnCloseBakingTaskModal').onclick = () => document.getElementById('bakingTaskModal').classList.add('hidden');
+      document.getElementById('btnCancelBakingTaskModal').onclick = () => document.getElementById('bakingTaskModal').classList.add('hidden');
+      document.getElementById('btType').onchange = (e) => {
+        const t = e.target.value;
+        const meta = BAKING_TASK_TYPES[t] || BAKING_TASK_TYPES.other;
+        if (!document.getElementById('editBakingTaskId').value) {
+          document.getElementById('btAutoAddStock').checked = Boolean(meta.defaultAutoAdd);
+        }
+        updateBakingModalDynamicFields();
+      };
+      document.getElementById('btSkuSelect').onchange = (e) => {
+        const k = e.target.value;
+        if (k && state.inventory[k]) {
+          const inv = state.inventory[k];
+          document.getElementById('btTitle').value = formatSkuLabel(inv.name, inv.variant);
+          document.getElementById('btShelfLifeDays').value = inv.shelfLifeDays > 0 ? inv.shelfLifeDays : '';
+        }
+        updateBakingModalDynamicFields();
+      };
+      ['btNeedPrepDay', 'btDate', 'btPrepOffsetDays', 'btPrepLabel', 'btTitle'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.onchange = updateBakingModalDynamicFields;
+          el.oninput = updateBakingModalDynamicFields;
+        }
+      });
+      document.getElementById('bakingTaskForm').onsubmit = (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('editBakingTaskId').value;
+        const type = document.getElementById('btType').value || 'bake';
+        const date = document.getElementById('btDate').value || getLocalDateStr();
+        const skuKey = document.getElementById('btSkuSelect').value || '';
+        const inv = skuKey ? state.inventory[skuKey] : null;
+        const title = document.getElementById('btTitle').value.trim();
+        if (!title) return showToast('請填寫工作名稱／品項', 'warning');
+        const qty = Math.max(0, parseInt(document.getElementById('btQty').value, 10) || 0);
+        const shelfRaw = String(document.getElementById('btShelfLifeDays').value ?? '').trim();
+        const shelfLifeDays = shelfRaw === '' ? null : Math.max(0, parseInt(shelfRaw, 10) || 0);
+        const autoAddStock = Boolean(skuKey && type !== 'prep' && document.getElementById('btAutoAddStock').checked);
+        const note = document.getElementById('btNote').value.trim();
+
+        if (!Array.isArray(state.bakingTasks)) state.bakingTasks = [];
+
+        if (editId) {
+          const existing = state.bakingTasks.find(t => t.id === editId);
+          if (existing) {
+            const oldDate = existing.date;
+            existing.type = type;
+            existing.date = date;
+            existing.skuKey = skuKey;
+            existing.skuName = inv ? inv.name : '';
+            existing.skuVariant = inv ? (inv.variant || '') : '';
+            existing.title = title;
+            existing.qty = qty;
+            existing.shelfLifeDays = shelfLifeDays;
+            existing.autoAddStock = autoAddStock;
+            existing.note = note;
+            if (oldDate !== date) {
+              existing.order = getBakingTasksForDate(date).length;
+              normalizeDayTaskOrder(oldDate);
+              normalizeDayTaskOrder(date);
+            }
+          }
+          document.getElementById('bakingTaskModal').classList.add('hidden');
+          uiState.bakingSelectedDate = date;
+          uiState.bakingWeekStart = getWeekStartDateStr(date);
+          saveState();
+          renderAll();
+          showToast(`已更新烘焙工作「${title}」`, 'success');
+          return;
+        }
+
+        // Create new task (and optional linked overnight prep task!)
+        const needPrep = type === 'bake' && document.getElementById('btNeedPrepDay').checked;
+        const groupId = needPrep ? genUid() : '';
+        if (needPrep) {
+          const offsetDays = Math.max(1, parseInt(document.getElementById('btPrepOffsetDays').value, 10) || 1);
+          const prepDate = addDaysDateStr(date, -offsetDays);
+          const prepLabel = document.getElementById('btPrepLabel').value.trim() || '打麵糊／麵糰並冷藏靜置';
+          state.bakingTasks.push({
+            id: genUid(),
+            groupId,
+            date: prepDate,
+            order: getBakingTasksForDate(prepDate).length,
+            type: 'prep',
+            title: `${title}（${prepLabel}）`,
+            skuKey,
+            skuName: inv ? inv.name : '',
+            skuVariant: inv ? (inv.variant || '') : '',
+            qty,
+            status: 'todo',
+            autoAddStock: false,
+            stockAdded: false,
+            stockAddedQty: 0,
+            stockAddedBatchId: '',
+            shelfLifeDays,
+            note,
+            completedAt: ''
+          });
+          normalizeDayTaskOrder(prepDate);
+        }
+
+        state.bakingTasks.push({
+          id: genUid(),
+          groupId,
+          date,
+          order: getBakingTasksForDate(date).length,
+          type,
+          title,
+          skuKey,
+          skuName: inv ? inv.name : '',
+          skuVariant: inv ? (inv.variant || '') : '',
+          qty,
+          status: 'todo',
+          autoAddStock,
+          stockAdded: false,
+          stockAddedQty: 0,
+          stockAddedBatchId: '',
+          shelfLifeDays,
+          note,
+          completedAt: ''
+        });
+        normalizeDayTaskOrder(date);
+
+        document.getElementById('bakingTaskModal').classList.add('hidden');
+        uiState.bakingSelectedDate = date;
+        uiState.bakingWeekStart = getWeekStartDateStr(date);
+        saveState();
+        renderAll();
+        showToast(
+          needPrep
+            ? `已建立跨天排程：前一天「備料／靜置」＋ ${date}「${title}」`
+            : `已將「${title}」排入 ${date}`,
+          'success'
+        );
+      };
+
+      // Restock Modal events
+      document.getElementById('btnCloseRestockModal').onclick = () => document.getElementById('restockModal').classList.add('hidden');
+      document.getElementById('btnCancelRestockModal').onclick = () => document.getElementById('restockModal').classList.add('hidden');
+      document.getElementById('restockBakedDate').onchange = (e) => {
+        const k = document.getElementById('restockSkuKey').value;
+        const inv = state.inventory[k];
+        const shelfDays = Math.max(0, parseInt(inv?.shelfLifeDays, 10) || 0);
+        if (e.target.value && shelfDays > 0) {
+          document.getElementById('restockExpireDate').value = addDaysDateStr(e.target.value, shelfDays);
+        }
+      };
+      document.getElementById('restockForm').onsubmit = (e) => {
+        e.preventDefault();
+        const k = document.getElementById('restockSkuKey').value;
+        const inv = state.inventory[k];
+        if (!inv) return;
+        const qty = parseInt(document.getElementById('restockQty').value, 10);
+        if (isNaN(qty) || qty <= 0) return showToast('請輸入大於 0 的入庫數量', 'warning');
+        const bakedDate = document.getElementById('restockBakedDate').value || '';
+        const expireDate = document.getElementById('restockExpireDate').value || '';
+        const note = document.getElementById('restockNote').value.trim();
+
+        addStockBatch(k, qty, { bakedDate, expireDate, note });
+        document.getElementById('restockModal').classList.add('hidden');
+        saveState();
+        renderAll();
+        if (!document.getElementById('batchModal').classList.contains('hidden') && uiState.batchModalSkuKey === k) {
+          renderBatchModal();
+        }
+        showToast(`已補貨入庫 +${qty} 份${expireDate ? `（賞味至 ${expireDate.slice(5)}）` : ''}，總庫存 ${inv.stock} 件`, 'success');
+      };
+
+      // Batch & Scrap Modal events
+      document.getElementById('btnCloseBatchModal').onclick = () => document.getElementById('batchModal').classList.add('hidden');
+      document.getElementById('btnBatchQuickRestock').onclick = () => {
+        if (uiState.batchModalSkuKey) openRestockModal(uiState.batchModalSkuKey);
+      };
+      document.getElementById('btnCancelScrapForm').onclick = () => document.getElementById('batchScrapForm').classList.add('hidden');
+      document.getElementById('batchScrapForm').onsubmit = (e) => {
+        e.preventDefault();
+        const k = uiState.batchModalSkuKey;
+        if (!k || !state.inventory[k]) return;
+        const batchId = document.getElementById('scrapTargetBatchId').value;
+        const qty = parseInt(document.getElementById('scrapQty').value, 10);
+        if (isNaN(qty) || qty <= 0) return showToast('請輸入大於 0 的報廢數量', 'warning');
+        const reason = document.getElementById('scrapReason').value;
+        const estimatedLoss = parseInt(document.getElementById('scrapLoss').value, 10) || 0;
+        const note = document.getElementById('scrapNote').value.trim();
+
+        const log = scrapInventoryBatch(k, { batchId, qty, reason, estimatedLoss, note });
+        if (!log) return showToast('報廢失敗：數量不足或批次不存在', 'error');
+        document.getElementById('batchScrapForm').classList.add('hidden');
+        saveState();
+        renderAll();
+        renderBatchModal();
+        showToast(`已報廢 ${formatSkuLabel(log.name, log.variant)} × ${log.qty}（${log.reason}）並寫入報廢紀錄`, 'info');
+      };
+      document.getElementById('btnBatchScrapAllExpired').onclick = () => {
+        const k = uiState.batchModalSkuKey;
+        if (!k || !state.inventory[k]) return;
+        const stats = getInventoryExpiryStats(k);
+        if (!stats.expiredBatches.length) return;
+        if (!confirm(`確定要將「${formatSkuLabel(state.inventory[k].name, state.inventory[k].variant)}」已過期的 ${stats.expiredBatches.length} 批（共 ${stats.expiredQty} 份）全部報廢並從庫存扣除嗎？`)) return;
+        let totalScrapped = 0;
+        for (const b of stats.expiredBatches) {
+          const log = scrapInventoryBatch(k, { batchId: b.id, qty: b.qty, reason: '超過最佳賞味期', note: '一鍵報廢全部過期' });
+          if (log) totalScrapped += log.qty;
+        }
+        document.getElementById('batchScrapForm').classList.add('hidden');
+        saveState();
+        renderAll();
+        renderBatchModal();
+        showToast(`已報廢過期庫存共 ${totalScrapped} 份並記錄於報廢清單`, 'success');
+      };
+
+      // Waste Log Modal & Expiry Banner events
+      document.getElementById('btnOpenWasteLogs').onclick = () => openWasteLogModal();
+      document.getElementById('btnCloseWasteLogModal').onclick = () => document.getElementById('wasteLogModal').classList.add('hidden');
+      document.getElementById('btnExportWasteCsv').onclick = () => exportWasteLogsCsv();
+      document.getElementById('invExpiryWarnDaysSelect').onchange = (e) => {
+        state.settings.expiryWarnDays = Math.max(0, parseInt(e.target.value, 10) || 2);
+        saveState();
+        renderAll();
+        showToast(`已將快到期提醒設為「到期前 ${state.settings.expiryWarnDays} 天」`, 'info');
+      };
+      document.getElementById('btnInvFilterExpired').onclick = () => {
+        uiState.invDemandTab = 'all';
+        document.getElementById('invFilter').value = 'expired';
+        renderInventoryTab();
+      };
+      document.getElementById('btnInvFilterExpiringSoon').onclick = () => {
+        uiState.invDemandTab = 'all';
+        document.getElementById('invFilter').value = 'expiring_soon';
+        renderInventoryTab();
+      };
+
       // Demo clear
       document.getElementById('btnClearDemo').onclick = () => {
         state.orders = [];
         state.inventory = {};
         state.expenses = [];
+        state.bakingTasks = [];
+        state.wasteLogs = [];
         state.pickedChecks = {};
         state.materialChecks = {};
         state.lastImportBatch = '';
@@ -8140,19 +10295,29 @@
       };
       document.getElementById('btnExportInvCsv').onclick = () => {
         const reservedMap = computeReservedStockMap();
-        const rows = [['商品名稱', '規格', '貨號/SKU', '類型', '組合內容物配方', '現有／可組庫存', '待出貨保留量', '可用庫存', '低庫存警戒值', '狀態', '已歸戶別名']];
+        const todayStr = getLocalDateStr();
+        const rows = [['商品名稱', '規格', '貨號/SKU', '類型', '組合內容物配方', '最佳賞味期(天)', '總庫存', '已過期數量', '可用／可組庫存', '最快賞味期限', '待出貨保留量', '可用餘額', '低庫存警戒值', '狀態', '已歸戶別名']];
         Object.entries(state.inventory).forEach(([k, inv]) => {
           const bundle = isBundleSku(k);
-          const stock = bundle ? getEffectiveStock(k) : (Number(inv.stock) || 0);
+          const exp = bundle ? null : getInventoryExpiryStats(k, todayStr);
+          const totalStock = bundle ? getEffectiveStock(k) : exp.totalStock;
+          const usableStock = bundle ? getEffectiveStock(k) : exp.usableStock;
           const res = reservedMap[k] || 0;
           const threshold = inv.threshold ?? 5;
-          const st = getInventoryItemStatus(stock, res, threshold);
-          const stLabel = st === 'shortage' ? `缺 ${Math.abs(stock - res)}` : st === 'low' ? '低庫存' : st === 'ok' ? '充足' : st === 'idle_stocked' ? '無待出・有現貨' : '無待出貨';
+          const st = getInventoryItemStatus(usableStock, res, threshold);
+          const stLabel = st === 'shortage' ? `缺 ${Math.abs(usableStock - res)}` : st === 'low' ? '低庫存' : st === 'ok' ? '充足' : st === 'idle_stocked' ? '無待出・有現貨' : '無待出貨';
           const aliasLabels = getAliasesForTarget(k).map(ak => { const p = parseSkuKey(ak); return formatSkuLabel(p.name, p.variant); }).join('；');
-          rows.push([inv.name, inv.variant || '', inv.code || '', bundle ? '組合禮袋' : '一般單品', getBundleRecipeSummary(k), stock, res, stock - res, threshold, stLabel, aliasLabels]);
+          rows.push([
+            inv.name, inv.variant || '', inv.code || '',
+            bundle ? '組合禮袋' : '一般單品', getBundleRecipeSummary(k),
+            bundle ? '' : (inv.shelfLifeDays || ''),
+            totalStock, bundle ? 0 : exp.expiredQty, usableStock,
+            bundle ? '' : (exp.soonestExpireDate || ''),
+            res, usableStock - res, threshold, stLabel, aliasLabels
+          ]);
         });
         downloadCsv(`商品庫存清單_${getLocalDateStr()}.csv`, rows);
-        showToast('已匯出庫存清單 CSV（含組合配方與別名）', 'success');
+        showToast('已匯出庫存清單 CSV（含賞味期、組合配方與別名）', 'success');
       };
 
       // SKU Merge & Alias Manager Modal events
@@ -8334,6 +10499,8 @@
         const isBundle = document.getElementById('sIsBundle').checked;
         const stock = isBundle ? 0 : Math.max(0, parseInt(document.getElementById('sStock').value, 10) || 0);
         const threshold = Math.max(0, parseInt(document.getElementById('sThreshold').value, 10) || 0);
+        const shelfRaw = (document.getElementById('sShelfLifeDays')?.value || '').trim();
+        const shelfLifeDays = isBundle || shelfRaw === '' ? 0 : Math.max(0, parseInt(shelfRaw, 10) || 0);
         const newKey = makeSkuKey(name, variant);
 
         let components = [];
@@ -8351,6 +10518,12 @@
           }
         }
 
+        const prevBatches = (!isBundle && oldKey && Array.isArray(state.inventory[oldKey]?.batches))
+          ? state.inventory[oldKey].batches.map(b => ({ ...b }))
+          : (!isBundle && Array.isArray(state.inventory[newKey]?.batches))
+            ? state.inventory[newKey].batches.map(b => ({ ...b }))
+            : [];
+
         let renamedMsg = '';
         if (oldKey && oldKey !== newKey) {
           const mergeRes = mergeSkusIntoTarget([oldKey], name, variant, { saveAlias: true, stockMode: 'keep_target' });
@@ -8361,8 +10534,16 @@
           }
         }
         const entry = { name, variant, code, stock, threshold };
-        if (components.length) entry.components = components;
+        if (shelfLifeDays > 0) entry.shelfLifeDays = shelfLifeDays;
+        if (components.length) {
+          entry.components = components;
+        } else if (prevBatches.length) {
+          entry.batches = prevBatches;
+        }
         state.inventory[newKey] = entry;
+        if (!components.length && prevBatches.length) {
+          adjustSingleSkuStock(newKey, stock);
+        }
 
         document.getElementById('skuModal').classList.add('hidden');
         saveState();
@@ -8885,24 +11066,11 @@
         try {
           const parsed = JSON.parse(await file.text());
           if (!parsed || !Array.isArray(parsed.orders)) throw new Error('備份檔格式不正確');
-          state = {
-            orders: parsed.orders,
-            inventory: parsed.inventory || {},
-            skuAliases: parsed.skuAliases || {},
-            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-            pickedChecks: parsed.pickedChecks || {},
-            materialChecks: parsed.materialChecks || {},
-            savedMappings: parsed.savedMappings || {},
-            settings: { autoDeductOnShip: true, ...(parsed.settings || {}) },
-            lastImportBatch: parsed.lastImportBatch || '',
-            lastImportSummary: parsed.lastImportSummary || null,
-            isDemo: false
-          };
-          normalizeOrderImportMeta(state.orders);
+          applyParsedState({ ...parsed, isDemo: false });
           saveState();
           renderAll();
           switchTab('orders');
-          showToast(`已成功還原 ${state.orders.length} 筆訂單、庫存與 ${state.expenses.length} 筆支出資料`, 'success');
+          showToast(`已成功還原 ${state.orders.length} 筆訂單、庫存、${state.bakingTasks.length} 項烘焙排程與 ${state.expenses.length} 筆支出資料`, 'success');
         } catch (err) {
           showToast(err.message || '還原備份失敗', 'error');
         }
@@ -8911,10 +11079,12 @@
 
       document.getElementById('btnLoadDemo').onclick = () => loadDemoData(true);
       document.getElementById('btnClearAllData').onclick = () => {
-        if (!confirm('確定要清空所有訂單、商品庫存與支出資料嗎？（此操作無法復原，建議先匯出備份）')) return;
+        if (!confirm('確定要清空所有訂單、商品庫存、烘焙排程、報廢紀錄與支出資料嗎？（此操作無法復原，建議先匯出備份）')) return;
         state.orders = [];
         state.inventory = {};
         state.expenses = [];
+        state.bakingTasks = [];
+        state.wasteLogs = [];
         state.pickedChecks = {};
         state.materialChecks = {};
         state.lastImportBatch = '';
