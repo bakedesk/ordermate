@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>多通路訂單統整出貨小工具｜賣貨便 × 好賣+ × 官方LINE × 咖啡廳</title>
+  <title>多通路訂單統整出貨小工具｜賣貨便 × 好賣+ × 官方LINE × 商家合作</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js?v=2"></script>
@@ -336,7 +336,7 @@
           <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-myship">賣貨便</span>
           <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-fami">好賣+</span>
           <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-line">官方 LINE</span>
-          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-cafe">咖啡廳</span>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-cafe">商家合作</span>
         </div>
       </div>
 
@@ -484,7 +484,7 @@
           <span class="text-xs font-medium px-2 py-0.5 rounded-full badge-myship">賣貨便</span>
           <span class="text-xs font-medium px-2 py-0.5 rounded-full badge-fami">好賣+</span>
           <span class="text-xs font-medium px-2 py-0.5 rounded-full badge-line">官方 LINE</span>
-          <span class="text-xs font-medium px-2 py-0.5 rounded-full badge-cafe">咖啡廳</span>
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full badge-cafe">商家合作</span>
           <span id="storageModeBadge" class="hidden text-xs font-medium px-2 py-0.5 rounded-full badge-success"></span>
         </h1>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">
@@ -640,7 +640,7 @@
           <select id="calPlatformFilter" class="input-ctrl text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">
             <option value="all">全部通路</option>
             <option value="line">官方 LINE</option>
-            <option value="cafe">咖啡廳訂單</option>
+            <option value="cafe">商家合作訂單</option>
             <option value="myship">賣貨便 (7-11)</option>
             <option value="fami">好賣+ (全家)</option>
           </select>
@@ -659,7 +659,7 @@
           <div class="flex items-center justify-between gap-2 flex-wrap text-[11px] text-[var(--muted-foreground)] pb-1">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-1.5 py-0.5 rounded badge-line">官方 LINE</span>
-              <span class="px-1.5 py-0.5 rounded badge-cafe">咖啡廳</span>
+              <span class="px-1.5 py-0.5 rounded badge-cafe">商家合作</span>
               <span class="px-1.5 py-0.5 rounded badge-myship">賣貨便</span>
               <span class="px-1.5 py-0.5 rounded badge-fami">好賣+</span>
             </div>
@@ -840,7 +840,7 @@
               <option value="myship">賣貨便 (7-11)</option>
               <option value="fami">好賣+ (全家)</option>
               <option value="line">官方 LINE</option>
-              <option value="cafe">咖啡廳訂單</option>
+              <option value="cafe">商家合作訂單</option>
             </select>
             <select id="filterStatus" class="input-ctrl text-xs px-2.5 py-2 rounded-lg cursor-pointer">
               <option value="all">全部狀態</option>
@@ -1073,7 +1073,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
             <div class="inline-flex p-1 rounded-lg surface-subtle gap-1 text-xs">
               <button type="button" data-import-mode="excel" class="subtab-btn active px-3 py-1.5 rounded-md cursor-pointer">
-                Excel / CSV 匯入（賣貨便・好賣+・咖啡廳）
+                Excel / CSV 匯入（賣貨便・好賣+・商家合作）
               </button>
               <button type="button" data-import-mode="line" class="subtab-btn px-3 py-1.5 rounded-md cursor-pointer flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full" style="background-color: var(--success);"></span>
@@ -1086,7 +1086,7 @@
           <div id="importModeExcel" class="space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h2 class="text-sm font-bold">匯入賣貨便、好賣+ 或咖啡廳 Excel / CSV 報表</h2>
+                <h2 class="text-sm font-bold">匯入賣貨便、好賣+ 或商家合作 Excel / CSV 報表</h2>
                 <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
                   支援 .xlsx、.csv（自動辨識 UTF-8 / Big5）、.xls（HTML表格）或從試算表貼上；各通路不同格式皆可自訂並記憶欄位對應
                 </p>
@@ -1094,7 +1094,7 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <button id="btnDlMyshipSample" class="btn-secondary text-xs px-2 py-1.5 rounded-lg cursor-pointer">賣貨便範本</button>
                 <button id="btnDlFamiSample" class="btn-secondary text-xs px-2 py-1.5 rounded-lg cursor-pointer">好賣+範本</button>
-                <button id="btnDlCafeSample" class="btn-secondary text-xs px-2 py-1.5 rounded-lg cursor-pointer">咖啡廳範本</button>
+                <button id="btnDlCafeSample" class="btn-secondary text-xs px-2 py-1.5 rounded-lg cursor-pointer">商家合作範本</button>
               </div>
             </div>
 
@@ -1115,7 +1115,7 @@
               </label>
               <label class="flex items-center gap-1.5 cursor-pointer">
                 <input type="radio" name="importPlatform" value="cafe" class="accent-[var(--primary)]" />
-                <span>咖啡廳訂單</span>
+                <span>商家合作訂單</span>
               </label>
               <label class="flex items-center gap-1.5 cursor-pointer">
                 <input type="radio" name="importPlatform" value="line" class="accent-[var(--primary)]" />
@@ -1156,7 +1156,7 @@
                     <span id="savedMappingBadge" class="hidden text-xs font-normal px-2 py-0.5 rounded-full badge-success">已套用記憶對應</span>
                   </h3>
                   <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-                    若咖啡廳表格沒有「訂單編號」欄，保持「略過／自動產生」即可；單據式訂購單會自動抓出訂購廠商、出貨日期、各品項與總額（自動略過運費與合計列）。
+                    若商家合作表格沒有「訂單編號」欄，保持「略過／自動產生」即可；單據式訂購單會自動抓出訂購廠商、出貨日期、各品項與總額（自動略過運費與合計列）。
                   </p>
                 </div>
                 <button id="btnCancelImport" class="text-xs text-[var(--muted-foreground)] underline cursor-pointer">取消這次匯入</button>
@@ -1193,7 +1193,7 @@
                     </label>
                   </div>
                   <div class="text-[11px] text-[var(--muted-foreground)]">
-                    重複判斷基準：賣貨便／好賣+ 以「官方訂單編號」為主；咖啡廳／無編號單以「訂單成立時間＋店家＋內容」判斷（不受匯入日期影響）。
+                    重複判斷基準：賣貨便／好賣+ 以「官方訂單編號」為主；商家合作／無編號單以「訂單成立時間＋店家＋內容」判斷（不受匯入日期影響）。
                   </div>
                   <label class="flex items-center gap-1.5 cursor-pointer text-[var(--primary)]">
                     <input id="chkSaveMapping" type="checkbox" checked class="accent-[var(--primary)]" />
@@ -1346,7 +1346,7 @@
             <span id="revExcludedNotice" class="hidden text-xs text-[var(--muted-foreground)]"></span>
           </div>
           <p class="text-xs text-[var(--muted-foreground)]">
-            依「訂購日期」歸屬月份：平台（賣貨便／好賣+／LINE）月結彙總為 1 筆，咖啡廳依訂貨日逐筆列出；運費先計入總營收，再自動列為運費成本扣除（最多統計近 6 個月）。
+            依「訂購日期」歸屬月份：平台（賣貨便／好賣+／LINE）月結彙總為 1 筆，商家合作依訂貨日逐筆列出；運費先計入總營收，再自動列為運費成本扣除（最多統計近 6 個月）。
           </p>
         </div>
         <div class="flex items-center gap-2 flex-wrap shrink-0">
@@ -1389,7 +1389,7 @@
                 <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 3%, transparent);">
                   <th class="py-2.5 px-3 font-medium">月份</th>
                   <th class="py-2.5 px-2.5 font-medium text-right">平台彙總</th>
-                  <th class="py-2.5 px-2.5 font-medium text-right">咖啡廳</th>
+                  <th class="py-2.5 px-2.5 font-medium text-right">商家合作</th>
                   <th class="py-2.5 px-2.5 font-medium text-right">含運總營收</th>
                   <th class="py-2.5 px-2.5 font-medium text-right">運費成本</th>
                   <th class="py-2.5 px-2.5 font-medium text-right">其他支出</th>
@@ -1426,10 +1426,10 @@
             <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
               <div>
                 <h3 class="text-sm font-bold flex items-center gap-2">
-                  <span>二、咖啡廳收入項目（依訂貨日逐筆列出）</span>
+                  <span>二、商家合作收入項目（依訂貨日逐筆列出）</span>
                   <span id="revCafeCountBadge" class="text-xs font-mono font-normal px-2 py-0.5 rounded-full badge-cafe">0 筆</span>
                 </h3>
-                <p class="text-xs text-[var(--muted-foreground)]">每張咖啡廳訂單獨立建立一筆收入項目，點「編輯」可修改金額或運費</p>
+                <p class="text-xs text-[var(--muted-foreground)]">每張商家合作訂單獨立建立一筆收入項目，點「編輯」可修改金額或運費</p>
               </div>
               <span id="revCafeSubtotalBadge" class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full badge-cafe">NT$0</span>
             </div>
@@ -1531,7 +1531,7 @@
               <option value="myship">賣貨便 (7-11)</option>
               <option value="fami">好賣+ (全家)</option>
               <option value="line">官方 LINE</option>
-              <option value="cafe">咖啡廳訂單</option>
+              <option value="cafe">商家合作訂單</option>
             </select>
           </div>
           <div>
@@ -1540,7 +1540,7 @@
           </div>
           <div>
             <label class="block text-[var(--muted-foreground)] mb-1">收件人 / 訂購店家 *</label>
-            <input id="fBuyer" type="text" placeholder="例：陳小美 / 日光咖啡廳" class="input-ctrl w-full px-2.5 py-2 rounded-lg" required />
+            <input id="fBuyer" type="text" placeholder="例：陳小美 / 合作商家" class="input-ctrl w-full px-2.5 py-2 rounded-lg" required />
           </div>
           <div>
             <label class="block text-[var(--muted-foreground)] mb-1">手機 / 聯絡電話</label>
@@ -1699,7 +1699,7 @@
       <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
         <div>
           <h3 class="text-sm font-bold">品項整合與跨平台別名管理</h3>
-          <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">把賣貨便、好賣+、LINE、咖啡廳不同寫法的同一商品歸戶整合，並自動記住供日後匯入轉換</p>
+          <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">把賣貨便、好賣+、LINE、商家合作不同寫法的同一商品歸戶整合，並自動記住供日後匯入轉換</p>
         </div>
         <button id="btnCloseSkuMergeModal" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-lg leading-none cursor-pointer px-1">&times;</button>
       </div>
@@ -2167,7 +2167,7 @@
       myship: { label: '賣貨便',   fullLabel: '賣貨便 (7-11)', badgeClass: 'badge-myship', storeLabel: '取件門市', codeLabel: '寄件碼' },
       fami:   { label: '好賣+',    fullLabel: '好賣+ (全家)',  badgeClass: 'badge-fami',   storeLabel: '取件門市', codeLabel: '寄件碼' },
       line:   { label: '官方LINE', fullLabel: '官方 LINE',     badgeClass: 'badge-line',   storeLabel: '取貨／配送', codeLabel: '後五碼／單號' },
-      cafe:   { label: '咖啡廳',   fullLabel: '咖啡廳訂單',    badgeClass: 'badge-cafe',   storeLabel: '門市／取貨點', codeLabel: '單號／代碼' }
+      cafe:   { label: '商家合作', fullLabel: '商家合作訂單',  badgeClass: 'badge-cafe',   storeLabel: '門市／取貨點', codeLabel: '單號／代碼' }
     };
 
     const STATUSES = {
@@ -2184,9 +2184,9 @@
       { key: 'orderDate',        label: '訂購日期（營收基準）',     aliases: ['訂購日期', '訂單日期', '下單時間', '建立時間', '下單日期', '成交時間', '日期'] },
       { key: 'expectedShipDate', label: '預計出貨／取貨日',         aliases: ['預計出貨日', '出貨日期', '預計出貨日期', '預定出貨日', '預計取貨日', '取貨日期', '預計到貨日', '到貨日', '出貨日', '交貨日期', '送達日期'] },
       { key: 'expectedShipTime', label: '預計取貨／送達時間',       aliases: ['預計取貨時間', '取貨時間', '預計送達時間', '送達時間', '出貨時間', '預計出貨時間', '到貨時間', '取貨時段', '配送時段', '時段'] },
-      { key: 'buyer',            label: '收件人／訂購店家',         aliases: ['訂購廠商', '廠商名稱', '訂購店家', '取件人姓名', '收件人姓名', '收件人', '取件人', '買家姓名', '購買人', '訂購人', '訂購單位', '咖啡廳名稱', '店家名稱', '合作店家', '聯絡人', '客戶名稱', '顧客姓名', '姓名'] },
+      { key: 'buyer',            label: '收件人／訂購店家',         aliases: ['訂購廠商', '廠商名稱', '訂購店家', '取件人姓名', '收件人姓名', '收件人', '取件人', '買家姓名', '購買人', '訂購人', '訂購單位', '商家合作', '合作商家', '商家名稱', '咖啡廳名稱', '店家名稱', '合作店家', '聯絡人', '客戶名稱', '顧客姓名', '姓名'] },
       { key: 'phone',    label: '電話／手機',         aliases: ['取件人手機', '收件人手機', '收件人電話', '聯絡電話', '聯絡方式', '買家手機', '手機', '電話'] },
-      { key: 'store',    label: '門市／地址／取貨點', aliases: ['取件門市', '取件店名', '門市名稱', '收件門市', '全家店名', '超商門市', '取貨方式', '配送方式', '送達地點', '分店', '咖啡廳', '取貨點', '門市', '收件地址', '地址'] },
+      { key: 'store',    label: '門市／地址／取貨點', aliases: ['取件門市', '取件店名', '門市名稱', '收件門市', '全家店名', '超商門市', '取貨方式', '配送方式', '送達地點', '分店', '商家合作', '咖啡廳', '取貨點', '門市', '收件地址', '地址'] },
       { key: 'shipCode', label: '寄件碼／後五碼',     aliases: ['寄件編號', '交貨便代碼', '寄件代碼', '配送編號', '物流單號', '服務代碼', '匯款後五碼', '後五碼', 'pin碼'] },
       { key: 'itemName', label: '商品名稱 *',         aliases: ['商品名稱', '品名', '品項名稱', '餐點名稱', '點心名稱', '商品', '商品品名', '品項', '賣場商品名稱'] },
       { key: 'variant',  label: '商品規格／口味',     aliases: ['商品規格', '規格名稱', '規格', '口味', '款式', '選項', '尺寸', '包裝', '顏色/尺寸', '屬性'] },
@@ -3422,7 +3422,7 @@
             uid: genUid(), platform: 'cafe', orderId: 'CAFE-261213-01', orderDate: `${today} 13:00`,
             expectedShipDate: shipIn2Days, expectedShipTime: '上午11點前',
             importDate: today, importedAt: `${today} 13:30`, importBatch: wave2,
-            buyer: '日光早午餐咖啡', phone: '02-2765-1122', store: '咖啡廳訂購單（親送）', shipCode: '訂購明細單',
+            buyer: '日光早午餐咖啡', phone: '02-2765-1122', store: '商家合作訂購單（親送）', shipCode: '訂購明細單',
             status: 'pending', stockDeducted: false, amount: 2515, shippingFee: 225, note: '運費 NT$225｜上午 11 點前送達即可',
             items: [
               { name: '小禮袋', variant: '濃抹款', qty: 4 },
@@ -3471,7 +3471,7 @@
             uid: genUid(), platform: 'cafe', orderId: 'CAFE-PREV-01', orderDate: `${prevMonthStr} 10:00`,
             expectedShipDate: prevMonthShipStr,
             importDate: prevMonthStr, importedAt: `${prevMonthStr} 10:30`, importBatch: `${prevMonthStr} 歷史波次`,
-            buyer: '森光咖啡廳', phone: '02-2700-1122', store: '大安本店（親送）', shipCode: '月結單',
+            buyer: '森光商行', phone: '02-2700-1122', store: '大安本店（親送）', shipCode: '月結單',
             status: 'completed', stockDeducted: true, amount: 3420, shippingFee: 160, note: '運費 NT$160｜上月結案',
             items: [
               { name: '小禮袋', variant: '濃抹款', qty: 8 }
@@ -5491,7 +5491,7 @@
 
           cards.push({
             orderDate: orderDate || '',
-            buyer: buyer || fallbackLabel.replace(/\.[^.]+$/, '') || '合作咖啡廳',
+            buyer: buyer || fallbackLabel.replace(/\.[^.]+$/, '') || '合作商家',
             shipDate: cleanShipDate,
             shipTime,
             phone,
@@ -5680,7 +5680,7 @@
             card.shipDate || '',
             card.shipTime || '',
             card.buyer,
-            '咖啡廳訂購單',
+            '商家合作訂購單',
             it.name,
             it.variant || '',
             String(it.qty),
@@ -5808,7 +5808,7 @@
       if (text.includes('好賣+') || text.includes('好賣家') || text.includes('famistore') || text.includes('famiport') || text.includes('全家')) scores.fami += 6;
       if (text.includes('取件店名') || text.includes('全家店名')) scores.fami += 3;
 
-      if (text.includes('咖啡廳') || text.includes('咖啡店') || text.includes('cafe') || text.includes('合作店家') || text.includes('分店') || text.includes('盒數') || text.includes('親送')) scores.cafe += 6;
+      if (text.includes('商家合作') || text.includes('合作商家') || text.includes('咖啡廳') || text.includes('咖啡店') || text.includes('cafe') || text.includes('合作店家') || text.includes('分店') || text.includes('盒數') || text.includes('親送')) scores.cafe += 6;
       if (text.includes('line') || text.includes('官方line') || text.includes('後五碼')) scores.line += 5;
 
       const best = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
@@ -6536,7 +6536,7 @@
             orderDate: attrDate,
             expectedShipDate: getOrderExpectedShipDate(o),
             expectedShipTime: getOrderExpectedShipTime(o),
-            buyer: o.buyer || '合作咖啡廳',
+            buyer: o.buyer || '合作商家',
             store: o.store || '',
             itemsSummary: (o.items || []).map(it => `${it.name}${it.variant ? `(${it.variant})` : ''}×${it.qty}`).join('、'),
             grossRevenue: gross,
@@ -6657,7 +6657,7 @@
         <div class="surface-card rounded-xl p-3.5">
           <div class="text-xs text-[var(--muted-foreground)]">${selMonth} 總營收（含運費）</div>
           <div class="text-xl font-bold font-mono mt-1" style="color: var(--primary);">NT$${cur.grossRevenue.toLocaleString()}</div>
-          <div class="text-xs text-[var(--muted-foreground)] mt-1">平台 NT$${cur.platformGross.toLocaleString()} · 咖啡廳 NT$${cur.cafeGross.toLocaleString()}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1">平台 NT$${cur.platformGross.toLocaleString()} · 商家合作 NT$${cur.cafeGross.toLocaleString()}</div>
         </div>
         <div class="surface-card rounded-xl p-3.5">
           <div class="text-xs text-[var(--muted-foreground)]">運費成本（系統自動扣除）</div>
@@ -6810,7 +6810,7 @@
       document.getElementById('revCafeSubtotalBadge').textContent = `NT$${cur.cafeGross.toLocaleString()}`;
       const cafeBody = document.getElementById('revCafeTableBody');
       if (!cur.cafeEntries.length) {
-        cafeBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-[var(--muted-foreground)]">${selMonth} 尚無咖啡廳訂單收入。</td></tr>`;
+        cafeBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-[var(--muted-foreground)]">${selMonth} 尚無商家合作訂單收入。</td></tr>`;
       } else {
         cafeBody.innerHTML = cur.cafeEntries.map(ce => `
           <tr>
@@ -6842,7 +6842,7 @@
         if (cur.platformMap[k].shippingFee > 0) shipBreakdown.push(`${PLATFORMS[k].label} NT$${cur.platformMap[k].shippingFee.toLocaleString()}`);
       });
       const cafeShipSum = cur.cafeEntries.reduce((s, c) => s + c.shippingFee, 0);
-      if (cafeShipSum > 0) shipBreakdown.push(`咖啡廳 NT$${cafeShipSum.toLocaleString()}`);
+      if (cafeShipSum > 0) shipBreakdown.push(`商家合作 NT$${cafeShipSum.toLocaleString()}`);
 
       document.getElementById('revAutoShippingBox').innerHTML = `
         <div class="flex items-start justify-between gap-2 text-xs">
@@ -7023,7 +7023,7 @@
             <span>賣貨便 <strong class="text-[var(--foreground)] font-mono">${myshipCount}</strong></span>
             <span>好賣+ <strong class="text-[var(--foreground)] font-mono">${famiCount}</strong></span>
             <span>LINE <strong class="text-[var(--foreground)] font-mono">${lineCount}</strong></span>
-            <span>咖啡廳 <strong class="text-[var(--foreground)] font-mono">${cafeCount}</strong></span>
+            <span>商家合作 <strong class="text-[var(--foreground)] font-mono">${cafeCount}</strong></span>
           </div>
         </div>
         <div class="surface-card rounded-xl p-3.5">
@@ -8431,7 +8431,7 @@
         pfCounts.myship ? `<span class="px-1.5 py-0.5 rounded badge-myship font-mono">賣貨便 ${pfCounts.myship}</span>` : '',
         pfCounts.fami ? `<span class="px-1.5 py-0.5 rounded badge-fami font-mono">好賣+ ${pfCounts.fami}</span>` : '',
         pfCounts.line ? `<span class="px-1.5 py-0.5 rounded badge-line font-mono">LINE ${pfCounts.line}</span>` : '',
-        pfCounts.cafe ? `<span class="px-1.5 py-0.5 rounded badge-cafe font-mono">咖啡廳 ${pfCounts.cafe}</span>` : ''
+        pfCounts.cafe ? `<span class="px-1.5 py-0.5 rounded badge-cafe font-mono">商家合作 ${pfCounts.cafe}</span>` : ''
       ].filter(Boolean).join('');
 
       const sourceChips = [];
@@ -11013,10 +11013,10 @@
       };
 
       document.getElementById('btnDlCafeSample').onclick = () => {
-        downloadCsv('咖啡廳訂單_Excel匯入範本.csv', [
+        downloadCsv('商家合作訂單_Excel匯入範本.csv', [
           ['訂購日期', '預計出貨日', '合作店家', '聯絡電話', '分店／配送方式', '點心名稱', '口味', '盒數', '小計', '運費', '店家備註'],
-          ['2026-12-15', '2026-12-17', '森光咖啡廳', '02-2700-1122', '大安本店（親送）', '小禮袋', '濃抹款', '5', '1750', '160', '上午11點前送達'],
-          ['2026-12-15', '2026-12-17', '森光咖啡廳', '02-2700-1122', '大安本店（親送）', '抹茶布列塔尼', '', '6', '420', '0', '上午11點前送達'],
+          ['2026-12-15', '2026-12-17', '森光商行', '02-2700-1122', '大安本店（親送）', '小禮袋', '濃抹款', '5', '1750', '160', '上午11點前送達'],
+          ['2026-12-15', '2026-12-17', '森光商行', '02-2700-1122', '大安本店（親送）', '抹茶布列塔尼', '', '6', '420', '0', '上午11點前送達'],
           ['2026-12-15', '2026-12-18', '慢步調咖啡', '02-2555-8899', '中山店（自取）', '小禮袋', '濃抹款', '4', '1400', '0', '附牛皮紙袋']
         ]);
       };
@@ -11124,7 +11124,7 @@
 
       document.getElementById('btnExportRev6mCsv').onclick = () => {
         const fin = computeSixMonthFinancials();
-        const rows = [['月份', '平台月結營收', '咖啡廳營收', '含運總營收', '運費成本扣除', '其他支出', '總成本支出', '本月淨利', '有效訂單數']];
+        const rows = [['月份', '平台月結營收', '商家合作營收', '含運總營收', '運費成本扣除', '其他支出', '總成本支出', '本月淨利', '有效訂單數']];
         [...fin.months].reverse().forEach(mk => {
           const b = fin.byMonth[mk];
           rows.push([mk, b.platformGross, b.cafeGross, b.grossRevenue, -b.shippingCost, -b.manualExpenses, -b.totalCost, b.netProfit, b.orderCount]);
@@ -11147,7 +11147,7 @@
           }
         });
         b.cafeEntries.forEach(ce => {
-          rows.push(['收入（咖啡廳逐筆）', ce.orderDate, '咖啡廳訂單', `${ce.buyer}｜${ce.itemsSummary}`, ce.grossRevenue, ce.shippingFee > 0 ? `含運費 NT$${ce.shippingFee}` : ce.note]);
+          rows.push(['收入（商家合作逐筆）', ce.orderDate, '商家合作訂單', `${ce.buyer}｜${ce.itemsSummary}`, ce.grossRevenue, ce.shippingFee > 0 ? `含運費 NT$${ce.shippingFee}` : ce.note]);
         });
         if (b.shippingCost > 0) {
           rows.push(['成本（自動扣除）', selMonth, '訂單運費成本', `${selMonth} 全部訂單運費合計扣除`, -b.shippingCost, '先計入營收再以成本扣除']);
