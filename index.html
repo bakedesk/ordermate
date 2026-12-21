@@ -374,6 +374,27 @@
 
       <!-- Auth Card -->
       <div class="surface-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <!-- Google OAuth One-Click Sign-In (shown on login/register modes) -->
+        <div id="authGoogleSection" class="space-y-3">
+          <div class="space-y-1.5">
+            <button id="btnGoogleOAuth" type="button" class="btn-secondary w-full rounded-xl py-2.5 px-3.5 text-sm font-semibold flex items-center justify-center gap-2.5 cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.88z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.29a7.2 7.2 0 0 1 0-4.58V6.6H1.27a12 12 0 0 0 0 10.8l4.01-3.11z"/>
+                <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.6l4.01 3.11c.95-2.84 3.6-4.95 6.72-4.95z"/>
+              </svg>
+              <span id="btnGoogleOAuthLabel">使用 Google 帳號一鍵登入／註冊</span>
+            </button>
+            <p class="text-[11px] text-center text-[var(--muted-foreground)]">推薦使用：不會打錯信箱、免記密碼，支援跨裝置即時同步</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-[var(--muted-foreground)]">
+            <div class="flex-1 h-px bg-[var(--border)]"></div>
+            <span>或使用 Email 密碼</span>
+            <div class="flex-1 h-px bg-[var(--border)]"></div>
+          </div>
+        </div>
+
         <!-- Mode Switch Tabs (Login / Register) -->
         <div id="authModeTabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl surface-subtle">
           <button id="tabAuthLogin" type="button" class="subtab-btn active rounded-lg py-2 text-xs sm:text-sm cursor-pointer">業者登入</button>
@@ -388,6 +409,10 @@
           <div>
             <label for="loginEmail" class="block text-xs font-medium mb-1">電子信箱 Email</label>
             <input id="loginEmail" type="email" autocomplete="email" required placeholder="shop@example.com" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            <div id="loginEmailTypoHint" class="hidden mt-1.5 px-2.5 py-1.5 rounded-lg badge-warning text-xs flex items-center justify-between gap-2">
+              <span id="loginEmailTypoText" class="leading-snug"></span>
+              <button id="btnApplyLoginEmailTypo" type="button" class="shrink-0 font-semibold underline cursor-pointer">套用修正</button>
+            </div>
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -411,6 +436,15 @@
           <div>
             <label for="registerEmail" class="block text-xs font-medium mb-1">電子信箱 Email</label>
             <input id="registerEmail" type="email" autocomplete="email" required placeholder="shop@example.com" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            <div id="registerEmailTypoHint" class="hidden mt-1.5 px-2.5 py-1.5 rounded-lg badge-warning text-xs flex items-center justify-between gap-2">
+              <span id="registerEmailTypoText" class="leading-snug"></span>
+              <button id="btnApplyRegisterEmailTypo" type="button" class="shrink-0 font-semibold underline cursor-pointer">套用修正</button>
+            </div>
+          </div>
+          <div>
+            <label for="registerEmailConfirm" class="block text-xs font-medium mb-1">再次確認電子信箱 Email <span class="text-[var(--error)]">*</span></label>
+            <input id="registerEmailConfirm" type="email" autocomplete="off" required placeholder="請再輸入一次相同的 Email（防打錯）" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            <div id="registerEmailMatchHint" class="hidden mt-1 text-xs font-medium"></div>
           </div>
           <div>
             <label for="registerPassword" class="block text-xs font-medium mb-1">設定密碼（至少 6 碼）</label>
@@ -11245,16 +11279,208 @@
       return { url: '', anonKey: '', isHosted: false, isOverride: false };
     }
 
+    let pendingLoginEmailTypo = null;
+    let pendingRegisterEmailTypo = null;
+    let ignoredRegisterTypoEmail = '';
+
+    const EMAIL_DOMAIN_TYPOS = {
+      'gmial.com': 'gmail.com',
+      'gamil.com': 'gmail.com',
+      'gmal.com': 'gmail.com',
+      'gnail.com': 'gmail.com',
+      'gmaill.com': 'gmail.com',
+      'gmil.com': 'gmail.com',
+      'gimail.com': 'gmail.com',
+      'gmai.com': 'gmail.com',
+      'gmali.com': 'gmail.com',
+      'gmail.con': 'gmail.com',
+      'gmail.co': 'gmail.com',
+      'gmail.cm': 'gmail.com',
+      'gmail.om': 'gmail.com',
+      'gmail.cpm': 'gmail.com',
+      'gmail.cmo': 'gmail.com',
+      'gmail.com.tw': 'gmail.com',
+      'yaho.com': 'yahoo.com',
+      'yahoo.con': 'yahoo.com',
+      'yahoo.co': 'yahoo.com',
+      'yahoo.cm': 'yahoo.com',
+      'yhaoo.com': 'yahoo.com',
+      'yaoo.com': 'yahoo.com',
+      'yaho.com.tw': 'yahoo.com.tw',
+      'yahoo.com.te': 'yahoo.com.tw',
+      'yahoo.con.tw': 'yahoo.com.tw',
+      'yahoo.cm.tw': 'yahoo.com.tw',
+      'yhaoo.com.tw': 'yahoo.com.tw',
+      'yahoo.com.wt': 'yahoo.com.tw',
+      'yahoo.comtw': 'yahoo.com.tw',
+      'yahoo.tw': 'yahoo.com.tw',
+      'yahoo.co.tw': 'yahoo.com.tw',
+      'hotmial.com': 'hotmail.com',
+      'hotmal.com': 'hotmail.com',
+      'hotmai.com': 'hotmail.com',
+      'hotmail.con': 'hotmail.com',
+      'hotmail.co': 'hotmail.com',
+      'hotmali.com': 'hotmail.com',
+      'outlok.com': 'outlook.com',
+      'outllok.com': 'outlook.com',
+      'outlook.con': 'outlook.com',
+      'outlook.co': 'outlook.com',
+      'iclod.com': 'icloud.com',
+      'icoud.com': 'icloud.com',
+      'icluod.com': 'icloud.com',
+      'icloud.con': 'icloud.com',
+      'icloud.co': 'icloud.com',
+      'live.con': 'live.com',
+      'msn.con': 'msn.com',
+      'me.con': 'me.com'
+    };
+
+    function isValidEmailFormat(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
+    }
+
+    function suggestEmailTypo(email) {
+      const cleaned = String(email || '').trim();
+      const atIdx = cleaned.lastIndexOf('@');
+      if (atIdx <= 0) return null;
+      const localPart = cleaned.slice(0, atIdx);
+      const domain = cleaned.slice(atIdx + 1).toLowerCase();
+      if (!domain || !domain.includes('.')) return null;
+      if (EMAIL_DOMAIN_TYPOS[domain]) {
+        const fixedDomain = EMAIL_DOMAIN_TYPOS[domain];
+        return { suggestedEmail: `${localPart}@${fixedDomain}`, originalDomain: domain, suggestedDomain: fixedDomain };
+      }
+      const badTldMatch = domain.match(/^(.+)\.(con|cmo|cpm)$/);
+      if (badTldMatch) {
+        const fixedDomain = `${badTldMatch[1]}.com`;
+        return { suggestedEmail: `${localPart}@${fixedDomain}`, originalDomain: domain, suggestedDomain: fixedDomain };
+      }
+      return null;
+    }
+
+    function getAuthRedirectUrl() {
+      if (typeof window === 'undefined' || !window.location) return undefined;
+      const { protocol, origin, pathname } = window.location;
+      if (protocol !== 'http:' && protocol !== 'https:') return undefined;
+      return `${origin}${pathname}`;
+    }
+
+    function hasOAuthCallbackParams() {
+      const search = new URLSearchParams(location.search || '');
+      const hash = location.hash || '';
+      return search.has('code') || hash.includes('access_token=') || hash.includes('refresh_token=');
+    }
+
+    function extractOAuthErrorFromUrl() {
+      const search = new URLSearchParams(location.search || '');
+      const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      const err = search.get('error_description') || search.get('error') || hash.get('error_description') || hash.get('error');
+      return err ? decodeURIComponent(err.replace(/\+/g, ' ')) : null;
+    }
+
+    function cleanOAuthUrlParams() {
+      if (!window.history || !window.history.replaceState) return;
+      const hasQuery = Boolean(location.search);
+      const hasAuthHash = /access_token=|refresh_token=|error=/.test(location.hash || '');
+      if (hasQuery || hasAuthHash) {
+        try { window.history.replaceState({}, document.title, location.pathname); } catch {}
+      }
+    }
+
+    function updateLoginEmailTypoHint() {
+      const email = document.getElementById('loginEmail')?.value?.trim() || '';
+      const hint = document.getElementById('loginEmailTypoHint');
+      const text = document.getElementById('loginEmailTypoText');
+      const typo = suggestEmailTypo(email);
+      pendingLoginEmailTypo = typo ? typo.suggestedEmail : null;
+      if (hint && text) {
+        if (typo) {
+          text.textContent = `💡 您是不是要輸入 ${typo.suggestedEmail}？`;
+          hint.classList.remove('hidden');
+        } else {
+          hint.classList.add('hidden');
+        }
+      }
+    }
+
+    function updateRegisterEmailChecks() {
+      const email = document.getElementById('registerEmail')?.value?.trim() || '';
+      const confirmEmail = document.getElementById('registerEmailConfirm')?.value?.trim() || '';
+      const hint = document.getElementById('registerEmailTypoHint');
+      const text = document.getElementById('registerEmailTypoText');
+      const typo = suggestEmailTypo(email);
+      pendingRegisterEmailTypo = typo ? typo.suggestedEmail : null;
+      if (hint && text) {
+        if (typo) {
+          text.textContent = `💡 您是不是要輸入 ${typo.suggestedEmail}？`;
+          hint.classList.remove('hidden');
+        } else {
+          hint.classList.add('hidden');
+        }
+      }
+
+      const matchHint = document.getElementById('registerEmailMatchHint');
+      if (matchHint) {
+        if (!confirmEmail) {
+          matchHint.classList.add('hidden');
+        } else if (email.toLowerCase() === confirmEmail.toLowerCase()) {
+          matchHint.textContent = '✓ 兩次輸入的 Email 一致';
+          matchHint.className = 'mt-1 text-xs font-medium text-[var(--success)]';
+          matchHint.classList.remove('hidden');
+        } else {
+          matchHint.textContent = '⚠️ 兩次輸入的 Email 不一致，請檢查拼字';
+          matchHint.className = 'mt-1 text-xs font-medium text-[var(--error)]';
+          matchHint.classList.remove('hidden');
+        }
+      }
+    }
+
+    async function handleGoogleSignIn() {
+      if (!supabaseClient) {
+        showAuthAlert('尚未完成 Supabase 連線設定，請先於上方設定 Project URL 與 Publishable / anon key。', 'warning');
+        return;
+      }
+      const redirectTo = getAuthRedirectUrl();
+      if (!redirectTo) {
+        showAuthAlert('Google 一鍵登入需透過線上網址開啟（例如 GitHub Pages），本機離線檔請使用 Email 登入或先用本機模式。', 'warning');
+        return;
+      }
+      const btn = document.getElementById('btnGoogleOAuth');
+      const label = document.getElementById('btnGoogleOAuthLabel');
+      const origLabel = label?.textContent || '使用 Google 帳號一鍵登入／註冊';
+      if (btn) { btn.disabled = true; btn.style.opacity = '0.65'; }
+      if (label) label.textContent = '正在前往 Google 登入…';
+      showAuthAlert('');
+
+      try {
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo,
+            queryParams: {
+              prompt: 'select_account'
+            }
+          }
+        });
+        if (error) throw error;
+      } catch (err) {
+        showAuthAlert(translateAuthError(err), 'error');
+        if (btn) { btn.disabled = false; btn.style.opacity = ''; }
+        if (label) label.textContent = origLabel;
+      }
+    }
+
     function translateAuthError(err) {
       const raw = String(err?.message || err || '').trim();
       const lower = raw.toLowerCase();
       if (!raw) return '發生未知錯誤，請稍後再試。';
-      if (lower.includes('invalid login credentials')) return '電子信箱或密碼不正確，請確認後再試。';
+      if (lower.includes('invalid login credentials')) return '電子信箱或密碼不正確，請確認後再試（若原本是用 Google 登入，請改按上方「使用 Google 帳號一鍵登入」）。';
       if (lower.includes('email not confirmed')) return '此帳號尚未完成信箱驗證，請先至信箱點擊驗證連結。';
-      if (lower.includes('user already registered') || lower.includes('already been registered')) return '此電子信箱已經註冊過，請直接切換至「業者登入」或使用「忘記密碼」。';
+      if (lower.includes('user already registered') || lower.includes('already been registered')) return '此電子信箱已經註冊過，請直接切換至「業者登入」或改用 Google 登入。';
+      if (lower.includes('provider is not enabled') || lower.includes('unsupported provider')) return '尚未在 Supabase 後台啟用 Google 登入（請先至 Supabase → Authentication → Providers 開啟 Google）。';
       if (lower.includes('password should be at least')) return '密碼長度至少需要 6 個字元。';
       if (lower.includes('unable to validate email') || lower.includes('invalid email')) return '請輸入正確的電子信箱格式。';
-      if (lower.includes('rate limit') || lower.includes('too many requests')) return '操作過於頻繁，請稍候 1 分鐘後再試。';
+      if (lower.includes('rate limit') || lower.includes('too many requests')) return '操作過於頻繁，請稍候 1 分鐘後再試，或改用上方 Google 一鍵登入。';
       if (lower.includes('for security purposes')) return '基於安全限制，請稍候幾十秒後再重新寄送。';
       if (lower.includes('new password should be different')) return '新密碼不可與目前使用的密碼相同。';
       if (lower.includes('failed to fetch') || lower.includes('network')) return '無法連線至 Supabase 伺服器，請檢查網路狀態或 Project URL 是否正確。';
@@ -11288,6 +11514,7 @@
     }
 
     function setAuthMode(mode, keepAlert = false) {
+      const googleSection = document.getElementById('authGoogleSection');
       const tabs = document.getElementById('authModeTabs');
       const tabLogin = document.getElementById('tabAuthLogin');
       const tabRegister = document.getElementById('tabAuthRegister');
@@ -11305,9 +11532,13 @@
       });
 
       const showTabs = mode === 'login' || mode === 'register';
+      if (googleSection) googleSection.classList.toggle('hidden', !showTabs);
       if (tabs) tabs.classList.toggle('hidden', !showTabs);
       if (tabLogin) tabLogin.classList.toggle('active', mode === 'login');
       if (tabRegister) tabRegister.classList.toggle('active', mode === 'register');
+      ignoredRegisterTypoEmail = '';
+      updateLoginEmailTypoHint();
+      updateRegisterEmailChecks();
     }
 
     function showAuthScreenView(mode = 'login', keepAlert = false) {
@@ -11326,8 +11557,8 @@
 
       if (storageBackend === 'supabase' && currentAuthUser) {
         const fallbackName = (currentAuthUser.email || '').split('@')[0] || '業者帳號';
-        const displayName = (currentVendorStoreName || currentAuthUser.user_metadata?.store_name || fallbackName).trim();
-        currentVendorStoreName = currentVendorStoreName || currentAuthUser.user_metadata?.store_name || '';
+        const displayName = (currentVendorStoreName || currentAuthUser.user_metadata?.store_name || currentAuthUser.user_metadata?.full_name || currentAuthUser.user_metadata?.name || fallbackName).trim();
+        currentVendorStoreName = currentVendorStoreName || currentAuthUser.user_metadata?.store_name || currentAuthUser.user_metadata?.full_name || currentAuthUser.user_metadata?.name || '';
         if (nameEl) nameEl.textContent = displayName;
         if (emailEl) emailEl.textContent = currentAuthUser.email || '';
         if (storeInput) storeInput.value = currentVendorStoreName || '';
@@ -11345,8 +11576,11 @@
       if (appEnteredForUserId === user.id && !document.getElementById('app')?.classList.contains('hidden')) {
         return;
       }
+      if (!isPasswordRecoveryMode) {
+        cleanOAuthUrlParams();
+      }
       currentAuthUser = user;
-      currentVendorStoreName = String(user.user_metadata?.store_name || '').trim();
+      currentVendorStoreName = String(user.user_metadata?.store_name || user.user_metadata?.full_name || user.user_metadata?.name || '').trim();
       storageBackend = 'supabase';
       appEnteredForUserId = user.id;
 
@@ -11477,6 +11711,41 @@
     }
 
     function bindAuthAndAccountEvents() {
+      // Google OAuth Button
+      document.getElementById('btnGoogleOAuth')?.addEventListener('click', handleGoogleSignIn);
+
+      // Email Anti-Typo & Confirmation Live Checks
+      document.getElementById('loginEmail')?.addEventListener('input', updateLoginEmailTypoHint);
+      document.getElementById('loginEmail')?.addEventListener('blur', updateLoginEmailTypoHint);
+      document.getElementById('btnApplyLoginEmailTypo')?.addEventListener('click', () => {
+        const input = document.getElementById('loginEmail');
+        if (pendingLoginEmailTypo && input) {
+          input.value = pendingLoginEmailTypo;
+          updateLoginEmailTypoHint();
+        }
+      });
+
+      document.getElementById('registerEmail')?.addEventListener('input', () => {
+        ignoredRegisterTypoEmail = '';
+        updateRegisterEmailChecks();
+      });
+      document.getElementById('registerEmail')?.addEventListener('blur', updateRegisterEmailChecks);
+      document.getElementById('registerEmailConfirm')?.addEventListener('input', updateRegisterEmailChecks);
+      document.getElementById('btnApplyRegisterEmailTypo')?.addEventListener('click', () => {
+        const input = document.getElementById('registerEmail');
+        const confirmInput = document.getElementById('registerEmailConfirm');
+        if (pendingRegisterEmailTypo && input) {
+          const oldVal = (input.value || '').trim().toLowerCase();
+          input.value = pendingRegisterEmailTypo;
+          if (confirmInput && (confirmInput.value || '').trim().toLowerCase() === oldVal) {
+            confirmInput.value = pendingRegisterEmailTypo;
+          }
+          ignoredRegisterTypoEmail = '';
+          showAuthAlert('');
+          updateRegisterEmailChecks();
+        }
+      });
+
       // Auth Mode Tabs & Links
       document.getElementById('tabAuthLogin')?.addEventListener('click', () => setAuthMode('login'));
       document.getElementById('tabAuthRegister')?.addEventListener('click', () => setAuthMode('register'));
@@ -11571,10 +11840,32 @@
         }
         const storeName = document.getElementById('registerStoreName')?.value?.trim() || '';
         const email = document.getElementById('registerEmail')?.value?.trim() || '';
+        const confirmEmail = document.getElementById('registerEmailConfirm')?.value?.trim() || '';
         const password = document.getElementById('registerPassword')?.value || '';
         const confirmPwd = document.getElementById('registerPasswordConfirm')?.value || '';
         if (!storeName) {
           showAuthAlert('請填寫店家／業者名稱。', 'warning');
+          return;
+        }
+        if (!isValidEmailFormat(email)) {
+          showAuthAlert('請輸入正確格式的 Email 信箱（例如 shop@gmail.com，請勿包含空白）。', 'warning');
+          document.getElementById('registerEmail')?.focus();
+          return;
+        }
+        if (!confirmEmail) {
+          showAuthAlert('請在「再次確認電子信箱 Email」欄位再輸入一次信箱，以防打錯。', 'warning');
+          document.getElementById('registerEmailConfirm')?.focus();
+          return;
+        }
+        if (email.toLowerCase() !== confirmEmail.toLowerCase()) {
+          showAuthAlert('兩次輸入的 Email 不一致，請檢查是否有拼字錯誤！', 'error');
+          document.getElementById('registerEmailConfirm')?.focus();
+          return;
+        }
+        const typo = suggestEmailTypo(email);
+        if (typo && ignoredRegisterTypoEmail !== email.toLowerCase()) {
+          ignoredRegisterTypoEmail = email.toLowerCase();
+          showAuthAlert(`⚠️ 偵測到您的信箱「${email}」可能有拼字錯誤（是否應為 ${typo.suggestedEmail}？）。建議點上方「套用修正」；若確定無誤，請再按一次註冊按鈕。`, 'warning');
           return;
         }
         if (password.length < 6) {
@@ -11588,9 +11879,7 @@
         showAuthAlert('');
         setAuthButtonBusy('btnRegisterSubmit', true, '註冊中…', '註冊帳號並開始使用');
         try {
-          const redirectUrl = (location.origin && location.origin !== 'null')
-            ? `${location.origin}${location.pathname}`
-            : undefined;
+          const redirectUrl = getAuthRedirectUrl();
           const { data, error } = await supabaseClient.auth.signUp({
             email,
             password,
@@ -11770,10 +12059,18 @@
         return;
       }
 
+      const oauthError = extractOAuthErrorFromUrl();
+      if (oauthError) {
+        cleanOAuthUrlParams();
+        showAuthScreenView('login', false);
+        showAuthAlert(`Google 登入未完成：${translateAuthError(oauthError)}`, 'error');
+      }
+
       const urlHasRecovery = /type=recovery/i.test(location.hash || '') || /type=recovery/i.test(location.search || '');
       if (urlHasRecovery) {
         isPasswordRecoveryMode = true;
       }
+      const waitingForOAuthCallback = !urlHasRecovery && hasOAuthCallbackParams();
 
       const { data: listenerData } = supabaseClient.auth.onAuthStateChange(async (event, session) => {
         if (event === 'PASSWORD_RECOVERY') {
@@ -11809,7 +12106,23 @@
           await enterAppForUser(data.session.user);
           return;
         }
-        showAuthScreenView('login', keepAlert);
+        if (waitingForOAuthCallback) {
+          setTimeout(async () => {
+            if (currentAuthUser) return;
+            const retry = await supabaseClient.auth.getSession();
+            if (retry?.data?.session?.user) {
+              await enterAppForUser(retry.data.session.user);
+            } else {
+              cleanOAuthUrlParams();
+              showAuthScreenView('login', false);
+              showAuthAlert('Google 登入驗證逾時或已取消，請再試一次。', 'warning');
+            }
+          }, 4500);
+          return;
+        }
+        if (!oauthError) {
+          showAuthScreenView('login', keepAlert);
+        }
       } catch (err) {
         console.error('Supabase getSession failed', err);
         showAuthScreenView('login', false);
