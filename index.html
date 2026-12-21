@@ -228,6 +228,14 @@
       color: var(--chart-4);
       border: 1px solid color-mix(in srgb, var(--chart-4) 35%, transparent);
     }
+    .badge-decorate {
+      background-color: color-mix(in srgb, #ec4899 15%, transparent);
+      color: #db2777;
+      border: 1px solid color-mix(in srgb, #ec4899 34%, transparent);
+    }
+    html.dark .badge-decorate {
+      color: #f472b6;
+    }
     .baking-day-card {
       background-color: var(--card);
       border: 1px solid var(--card-border);
@@ -758,6 +766,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <span class="px-1.5 py-0.5 rounded badge-prep">🥣 備料／靜置</span>
             <span class="px-1.5 py-0.5 rounded badge-bake">🔥 烘烤製作</span>
+            <span class="px-1.5 py-0.5 rounded badge-decorate">🎨 烤後裝飾</span>
             <span class="px-1.5 py-0.5 rounded badge-info">📦 包裝／組裝</span>
             <span class="px-1.5 py-0.5 rounded badge-muted">📝 其他</span>
           </div>
@@ -1844,6 +1853,7 @@
             <select id="btType" class="input-ctrl w-full px-2.5 py-2 rounded-lg cursor-pointer">
               <option value="bake">🔥 烘烤製作</option>
               <option value="prep">🥣 備料／麵糊靜置</option>
+              <option value="decorate">🎨 烤後裝飾</option>
               <option value="pack">📦 包裝／禮袋組裝</option>
               <option value="other">📝 其他工作</option>
             </select>
@@ -1859,12 +1869,12 @@
           <select id="btSkuSelect" class="input-ctrl w-full px-2.5 py-2 rounded-lg cursor-pointer">
             <option value="">— 不關聯庫存（自由填寫工作）—</option>
           </select>
-          <p class="text-[11px] text-[var(--muted-foreground)] mt-1">選擇商品後會自動帶入名稱與最佳賞味天數，烘烤完成時可自動加回庫存</p>
+          <p class="text-[11px] text-[var(--muted-foreground)] mt-1">選擇商品後會自動帶入名稱與最佳賞味天數，最後一步完成時可自動加回庫存</p>
         </div>
 
         <div>
           <label class="block text-[var(--muted-foreground)] mb-1">工作名稱／品項 *</label>
-          <input id="btTitle" type="text" placeholder="例：費南雪、聖誕曲奇、整理包材..." class="input-ctrl w-full px-2.5 py-2 rounded-lg" required />
+          <input id="btTitle" type="text" placeholder="例：費南雪、聖誕曲奇、糖霜餅乾..." class="input-ctrl w-full px-2.5 py-2 rounded-lg" required />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -1878,31 +1888,36 @@
           </div>
         </div>
 
-        <!-- Overnight / Cross-day Resting Helper (shown when adding a bake task) -->
+        <!-- Overnight / Cross-day Resting & Post-bake Decoration Helper -->
         <div id="btOvernightBox" class="surface-subtle rounded-xl p-3 space-y-2">
           <label class="flex items-start gap-2 cursor-pointer select-none">
             <input id="btNeedPrepDay" type="checkbox" class="accent-[var(--primary)] w-4 h-4 mt-0.5 cursor-pointer" />
             <div>
-              <div class="font-semibold text-[var(--foreground)]">跨天行程：需要提前備料／靜置麵糊・麵糰</div>
-              <div class="text-[11px] text-[var(--muted-foreground)]">例如費南雪麵糊或餅乾麵糰靜置一晚，系統會自動在前一天建立關聯的「🥣 備料／靜置」卡（不重複入庫）</div>
+              <div class="font-semibold text-[var(--foreground)]">跨天行程：提前備料靜置 ／ 烤後裝飾一天</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">可自動排入前一天「🥣 備料／靜置」或烤後隔天「🎨 烤後裝飾」（若有烤後裝飾，將在裝飾完成後才自動入庫）</div>
             </div>
           </label>
           <div id="btOvernightDetails" class="hidden pt-2 border-t border-[var(--card-border)] space-y-2">
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[var(--muted-foreground)] mb-1">提前天數</label>
-                <select id="btPrepOffsetDays" class="input-ctrl w-full px-2 py-1.5 rounded-lg cursor-pointer">
-                  <option value="1">提前 1 天（靜置一晚）</option>
-                  <option value="2">提前 2 天</option>
-                  <option value="3">提前 3 天</option>
-                </select>
-              </div>
-              <div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">跨天行程模式</label>
+              <select id="btPrepOffsetDays" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <option value="prep_1">提前 1 天（靜置一晚）</option>
+                <option value="prep_2">提前 2 天（備料／靜置）</option>
+                <option value="decorate_1">烤後裝飾 1 天（烤完隔天裝飾才算完成）</option>
+                <option value="prep_1_decorate_1">提前 1 天靜置 ＋ 烤後裝飾 1 天（共 3 天）</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div id="btPrepLabelWrap">
                 <label class="block text-[var(--muted-foreground)] mb-1">前一天備料說明</label>
                 <input id="btPrepLabel" type="text" value="打麵糊／麵糰並冷藏靜置" class="input-ctrl w-full px-2 py-1.5 rounded-lg" />
               </div>
+              <div id="btDecorateLabelWrap" class="hidden">
+                <label class="block text-[var(--muted-foreground)] mb-1">隔天裝飾說明</label>
+                <input id="btDecorateLabel" type="text" value="裝飾／淋面／擠花定型" class="input-ctrl w-full px-2 py-1.5 rounded-lg" />
+              </div>
             </div>
-            <div id="btOvernightPreview" class="text-[11px] px-2.5 py-1.5 rounded-lg badge-prep"></div>
+            <div id="btOvernightPreview" class="text-[11px] px-2.5 py-1.5 rounded-lg badge-prep leading-relaxed"></div>
           </div>
         </div>
 
@@ -1911,7 +1926,7 @@
           <input id="btAutoAddStock" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4 mt-0.5 cursor-pointer" />
           <div>
             <div class="font-medium text-[var(--foreground)]">勾選「已完成」時自動加回商品庫存</div>
-            <div class="text-[11px] text-[var(--muted-foreground)]">會自動以烘烤日計算最佳賞味期限並建立庫存批次；取消勾選時也會自動撤銷</div>
+            <div id="btAutoAddStockDesc" class="text-[11px] text-[var(--muted-foreground)]">會自動以烘烤日計算最佳賞味期限並建立庫存批次；取消勾選時也會自動撤銷</div>
           </div>
         </label>
 
@@ -2183,10 +2198,11 @@
     ];
 
     const BAKING_TASK_TYPES = {
-      prep:  { label: '備料／靜置', icon: '🥣', badgeClass: 'badge-prep', defaultAutoAdd: false },
-      bake:  { label: '烘烤製作',   icon: '🔥', badgeClass: 'badge-bake', defaultAutoAdd: true },
-      pack:  { label: '包裝／組裝', icon: '📦', badgeClass: 'badge-info', defaultAutoAdd: false },
-      other: { label: '其他工作',   icon: '📝', badgeClass: 'badge-muted', defaultAutoAdd: false }
+      prep:     { label: '備料／靜置', icon: '🥣', badgeClass: 'badge-prep', defaultAutoAdd: false },
+      bake:     { label: '烘烤製作',   icon: '🔥', badgeClass: 'badge-bake', defaultAutoAdd: true },
+      decorate: { label: '烤後裝飾',   icon: '🎨', badgeClass: 'badge-decorate', defaultAutoAdd: true },
+      pack:     { label: '包裝／組裝', icon: '📦', badgeClass: 'badge-info', defaultAutoAdd: false },
+      other:    { label: '其他工作',   icon: '📝', badgeClass: 'badge-muted', defaultAutoAdd: false }
     };
 
     let state = {
@@ -7313,7 +7329,7 @@
             const done = t.status === 'done';
             return `
               <div class="flex items-center justify-between gap-2 text-xs ${done ? 'opacity-65 line-through' : ''}">
-                <span class="truncate">${i + 1}. ${meta.icon} ${escapeHtml(t.title)}${t.qty > 0 && t.type === 'bake' ? ` ×${t.qty}` : ''}</span>
+                <span class="truncate">${i + 1}. ${meta.icon} ${escapeHtml(t.title)}${t.qty > 0 && (t.type === 'bake' || t.type === 'decorate') ? ` ×${t.qty}` : ''}</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 ${done ? 'badge-success' : meta.badgeClass}">${done ? '已完成' : meta.label}</span>
               </div>
             `;
@@ -7516,13 +7532,13 @@
           const shelfDays = (task.shelfLifeDays !== null && task.shelfLifeDays !== undefined && task.shelfLifeDays !== '')
             ? Math.max(0, parseInt(task.shelfLifeDays, 10) || 0)
             : Math.max(0, parseInt(inv?.shelfLifeDays, 10) || 0);
-          const bakedDate = task.date || getLocalDateStr();
+          const bakedDate = task.bakedDate || task.date || getLocalDateStr();
           const expireDate = shelfDays > 0 ? addDaysDateStr(bakedDate, shelfDays) : '';
           const batchId = addStockBatch(task.skuKey, addQty, {
             bakedDate,
             expireDate,
             shelfLifeDays: shelfDays,
-            note: '烘焙排程完成入庫',
+            note: task.type === 'decorate' ? '烤後裝飾完成入庫' : '烘焙排程完成入庫',
             sourceTaskId: task.id
           });
           task.stockAdded = true;
@@ -7598,10 +7614,17 @@
         }
       }
 
-      // Sum planned unfinished bake qty by skuKey
+      // Sum planned unfinished production qty by skuKey (if a cross-day group has a decorate final step, count decorate instead of bake to avoid double-counting)
+      const groupsWithDecorate = new Set(
+        (state.bakingTasks || []).filter(t => t.groupId && t.type === 'decorate').map(t => t.groupId)
+      );
       const plannedBySku = {};
       for (const t of state.bakingTasks || []) {
-        if (t.status === 'done' || t.type !== 'bake' || !t.skuKey) continue;
+        if (t.status === 'done' || !t.skuKey) continue;
+        const isFinalProductionTask =
+          t.type === 'decorate' ||
+          (t.type === 'bake' && !(t.groupId && groupsWithDecorate.has(t.groupId)));
+        if (!isFinalProductionTask) continue;
         plannedBySku[t.skuKey] = (plannedBySku[t.skuKey] || 0) + (Math.max(0, Number(t.qty) || 0));
       }
 
@@ -7697,7 +7720,7 @@
         const taskChips = dayTasks.slice(0, 4).map(t => {
           const meta = BAKING_TASK_TYPES[t.type] || BAKING_TASK_TYPES.other;
           const isDone = t.status === 'done';
-          const qtyTxt = t.qty > 0 && t.type === 'bake' ? ` ×${t.qty}` : '';
+          const qtyTxt = t.qty > 0 && (t.type === 'bake' || t.type === 'decorate') ? ` ×${t.qty}` : '';
           return `<div class="cal-chip ${isDone ? 'badge-success opacity-65 line-through' : meta.badgeClass}" title="${escapeHtml(`${meta.label}｜${t.title}${qtyTxt}`)}">${isDone ? '✓ ' : `${meta.icon} `}${escapeHtml(t.title)}${qtyTxt}</div>`;
         }).join('');
         const moreTxt = dayTasks.length > 4
@@ -7781,8 +7804,10 @@
           const shelfDays = (t.shelfLifeDays !== null && t.shelfLifeDays !== undefined && t.shelfLifeDays !== '')
             ? Math.max(0, parseInt(t.shelfLifeDays, 10) || 0)
             : Math.max(0, parseInt(inv?.shelfLifeDays, 10) || 0);
-          const expectedExpire = shelfDays > 0 ? addDaysDateStr(t.date, shelfDays) : '';
+          const baseBakeDate = t.bakedDate || t.date;
+          const expectedExpire = shelfDays > 0 ? addDaysDateStr(baseBakeDate, shelfDays) : '';
           const globalAutoAdd = state.settings?.autoAddStockOnBakeDone !== false;
+          const hasNextDecorate = partners.some(p => p.type === 'decorate' && p.date >= t.date);
 
           // Linked cross-day badges
           const partnerHtml = partners.map(p => {
@@ -7793,7 +7818,7 @@
               : `↳ 跨天銜接 ${p.date.slice(5)} ${pMeta.icon}${pMeta.label}`;
             const cls = p.date < t.date
               ? (pDone ? 'badge-success' : 'badge-warning')
-              : 'badge-prep';
+              : (p.type === 'decorate' ? 'badge-decorate' : 'badge-prep');
             return `<button type="button" data-jump-baking-date="${escapeHtml(p.date)}" class="btn-jump-baking-date px-1.5 py-0.5 rounded text-[11px] font-medium cursor-pointer hover:opacity-80 ${cls}" title="點擊跳至 ${p.date}">${escapeHtml(relLabel)}</button>`;
           }).join('');
 
@@ -7803,6 +7828,8 @@
             stockChip = `<span class="px-1.5 py-0.5 rounded badge-success text-[11px] font-mono">已入庫 +${t.stockAddedQty}${expectedExpire ? ` · 賞味至 ${expectedExpire.slice(5)}` : ''}</span>`;
           } else if (globalAutoAdd && t.autoAddStock && t.skuKey && t.qty > 0 && !isDone) {
             stockChip = `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-[11px]">完成自動入庫 +${t.qty}${expectedExpire ? `（賞味至 ${expectedExpire.slice(5)}）` : ''}</span>`;
+          } else if (t.type === 'bake' && hasNextDecorate && !t.autoAddStock && t.skuKey) {
+            stockChip = `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-[11px]">烤完待裝飾，裝飾完成才入庫</span>`;
           }
 
           return `
@@ -7961,30 +7988,63 @@
       }
     }
 
+    function parseCrossDayMode(modeStr) {
+      const m = String(modeStr || 'prep_1');
+      if (m === 'decorate_1') return { prepDays: 0, decorateDays: 1 };
+      if (m === 'prep_1_decorate_1') return { prepDays: 1, decorateDays: 1 };
+      if (m === 'prep_2' || m === '2') return { prepDays: 2, decorateDays: 0 };
+      return { prepDays: 1, decorateDays: 0 };
+    }
+
     function updateBakingModalDynamicFields() {
       const isEdit = Boolean(document.getElementById('editBakingTaskId').value);
       const type = document.getElementById('btType').value;
       const skuKey = document.getElementById('btSkuSelect').value;
-      const needPrep = document.getElementById('btNeedPrepDay').checked;
+      const needCrossDay = document.getElementById('btNeedPrepDay').checked;
       const dateStr = document.getElementById('btDate').value || getLocalDateStr();
-      const offsetDays = parseInt(document.getElementById('btPrepOffsetDays').value, 10) || 1;
-      const prepLabel = document.getElementById('btPrepLabel').value.trim() || '備料／靜置麵糊';
+      const modeVal = document.getElementById('btPrepOffsetDays').value || 'prep_1';
+      const { prepDays, decorateDays } = parseCrossDayMode(modeVal);
+      const prepLabel = document.getElementById('btPrepLabel').value.trim() || '打麵糊／麵糰並冷藏靜置';
+      const decorateLabel = (document.getElementById('btDecorateLabel')?.value || '').trim() || '裝飾／淋面／擠花定型';
       const title = document.getElementById('btTitle').value.trim() || '此品項';
 
       const overnightBox = document.getElementById('btOvernightBox');
       const overnightDetails = document.getElementById('btOvernightDetails');
+      const prepLabelWrap = document.getElementById('btPrepLabelWrap');
+      const decLabelWrap = document.getElementById('btDecorateLabelWrap');
       const previewEl = document.getElementById('btOvernightPreview');
       const shelfWrap = document.getElementById('btShelfLifeWrap');
       const autoAddWrap = document.getElementById('btAutoAddStockWrap');
+      const autoAddDesc = document.getElementById('btAutoAddStockDesc');
 
       if (overnightBox) overnightBox.classList.toggle('hidden', isEdit || type !== 'bake');
-      if (overnightDetails) overnightDetails.classList.toggle('hidden', !needPrep);
-      if (shelfWrap) shelfWrap.classList.toggle('hidden', type !== 'bake');
+      if (overnightDetails) overnightDetails.classList.toggle('hidden', !needCrossDay);
+      if (prepLabelWrap) prepLabelWrap.classList.toggle('hidden', prepDays === 0);
+      if (decLabelWrap) decLabelWrap.classList.toggle('hidden', decorateDays === 0);
+      if (shelfWrap) shelfWrap.classList.toggle('hidden', type !== 'bake' && type !== 'decorate');
       if (autoAddWrap) autoAddWrap.classList.toggle('hidden', !skuKey || type === 'prep');
 
-      if (previewEl && !isEdit && type === 'bake' && needPrep) {
-        const prepDate = addDaysDateStr(dateStr, -offsetDays);
-        previewEl.textContent = `將自動建立兩張關聯卡：① ${prepDate}（${getWeekdayZh(prepDate)}）🥣 ${title}（${prepLabel}）→ ② ${dateStr}（${getWeekdayZh(dateStr)}）🔥 ${title}`;
+      if (autoAddDesc) {
+        if (!isEdit && type === 'bake' && needCrossDay && decorateDays > 0) {
+          autoAddDesc.textContent = '因包含「烤後裝飾」，將在隔天「🎨 烤後裝飾」勾選已完成時才自動入庫（賞味期仍從烘烤日起算）';
+        } else {
+          autoAddDesc.textContent = '會自動以烘烤日計算最佳賞味期限並建立庫存批次；取消勾選時也會自動撤銷';
+        }
+      }
+
+      if (previewEl && !isEdit && type === 'bake' && needCrossDay) {
+        const steps = [];
+        if (prepDays > 0) {
+          const prepDate = addDaysDateStr(dateStr, -prepDays);
+          steps.push(`${prepDate}（${getWeekdayZh(prepDate)}）🥣 ${title}（${prepLabel}）`);
+        }
+        steps.push(`${dateStr}（${getWeekdayZh(dateStr)}）🔥 ${title}${decorateDays > 0 ? '（烘烤完成不入庫）' : ''}`);
+        if (decorateDays > 0) {
+          const decDate = addDaysDateStr(dateStr, decorateDays);
+          steps.push(`${decDate}（${getWeekdayZh(decDate)}）🎨 ${title}（${decorateLabel}，完成後入庫）`);
+        }
+        const nums = ['①', '②', '③'];
+        previewEl.textContent = `將自動建立 ${steps.length} 張關聯卡：` + steps.map((s, i) => `${nums[i] || (i + 1) + '.'} ${s}`).join(' → ');
       }
     }
 
@@ -8029,11 +8089,13 @@
           document.getElementById('btTitle').value = opts.title || '';
           document.getElementById('btShelfLifeDays').value = '';
         }
-        document.getElementById('btQty').value = opts.qty ?? (type === 'bake' ? 12 : 0);
-        document.getElementById('btAutoAddStock').checked = type === 'bake';
+        document.getElementById('btQty').value = opts.qty ?? ((type === 'bake' || type === 'decorate') ? 12 : 0);
+        document.getElementById('btAutoAddStock').checked = (type === 'bake' || type === 'decorate');
         document.getElementById('btNeedPrepDay').checked = false;
-        document.getElementById('btPrepOffsetDays').value = '1';
+        document.getElementById('btPrepOffsetDays').value = 'prep_1';
         document.getElementById('btPrepLabel').value = '打麵糊／麵糰並冷藏靜置';
+        const decEl = document.getElementById('btDecorateLabel');
+        if (decEl) decEl.value = '裝飾／淋面／擠花定型';
         document.getElementById('btNote').value = '';
       }
 
@@ -9933,7 +9995,7 @@
         }
         updateBakingModalDynamicFields();
       };
-      ['btNeedPrepDay', 'btDate', 'btPrepOffsetDays', 'btPrepLabel', 'btTitle'].forEach(id => {
+      ['btNeedPrepDay', 'btDate', 'btPrepOffsetDays', 'btPrepLabel', 'btDecorateLabel', 'btTitle'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           el.onchange = updateBakingModalDynamicFields;
@@ -9986,12 +10048,16 @@
           return;
         }
 
-        // Create new task (and optional linked overnight prep task!)
-        const needPrep = type === 'bake' && document.getElementById('btNeedPrepDay').checked;
-        const groupId = needPrep ? genUid() : '';
-        if (needPrep) {
-          const offsetDays = Math.max(1, parseInt(document.getElementById('btPrepOffsetDays').value, 10) || 1);
-          const prepDate = addDaysDateStr(date, -offsetDays);
+        // Create new task (and optional linked pre-bake resting and/or post-bake decoration tasks!)
+        const needCrossDay = type === 'bake' && document.getElementById('btNeedPrepDay').checked;
+        const { prepDays, decorateDays } = needCrossDay
+          ? parseCrossDayMode(document.getElementById('btPrepOffsetDays').value)
+          : { prepDays: 0, decorateDays: 0 };
+        const hasLinkedSteps = needCrossDay && (prepDays > 0 || decorateDays > 0);
+        const groupId = hasLinkedSteps ? genUid() : '';
+
+        if (needCrossDay && prepDays > 0) {
+          const prepDate = addDaysDateStr(date, -prepDays);
           const prepLabel = document.getElementById('btPrepLabel').value.trim() || '打麵糊／麵糰並冷藏靜置';
           state.bakingTasks.push({
             id: genUid(),
@@ -10016,6 +10082,8 @@
           normalizeDayTaskOrder(prepDate);
         }
 
+        // If post-bake decoration exists, decoration is the final step that triggers autoAddStock!
+        const bakeAutoAdd = (needCrossDay && decorateDays > 0) ? false : autoAddStock;
         state.bakingTasks.push({
           id: genUid(),
           groupId,
@@ -10028,7 +10096,7 @@
           skuVariant: inv ? (inv.variant || '') : '',
           qty,
           status: 'todo',
-          autoAddStock,
+          autoAddStock: bakeAutoAdd,
           stockAdded: false,
           stockAddedQty: 0,
           stockAddedBatchId: '',
@@ -10038,17 +10106,48 @@
         });
         normalizeDayTaskOrder(date);
 
+        if (needCrossDay && decorateDays > 0) {
+          const decDate = addDaysDateStr(date, decorateDays);
+          const decLabel = (document.getElementById('btDecorateLabel')?.value || '').trim() || '裝飾／淋面／擠花定型';
+          state.bakingTasks.push({
+            id: genUid(),
+            groupId,
+            date: decDate,
+            bakedDate: date,
+            order: getBakingTasksForDate(decDate).length,
+            type: 'decorate',
+            title: `${title}（${decLabel}）`,
+            skuKey,
+            skuName: inv ? inv.name : '',
+            skuVariant: inv ? (inv.variant || '') : '',
+            qty,
+            status: 'todo',
+            autoAddStock,
+            stockAdded: false,
+            stockAddedQty: 0,
+            stockAddedBatchId: '',
+            shelfLifeDays,
+            note,
+            completedAt: ''
+          });
+          normalizeDayTaskOrder(decDate);
+        }
+
         document.getElementById('bakingTaskModal').classList.add('hidden');
         uiState.bakingSelectedDate = date;
         uiState.bakingWeekStart = getWeekStartDateStr(date);
         saveState();
         renderAll();
-        showToast(
-          needPrep
-            ? `已建立跨天排程：前一天「備料／靜置」＋ ${date}「${title}」`
-            : `已將「${title}」排入 ${date}`,
-          'success'
-        );
+
+        let toastMsg = `已將「${title}」排入 ${date}`;
+        if (needCrossDay && prepDays > 0 && decorateDays > 0) {
+          toastMsg = `已建立 3 天跨天排程：提前靜置 → ${date} 烘烤 → 隔天烤後裝飾（裝飾完成入庫）`;
+        } else if (needCrossDay && decorateDays > 0) {
+          toastMsg = `已建立跨天排程：${date} 烘烤 ＋ 隔天「🎨 烤後裝飾」（裝飾完成後自動入庫）`;
+        } else if (needCrossDay && prepDays > 0) {
+          toastMsg = `已建立跨天排程：提前 ${prepDays} 天「🥣 備料／靜置」＋ ${date}「${title}」`;
+        }
+        showToast(toastMsg, 'success');
       };
 
       // Restock Modal events
