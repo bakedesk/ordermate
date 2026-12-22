@@ -1977,6 +1977,55 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: CONFIRM ACTUAL BAKED YIELD FOR STOCK-IN ==================== -->
+  <div id="bakeCompleteModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="surface-card rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <div>
+          <h3 id="bakeCompleteModalTitle" class="text-sm font-bold">確認出爐入庫數量</h3>
+          <p id="bakeCompleteModalSub" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">-</p>
+        </div>
+        <button id="btnCloseBakeCompleteModal" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-lg leading-none cursor-pointer px-1">&times;</button>
+      </div>
+      <form id="bakeCompleteForm" class="p-4 space-y-3 overflow-y-auto text-xs">
+        <input type="hidden" id="bcTaskId" />
+        <input type="hidden" id="bcMode" value="complete" />
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">本次真實出爐／完成數量（份／顆）*</label>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-bc-delta="-1" class="btn-bc-step btn-secondary px-2.5 py-2 rounded-lg font-mono cursor-pointer">-1</button>
+            <input id="bcActualQty" type="number" min="0" value="12" class="input-ctrl flex-1 text-center text-base font-bold px-2.5 py-1.5 rounded-lg font-mono" required />
+            <button type="button" data-bc-delta="1" class="btn-bc-step btn-secondary px-2.5 py-2 rounded-lg font-mono cursor-pointer">+1</button>
+            <button type="button" data-bc-delta="2" class="btn-bc-step btn-secondary px-2 py-2 rounded-lg font-mono cursor-pointer">+2</button>
+            <button type="button" data-bc-delta="5" class="btn-bc-step btn-secondary px-2 py-2 rounded-lg font-mono cursor-pointer">+5</button>
+          </div>
+          <div id="bcDiffHint" class="text-[11px] mt-1.5 text-[var(--muted-foreground)]"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">出爐日期</label>
+            <input id="bcBakedDate" type="date" class="input-ctrl w-full px-2.5 py-2 rounded-lg font-mono" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">最佳賞味期限（選填）</label>
+            <input id="bcExpireDate" type="date" class="input-ctrl w-full px-2.5 py-2 rounded-lg font-mono" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">入庫批次備註（選填）</label>
+          <input id="bcNote" type="text" placeholder="例：多出 3 顆、完整密封常溫保存" class="input-ctrl w-full px-2.5 py-2 rounded-lg" />
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btnCancelBakeCompleteModal" class="btn-secondary px-3.5 py-2 rounded-lg cursor-pointer">取消</button>
+          <button id="btnSubmitBakeComplete" type="submit" class="btn-primary px-4 py-2 rounded-lg font-medium cursor-pointer">確認完成並入庫</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: RESTOCK WITH EXPIRY DATE ==================== -->
   <div id="restockModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
     <div class="surface-card rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
@@ -7551,38 +7600,199 @@
       showToast(`已將「${task.title}」順延至 ${nextDate}`, 'info');
     }
 
-    function toggleBakingTaskDone(taskId) {
+    function updateBakeCompleteDiffHint() {
+      const taskId = document.getElementById('bcTaskId')?.value || '';
+      const task = (state.bakingTasks || []).find(t => t.id === taskId);
+      const hintEl = document.getElementById('bcDiffHint');
+      if (!hintEl || !task) return;
+      const planned = Math.max(0, Math.round(Number(task.qty) || 0));
+      const actual = Math.max(0, parseInt(document.getElementById('bcActualQty').value, 10) || 0);
+      if (actual === 0) {
+        hintEl.innerHTML = `<span class="text-[var(--warning)]">輸入 0 代表僅標記此工作完成，不會增加庫存</span>`;
+      } else if (planned > 0 && actual > planned) {
+        hintEl.innerHTML = `<span class="text-[var(--success)] font-medium">比原訂計畫（${planned} 份）多做 +${actual - planned} 份，將以實際 ${actual} 份入庫 🎉</span>`;
+      } else if (planned > 0 && actual < planned) {
+        hintEl.innerHTML = `<span class="text-[var(--warning)] font-medium">比原訂計畫（${planned} 份）少 ${planned - actual} 份，將以實際 ${actual} 份入庫</span>`;
+      } else {
+        hintEl.textContent = planned > 0
+          ? `與原訂計畫相同（${planned} 份），按 Enter 即可直接確認入庫`
+          : `將把 ${actual} 份直接加入商品庫存`;
+      }
+    }
+
+    function openBakeCompleteModal(taskId, mode = 'complete') {
+      const task = (state.bakingTasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      const inv = task.skuKey ? state.inventory[task.skuKey] : null;
+      const skuLabel = inv ? formatSkuLabel(inv.name, inv.variant) : (task.title || '');
+      const shelfDays = (task.shelfLifeDays !== null && task.shelfLifeDays !== undefined && task.shelfLifeDays !== '')
+        ? Math.max(0, parseInt(task.shelfLifeDays, 10) || 0)
+        : Math.max(0, parseInt(inv?.shelfLifeDays, 10) || 0);
+      const existingBatch = (mode === 'edit_stock' && task.stockAddedBatchId && Array.isArray(inv?.batches))
+        ? inv.batches.find(b => b.id === task.stockAddedBatchId)
+        : null;
+
+      const defaultQty = mode === 'edit_stock'
+        ? Math.max(0, Math.round(Number(task.stockAddedQty) || 0))
+        : Math.max(0, Math.round(Number(task.qty) || 0));
+      const bakedDate = existingBatch?.bakedDate || task.bakedDate || task.date || getLocalDateStr();
+      const expireDate = existingBatch
+        ? (existingBatch.expireDate || '')
+        : (shelfDays > 0 ? addDaysDateStr(bakedDate, shelfDays) : '');
+      const defaultNote = existingBatch?.note
+        || (task.type === 'decorate' ? '烤後裝飾完成入庫' : '烘焙排程完成入庫');
+
+      document.getElementById('bcTaskId').value = task.id;
+      document.getElementById('bcMode').value = mode;
+      document.getElementById('bakeCompleteModalTitle').textContent =
+        mode === 'edit_stock' ? '修改本次實際入庫數量' : '確認出爐入庫數量';
+      document.getElementById('bakeCompleteModalSub').textContent =
+        `${skuLabel}（原訂計畫 ${task.qty || 0} 份 · 目前庫存 ${inv?.stock ?? 0} 份）`;
+      document.getElementById('bcActualQty').value = defaultQty;
+      document.getElementById('bcBakedDate').value = bakedDate;
+      document.getElementById('bcExpireDate').value = expireDate;
+      document.getElementById('bcNote').value = defaultNote;
+      document.getElementById('btnSubmitBakeComplete').textContent =
+        mode === 'edit_stock' ? '更新實際入庫數量' : '確認完成並入庫';
+
+      updateBakeCompleteDiffHint();
+      document.getElementById('bakeCompleteModal').classList.remove('hidden');
+      const inp = document.getElementById('bcActualQty');
+      inp.focus();
+      if (typeof inp.select === 'function') inp.select();
+    }
+
+    function applyBakeCompleteSubmit(taskId, opts = {}) {
+      const task = (state.bakingTasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      const mode = opts.mode || 'complete';
+      const actualQty = Math.max(0, Math.round(Number(opts.actualQty) || 0));
+      const inv = task.skuKey ? state.inventory[task.skuKey] : null;
+      const shelfDays = (task.shelfLifeDays !== null && task.shelfLifeDays !== undefined && task.shelfLifeDays !== '')
+        ? Math.max(0, parseInt(task.shelfLifeDays, 10) || 0)
+        : Math.max(0, parseInt(inv?.shelfLifeDays, 10) || 0);
+      const bakedDate = String(opts.bakedDate || task.bakedDate || task.date || getLocalDateStr()).trim();
+      const expireDate = opts.expireDate !== undefined
+        ? String(opts.expireDate || '').trim()
+        : (shelfDays > 0 ? addDaysDateStr(bakedDate, shelfDays) : '');
+      const note = String(opts.note ?? (task.type === 'decorate' ? '烤後裝飾完成入庫' : '烘焙排程完成入庫')).trim();
+
+      if (mode === 'edit_stock') {
+        const oldQty = task.stockAdded ? Math.max(0, Math.round(Number(task.stockAddedQty) || 0)) : 0;
+        const delta = actualQty - oldQty;
+        if (task.skuKey) {
+          if (!state.inventory[task.skuKey]) {
+            const parsed = parseSkuKey(task.skuKey);
+            state.inventory[task.skuKey] = { name: parsed.name, variant: parsed.variant, code: '', stock: 0, threshold: 5 };
+          }
+          const targetInv = state.inventory[task.skuKey];
+          const existingBatch = (task.stockAddedBatchId && Array.isArray(targetInv.batches))
+            ? targetInv.batches.find(b => b.id === task.stockAddedBatchId)
+            : null;
+          if (existingBatch) {
+            existingBatch.bakedDate = bakedDate;
+            existingBatch.expireDate = expireDate;
+            existingBatch.note = note;
+            if (delta > 0) {
+              existingBatch.qty += delta;
+              targetInv.stock = Math.max(0, Math.round(Number(targetInv.stock) || 0)) + delta;
+              normalizeInventoryBatches(targetInv);
+            } else if (delta < 0) {
+              removeStockFromBatchOrTotal(task.skuKey, existingBatch.id, -delta);
+            } else {
+              normalizeInventoryBatches(targetInv);
+            }
+            if (actualQty === 0) {
+              task.stockAdded = false;
+              task.stockAddedQty = 0;
+              task.stockAddedBatchId = '';
+              task.stockAddedExpireDate = '';
+            } else {
+              task.stockAdded = true;
+              task.stockAddedQty = actualQty;
+              task.stockAddedExpireDate = expireDate;
+            }
+          } else {
+            if (delta > 0) {
+              const newBatchId = addStockBatch(task.skuKey, delta, {
+                bakedDate, expireDate, shelfLifeDays: shelfDays, note, sourceTaskId: task.id
+              });
+              task.stockAdded = true;
+              task.stockAddedQty = actualQty;
+              if (!task.stockAddedBatchId) task.stockAddedBatchId = newBatchId;
+              task.stockAddedExpireDate = expireDate;
+            } else if (delta < 0) {
+              removeStockFromBatchOrTotal(task.skuKey, '', -delta);
+              task.stockAdded = actualQty > 0;
+              task.stockAddedQty = actualQty;
+              if (actualQty === 0) {
+                task.stockAddedBatchId = '';
+                task.stockAddedExpireDate = '';
+              }
+            }
+          }
+        }
+        saveState();
+        renderAll();
+        const deltaTxt = delta === 0 ? '數量不變' : (delta > 0 ? `庫存 +${delta}` : `庫存 ${delta}`);
+        showToast(`已更新「${task.title}」實收數量為 ${actualQty} 份（${deltaTxt}）`, 'success');
+        return;
+      }
+
+      // Standard completion flow with confirmed actual yield
+      task.status = 'done';
+      task.completedAt = getLocalDateTimeStr();
+      let stockMsg = '';
+      if (actualQty > 0 && task.skuKey) {
+        const batchId = addStockBatch(task.skuKey, actualQty, {
+          bakedDate,
+          expireDate,
+          shelfLifeDays: shelfDays,
+          note,
+          sourceTaskId: task.id
+        });
+        task.stockAdded = true;
+        task.stockAddedQty = actualQty;
+        task.stockAddedBatchId = batchId;
+        task.stockAddedExpireDate = expireDate;
+        const planned = Math.round(Number(task.qty) || 0);
+        const diffNote = (planned > 0 && actualQty !== planned)
+          ? `（原訂 ${planned}，${actualQty > planned ? `多做 +${actualQty - planned}` : `少 ${planned - actualQty}`}）`
+          : '';
+        stockMsg = `，實收入庫 +${actualQty} 份${diffNote}${expireDate ? `·賞味至 ${expireDate.slice(5)}` : ''}`;
+      } else {
+        task.stockAdded = false;
+        task.stockAddedQty = 0;
+        task.stockAddedBatchId = '';
+        task.stockAddedExpireDate = '';
+      }
+      saveState();
+      renderAll();
+      showToast(`已完成「${task.title}」${stockMsg}`, 'success');
+    }
+
+    function toggleBakingTaskDone(taskId, opts = {}) {
       const task = (state.bakingTasks || []).find(t => t.id === taskId);
       if (!task) return;
       const globalAutoAdd = state.settings?.autoAddStockOnBakeDone !== false;
 
       if (task.status !== 'done') {
+        if (globalAutoAdd && task.autoAddStock && task.skuKey && !task.stockAdded) {
+          if (!opts.skipModal && document.getElementById('bakeCompleteModal')) {
+            openBakeCompleteModal(taskId, 'complete');
+            return;
+          }
+          applyBakeCompleteSubmit(taskId, {
+            mode: 'complete',
+            actualQty: opts.actualQty !== undefined ? opts.actualQty : (Number(task.qty) || 0)
+          });
+          return;
+        }
         task.status = 'done';
         task.completedAt = getLocalDateTimeStr();
-        let stockMsg = '';
-        if (globalAutoAdd && task.autoAddStock && task.skuKey && (Number(task.qty) || 0) > 0 && !task.stockAdded) {
-          const addQty = Math.round(Number(task.qty) || 0);
-          const inv = state.inventory[task.skuKey];
-          const shelfDays = (task.shelfLifeDays !== null && task.shelfLifeDays !== undefined && task.shelfLifeDays !== '')
-            ? Math.max(0, parseInt(task.shelfLifeDays, 10) || 0)
-            : Math.max(0, parseInt(inv?.shelfLifeDays, 10) || 0);
-          const bakedDate = task.bakedDate || task.date || getLocalDateStr();
-          const expireDate = shelfDays > 0 ? addDaysDateStr(bakedDate, shelfDays) : '';
-          const batchId = addStockBatch(task.skuKey, addQty, {
-            bakedDate,
-            expireDate,
-            shelfLifeDays: shelfDays,
-            note: task.type === 'decorate' ? '烤後裝飾完成入庫' : '烘焙排程完成入庫',
-            sourceTaskId: task.id
-          });
-          task.stockAdded = true;
-          task.stockAddedQty = addQty;
-          task.stockAddedBatchId = batchId;
-          stockMsg = `，已自動入庫 +${addQty} 份${expireDate ? `（賞味至 ${expireDate.slice(5)}）` : ''}`;
-        }
         saveState();
         renderAll();
-        showToast(`已完成「${task.title}」${stockMsg}`, 'success');
+        showToast(`已完成「${task.title}」`, 'success');
       } else {
         task.status = 'todo';
         task.completedAt = '';
@@ -7592,6 +7802,7 @@
           task.stockAdded = false;
           task.stockAddedQty = 0;
           task.stockAddedBatchId = '';
+          task.stockAddedExpireDate = '';
           if (removed > 0) revertMsg = `，已撤銷入庫 -${removed} 份`;
         }
         saveState();
@@ -7856,12 +8067,16 @@
             return `<button type="button" data-jump-baking-date="${escapeHtml(p.date)}" class="btn-jump-baking-date px-1.5 py-0.5 rounded text-[11px] font-medium cursor-pointer hover:opacity-80 ${cls}" title="點擊跳至 ${p.date}">${escapeHtml(relLabel)}</button>`;
           }).join('');
 
-          // Stock auto-add status badge
+          // Stock auto-add status badge (clickable to adjust actual stocked yield!)
           let stockChip = '';
+          const shownExpire = t.stockAddedExpireDate || expectedExpire;
           if (t.stockAdded && t.stockAddedQty > 0) {
-            stockChip = `<span class="px-1.5 py-0.5 rounded badge-success text-[11px] font-mono">已入庫 +${t.stockAddedQty}${expectedExpire ? ` · 賞味至 ${expectedExpire.slice(5)}` : ''}</span>`;
-          } else if (globalAutoAdd && t.autoAddStock && t.skuKey && t.qty > 0 && !isDone) {
-            stockChip = `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-[11px]">完成自動入庫 +${t.qty}${expectedExpire ? `（賞味至 ${expectedExpire.slice(5)}）` : ''}</span>`;
+            const diffBadge = (t.qty > 0 && t.stockAddedQty !== t.qty) ? `（原訂 ${t.qty}）` : '';
+            stockChip = `<button type="button" data-edit-stock-task="${escapeHtml(t.id)}" class="btn-edit-actual-stock px-1.5 py-0.5 rounded badge-success text-[11px] font-mono cursor-pointer hover:opacity-85" title="點擊修改本次實際出爐入庫數量">已入庫 +${t.stockAddedQty}${diffBadge}${shownExpire ? ` · 賞味至 ${shownExpire.slice(5)}` : ''} ✎</button>`;
+          } else if (isDone && globalAutoAdd && t.autoAddStock && t.skuKey) {
+            stockChip = `<button type="button" data-edit-stock-task="${escapeHtml(t.id)}" class="btn-edit-actual-stock px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] hover:text-[var(--primary)] text-[11px] cursor-pointer" title="點擊補填本次實際出爐入庫數量">實收 0 份（未入庫）✎</button>`;
+          } else if (globalAutoAdd && t.autoAddStock && t.skuKey && !isDone) {
+            stockChip = `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-[11px]">完成時可確認實際數量並入庫${t.qty > 0 ? `（原訂 ${t.qty}）` : ''}${expectedExpire ? `·賞味至 ${expectedExpire.slice(5)}` : ''}</span>`;
           } else if (t.type === 'bake' && hasNextDecorate && !t.autoAddStock && t.skuKey) {
             stockChip = `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-[11px]">烤完待裝飾，裝飾完成才入庫</span>`;
           }
@@ -7909,7 +8124,15 @@
 
         // Bind Task Card Events
         listEl.querySelectorAll('.chk-baking-done').forEach(chk => {
-          chk.onchange = () => toggleBakingTaskDone(chk.dataset.toggleTask);
+          chk.onchange = () => {
+            const tid = chk.dataset.toggleTask;
+            toggleBakingTaskDone(tid);
+            const updated = (state.bakingTasks || []).find(x => x.id === tid);
+            if (updated) chk.checked = updated.status === 'done';
+          };
+        });
+        listEl.querySelectorAll('.btn-edit-actual-stock').forEach(btn => {
+          btn.onclick = () => openBakeCompleteModal(btn.dataset.editStockTask, 'edit_stock');
         });
         listEl.querySelectorAll('.btn-move-task').forEach(btn => {
           btn.onclick = () => moveBakingTask(btn.dataset.moveTask, parseInt(btn.dataset.moveDir, 10));
@@ -10182,6 +10405,45 @@
           toastMsg = `已建立跨天排程：提前 ${prepDays} 天「🥣 備料／靜置」＋ ${date}「${title}」`;
         }
         showToast(toastMsg, 'success');
+      };
+
+      // Bake Complete (Actual Yield Confirmation) Modal events
+      document.getElementById('btnCloseBakeCompleteModal').onclick = () => document.getElementById('bakeCompleteModal').classList.add('hidden');
+      document.getElementById('btnCancelBakeCompleteModal').onclick = () => document.getElementById('bakeCompleteModal').classList.add('hidden');
+      document.getElementById('bcActualQty').oninput = updateBakeCompleteDiffHint;
+      document.getElementById('bcActualQty').onchange = updateBakeCompleteDiffHint;
+      document.querySelectorAll('.btn-bc-step').forEach(btn => {
+        btn.onclick = () => {
+          const inp = document.getElementById('bcActualQty');
+          const cur = Math.max(0, parseInt(inp.value, 10) || 0);
+          const delta = parseInt(btn.dataset.bcDelta, 10) || 0;
+          inp.value = Math.max(0, cur + delta);
+          updateBakeCompleteDiffHint();
+          inp.focus();
+        };
+      });
+      document.getElementById('bcBakedDate').onchange = (e) => {
+        const tid = document.getElementById('bcTaskId').value;
+        const task = (state.bakingTasks || []).find(t => t.id === tid);
+        const inv = task?.skuKey ? state.inventory[task.skuKey] : null;
+        const shelfDays = (task && task.shelfLifeDays !== null && task.shelfLifeDays !== undefined && task.shelfLifeDays !== '')
+          ? Math.max(0, parseInt(task.shelfLifeDays, 10) || 0)
+          : Math.max(0, parseInt(inv?.shelfLifeDays, 10) || 0);
+        if (e.target.value && shelfDays > 0) {
+          document.getElementById('bcExpireDate').value = addDaysDateStr(e.target.value, shelfDays);
+        }
+      };
+      document.getElementById('bakeCompleteForm').onsubmit = (e) => {
+        e.preventDefault();
+        const tid = document.getElementById('bcTaskId').value;
+        const mode = document.getElementById('bcMode').value || 'complete';
+        const actualQty = parseInt(document.getElementById('bcActualQty').value, 10);
+        if (isNaN(actualQty) || actualQty < 0) return showToast('請輸入 0 以上的整數數量', 'warning');
+        const bakedDate = document.getElementById('bcBakedDate').value || '';
+        const expireDate = document.getElementById('bcExpireDate').value || '';
+        const note = document.getElementById('bcNote').value.trim();
+        document.getElementById('bakeCompleteModal').classList.add('hidden');
+        applyBakeCompleteSubmit(tid, { mode, actualQty, bakedDate, expireDate, note });
       };
 
       // Restock Modal events
