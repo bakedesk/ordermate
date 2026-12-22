@@ -2122,12 +2122,10 @@
         <input type="hidden" id="bcMode" value="complete" />
         <div>
           <label class="block text-[var(--muted-foreground)] mb-1">本次真實出爐／完成數量（份／顆）*</label>
-          <div class="flex items-center gap-1.5">
-            <button type="button" data-bc-delta="-1" class="btn-bc-step btn-secondary px-2.5 py-2 rounded-lg font-mono cursor-pointer">-1</button>
+          <div class="flex items-center gap-2">
+            <button type="button" data-bc-delta="-1" class="btn-bc-step btn-secondary w-10 h-10 flex items-center justify-center rounded-lg text-base font-bold cursor-pointer shrink-0" aria-label="減少 1">−</button>
             <input id="bcActualQty" type="number" min="0" value="12" class="input-ctrl flex-1 text-center text-lg font-bold px-2.5 py-1.5 rounded-lg font-mono" required />
-            <button type="button" data-bc-delta="1" class="btn-bc-step btn-secondary px-2.5 py-2 rounded-lg font-mono cursor-pointer">+1</button>
-            <button type="button" data-bc-delta="2" class="btn-bc-step btn-secondary px-2 py-2 rounded-lg font-mono cursor-pointer">+2</button>
-            <button type="button" data-bc-delta="5" class="btn-bc-step btn-secondary px-2 py-2 rounded-lg font-mono cursor-pointer">+5</button>
+            <button type="button" data-bc-delta="1" class="btn-bc-step btn-secondary w-10 h-10 flex items-center justify-center rounded-lg text-base font-bold cursor-pointer shrink-0" aria-label="增加 1">+</button>
           </div>
           <div id="bcDiffHint" class="text-xs mt-1.5 text-[var(--muted-foreground)]"></div>
         </div>
