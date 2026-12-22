@@ -575,28 +575,6 @@
           <button id="btnResetSubmit" type="submit" class="btn-primary w-full rounded-xl py-2.5 text-sm font-semibold cursor-pointer">儲存新密碼並進入系統</button>
         </form>
 
-        <!-- Invite Code Activation Gate (for newly registered/OAuth users before approval) -->
-        <form id="formAuthInvite" class="hidden space-y-3.5">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <h2 class="text-sm font-bold">輸入邀請碼開通帳號</h2>
-              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full badge-info">邀請制</span>
-            </div>
-            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-              目前登入帳號：<span id="inviteGateEmail" class="font-medium text-[var(--foreground)]">-</span><br />
-              請輸入管理員提供的邀請碼以開通權限（僅需驗證一次，之後登入無需重複輸入）。
-            </p>
-          </div>
-          <div>
-            <label for="inviteCodeInput" class="block text-xs font-medium mb-1">邀請碼</label>
-            <input id="inviteCodeInput" type="text" required minlength="4" maxlength="32" autocomplete="off" spellcheck="false" placeholder="例如：BAKE2026" class="input-ctrl w-full rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase tracking-wider" />
-          </div>
-          <button id="btnInviteSubmit" type="submit" class="btn-primary w-full rounded-xl py-2.5 text-sm font-semibold cursor-pointer">驗證邀請碼並進入系統</button>
-          <div class="text-center">
-            <button id="btnInviteSignOut" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline cursor-pointer">切換其他帳號（登出）</button>
-          </div>
-        </form>
-
         <!-- Test Config Shortcut (when using browser-saved override) -->
         <div id="authOverrideFooter" class="hidden pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
           <span>目前使用瀏覽器暫存 Supabase 連線測試中</span>
@@ -2327,13 +2305,10 @@
 
   <!-- Vendor Account & Cloud Sync Modal -->
   <div id="vendorAccountModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-    <div class="surface-card rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+    <div class="surface-card rounded-2xl max-w-md w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
       <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold flex items-center gap-1.5">
-            <span>業者帳號與雲端同步</span>
-            <span id="accountModalAdminBadge" class="hidden text-xs font-medium px-2 py-0.5 rounded-full badge-info">管理員</span>
-          </h3>
+          <h3 class="text-base font-bold">業者帳號與雲端同步</h3>
           <p id="accountModalEmail" class="text-xs text-[var(--muted-foreground)] mt-0.5">-</p>
         </div>
         <button id="btnCloseAccountModal" type="button" class="btn-secondary text-sm px-2.5 py-1 rounded-lg cursor-pointer">關閉</button>
@@ -2359,44 +2334,6 @@
             <button id="btnManualCloudSync" type="button" class="btn-secondary px-3 py-1.5 rounded-lg font-medium cursor-pointer">立即上傳同步</button>
             <button id="btnReloadCloudData" type="button" class="btn-secondary px-3 py-1.5 rounded-lg font-medium cursor-pointer">從雲端重新載入</button>
           </div>
-        </div>
-
-        <!-- Invite Gate SQL Setup Notice (shown only when backend invite tables are not yet initialized) -->
-        <div id="accountInviteSqlSetupHint" class="hidden rounded-xl p-3.5 space-y-1.5" style="background-color: color-mix(in srgb, var(--warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 32%, transparent);">
-          <div class="font-semibold text-[var(--warning)]">尚未啟用邀請碼資料庫規則</div>
-          <p class="text-[11px] text-[var(--foreground)] leading-relaxed">
-            請至 Supabase SQL Editor 執行最新版的 <code class="font-mono">supabase_schema.sql</code>，完成後重新整理頁面即可啟用邀請碼門禁與管理員新增／修改邀請碼功能。
-          </p>
-        </div>
-
-        <!-- Admin-Only Invite Code Management -->
-        <div id="accountAdminInviteSection" class="hidden pt-3 border-t border-[var(--border)] space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="font-semibold flex items-center gap-1.5">
-                <span>邀請碼管理</span>
-                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full badge-info">僅管理員可見</span>
-              </div>
-              <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">新帳號登入後需輸入有效邀請碼才能開通；可隨時新增、修改、停用或刪除。</p>
-            </div>
-            <button id="btnAdminRefreshInviteCodes" type="button" class="btn-secondary px-2.5 py-1 rounded-lg text-[11px] cursor-pointer shrink-0">重新整理</button>
-          </div>
-
-          <form id="formAdminAddInviteCode" class="surface-subtle rounded-xl p-3 space-y-2">
-            <div class="flex gap-1.5">
-              <input id="adminNewInviteCode" type="text" required minlength="4" maxlength="32" autocomplete="off" spellcheck="false" placeholder="新邀請碼（4–32 碼英數，如 BAKE2026）" class="input-ctrl flex-1 rounded-lg px-2.5 py-1.5 text-xs font-mono uppercase tracking-wider" />
-              <button id="btnAdminGenInviteCode" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer shrink-0" title="隨機產生一組 8 碼邀請碼">隨機</button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-              <input id="adminNewInviteLabel" type="text" maxlength="80" placeholder="備註（選填，如：親友用）" class="input-ctrl sm:col-span-2 rounded-lg px-2.5 py-1.5 text-xs" />
-              <input id="adminNewInviteMaxUses" type="number" min="1" step="1" placeholder="上限（留空不限）" class="input-ctrl rounded-lg px-2.5 py-1.5 text-xs" />
-            </div>
-            <div class="flex justify-end">
-              <button id="btnAdminAddInviteSubmit" type="submit" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">+ 新增邀請碼</button>
-            </div>
-          </form>
-
-          <div id="adminInviteCodeList" class="space-y-2"></div>
         </div>
 
         <!-- Legacy Local Data Import (shown when non-demo local data exists) -->
@@ -3264,11 +3201,6 @@
     let currentVendorStoreName = '';
     let isPasswordRecoveryMode = false;
     let appEnteredForUserId = null;
-    let currentUserIsApproved = false;
-    let currentUserIsAdmin = false;
-    let inviteGateSqlMissing = false;
-    let adminInviteCodes = [];
-    let editingInviteCodeId = null;
 
     let fileSaveTimer = null;
     let fileSaveInFlight = false;
@@ -12841,8 +12773,7 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         login: document.getElementById('formAuthLogin'),
         register: document.getElementById('formAuthRegister'),
         forgot: document.getElementById('formAuthForgot'),
-        reset: document.getElementById('formAuthReset'),
-        invite: document.getElementById('formAuthInvite')
+        reset: document.getElementById('formAuthReset')
       };
 
       if (!keepAlert) showAuthAlert('');
@@ -12866,163 +12797,6 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
       document.getElementById('app')?.classList.add('hidden');
       document.getElementById('authScreen')?.classList.remove('hidden');
       setAuthMode(mode, keepAlert);
-    }
-
-    function isMissingInviteRpcError(err) {
-      const code = String(err?.code || '');
-      const msg = String(err?.message || err || '');
-      return code === 'PGRST202' || code === '42883' || /Could not find the function|function .* does not exist/i.test(msg);
-    }
-
-    function translateInviteError(code) {
-      const map = {
-        invalid_code: '邀請碼不正確，請確認拼字後再試。',
-        inactive_code: '此邀請碼已停用，請向管理員索取新的邀請碼。',
-        code_exhausted: '此邀請碼已達使用次數上限，請向管理員索取新的邀請碼。',
-        invalid_length: '邀請碼長度需介於 4 到 32 個字元。',
-        no_spaces: '邀請碼不可包含空白字元。',
-        invalid_max_uses: '使用上限必須是大於 0 的整數（或留空代表不限次數）。',
-        duplicate_code: '這組邀請碼已經存在，請改用其他代碼。',
-        not_found: '找不到指定的邀請碼，可能已被刪除。',
-        not_authenticated: '登入狀態已過期，請重新登入。'
-      };
-      return map[code] || `操作失敗（${code || '未知錯誤'}）`;
-    }
-
-    function generateRandomInviteCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const arr = new Uint8Array(8);
-      if (window.crypto?.getRandomValues) {
-        window.crypto.getRandomValues(arr);
-      } else {
-        for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
-      }
-      return Array.from(arr, b => chars[b % chars.length]).join('');
-    }
-
-    function updateAdminInviteVisibility() {
-      const isSignedInCloud = storageBackend === 'supabase' && Boolean(currentAuthUser);
-      const adminBadge = document.getElementById('accountModalAdminBadge');
-      const adminSection = document.getElementById('accountAdminInviteSection');
-      const setupHint = document.getElementById('accountInviteSqlSetupHint');
-      if (adminBadge) adminBadge.classList.toggle('hidden', !(isSignedInCloud && currentUserIsAdmin));
-      if (adminSection) adminSection.classList.toggle('hidden', !(isSignedInCloud && currentUserIsAdmin && !inviteGateSqlMissing));
-      if (setupHint) setupHint.classList.toggle('hidden', !(isSignedInCloud && inviteGateSqlMissing));
-    }
-
-    async function checkUserInviteAccess() {
-      if (!supabaseClient || !currentAuthUser) {
-        currentUserIsApproved = false;
-        currentUserIsAdmin = false;
-        inviteGateSqlMissing = false;
-        return { approved: false, is_admin: false, sqlMissing: false };
-      }
-      const { data, error } = await supabaseClient.rpc('get_order_hub_access_status');
-      if (error) {
-        if (isMissingInviteRpcError(error)) {
-          inviteGateSqlMissing = true;
-          currentUserIsApproved = true;
-          currentUserIsAdmin = false;
-          return { approved: true, is_admin: false, sqlMissing: true };
-        }
-        throw error;
-      }
-      inviteGateSqlMissing = false;
-      currentUserIsApproved = Boolean(data?.approved);
-      currentUserIsAdmin = Boolean(data?.is_admin);
-      return { approved: currentUserIsApproved, is_admin: currentUserIsAdmin, sqlMissing: false };
-    }
-
-    function renderAdminInviteCodes(loading = false) {
-      const listEl = document.getElementById('adminInviteCodeList');
-      if (!listEl) return;
-      if (loading) {
-        listEl.innerHTML = '<div class="text-[11px] text-[var(--muted-foreground)] py-2">正在載入邀請碼清單…</div>';
-        return;
-      }
-      if (!adminInviteCodes.length) {
-        listEl.innerHTML = '<div class="surface-subtle rounded-lg px-3 py-2.5 text-[11px] text-[var(--muted-foreground)]">目前尚未建立任何邀請碼，請使用上方表單新增一組邀請碼。</div>';
-        return;
-      }
-      listEl.innerHTML = adminInviteCodes.map(item => {
-        const isEditing = editingInviteCodeId === item.id;
-        const maxUsesNum = item.max_uses === null || item.max_uses === undefined ? null : Number(item.max_uses);
-        const usedNum = Number(item.used_count || 0);
-        const exhausted = maxUsesNum !== null && usedNum >= maxUsesNum;
-        const usageText = maxUsesNum !== null ? `已用 ${usedNum} / ${maxUsesNum} 次` : `已用 ${usedNum} 次（不限）`;
-
-        if (isEditing) {
-          return `
-            <div class="surface-subtle rounded-xl p-3 space-y-2 border border-[var(--primary)]" data-invite-edit-id="${escapeHtml(item.id)}">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                <div>
-                  <label class="block text-[11px] text-[var(--muted-foreground)] mb-0.5">邀請碼</label>
-                  <input type="text" data-edit-field="code" value="${escapeHtml(item.code)}" minlength="4" maxlength="32" autocomplete="off" spellcheck="false" class="input-ctrl w-full rounded-lg px-2.5 py-1.5 text-xs font-mono uppercase tracking-wider" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-[var(--muted-foreground)] mb-0.5">使用上限（空白不限）</label>
-                  <input type="number" data-edit-field="max_uses" value="${maxUsesNum !== null ? maxUsesNum : ''}" min="1" step="1" placeholder="不限" class="input-ctrl w-full rounded-lg px-2.5 py-1.5 text-xs" />
-                </div>
-              </div>
-              <div>
-                <label class="block text-[11px] text-[var(--muted-foreground)] mb-0.5">備註</label>
-                <input type="text" data-edit-field="label" value="${escapeHtml(item.label || '')}" maxlength="80" placeholder="備註（選填）" class="input-ctrl w-full rounded-lg px-2.5 py-1.5 text-xs" />
-              </div>
-              <div class="flex items-center justify-between gap-2 pt-1">
-                <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer select-none">
-                  <input type="checkbox" data-edit-field="is_active" ${item.is_active ? 'checked' : ''} class="rounded" />
-                  <span>啟用此邀請碼</span>
-                </label>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" data-invite-action="cancel-edit" class="btn-secondary px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">取消</button>
-                  <button type="button" data-invite-action="save-edit" data-id="${escapeHtml(item.id)}" class="btn-primary px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">儲存修改</button>
-                </div>
-              </div>
-            </div>
-          `;
-        }
-
-        const statusBadge = !item.is_active
-          ? '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full badge-muted">已停用</span>'
-          : exhausted
-            ? '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full badge-warning">已達上限</span>'
-            : '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full badge-success">啟用中</span>';
-
-        return `
-          <div class="surface-subtle rounded-xl px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="min-w-0 space-y-0.5">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <code class="font-mono font-bold text-xs tracking-wider px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)]">${escapeHtml(item.code)}</code>
-                ${statusBadge}
-                <span class="text-[11px] text-[var(--muted-foreground)]">${escapeHtml(usageText)}</span>
-              </div>
-              ${item.label ? `<div class="text-[11px] text-[var(--muted-foreground)] truncate">${escapeHtml(item.label)}</div>` : ''}
-            </div>
-            <div class="flex items-center gap-1 shrink-0 flex-wrap">
-              <button type="button" data-invite-action="copy" data-code="${escapeHtml(item.code)}" class="btn-secondary px-2 py-1 rounded-md text-[11px] cursor-pointer">複製</button>
-              <button type="button" data-invite-action="edit" data-id="${escapeHtml(item.id)}" class="btn-secondary px-2 py-1 rounded-md text-[11px] cursor-pointer">修改</button>
-              <button type="button" data-invite-action="toggle" data-id="${escapeHtml(item.id)}" class="btn-secondary px-2 py-1 rounded-md text-[11px] cursor-pointer">${item.is_active ? '停用' : '啟用'}</button>
-              <button type="button" data-invite-action="delete" data-id="${escapeHtml(item.id)}" class="btn-secondary px-2 py-1 rounded-md text-[11px] text-[var(--error)] cursor-pointer">刪除</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function loadAdminInviteCodes() {
-      if (!supabaseClient || !currentAuthUser || !currentUserIsAdmin || inviteGateSqlMissing) return;
-      renderAdminInviteCodes(true);
-      try {
-        const { data, error } = await supabaseClient.rpc('admin_list_order_hub_invite_codes');
-        if (error) throw error;
-        adminInviteCodes = Array.isArray(data) ? data : [];
-        renderAdminInviteCodes(false);
-      } catch (err) {
-        const listEl = document.getElementById('adminInviteCodeList');
-        if (listEl) {
-          listEl.innerHTML = `<div class="text-[11px] text-[var(--error)]">載入邀請碼失敗：${escapeHtml(translateAuthError(err))}</div>`;
-        }
-      }
     }
 
     function closeAccountMenu() {
@@ -13091,65 +12865,34 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         const cfg = getSupabaseConfig();
         if (backBtn) backBtn.classList.toggle('hidden', cfg.isHosted);
       }
-      updateAdminInviteVisibility();
     }
-
-    let enteringUserIdInFlight = null;
 
     async function enterAppForUser(user) {
       if (!user) return;
-      if (appEnteredForUserId === user.id && currentUserIsApproved && !document.getElementById('app')?.classList.contains('hidden')) {
+      if (appEnteredForUserId === user.id && !document.getElementById('app')?.classList.contains('hidden')) {
         return;
       }
-      if (enteringUserIdInFlight === user.id) return;
-      enteringUserIdInFlight = user.id;
-
-      try {
-        if (!isPasswordRecoveryMode) {
-          cleanOAuthUrlParams();
-        }
-        currentAuthUser = user;
-        currentVendorStoreName = String(user.user_metadata?.store_name || user.user_metadata?.full_name || user.user_metadata?.name || '').trim();
-        storageBackend = 'supabase';
-
-        const access = await checkUserInviteAccess();
-        if (!access.approved) {
-          appEnteredForUserId = null;
-          const gateEmail = document.getElementById('inviteGateEmail');
-          if (gateEmail) gateEmail.textContent = user.email || '目前登入帳號';
-          const codeInput = document.getElementById('inviteCodeInput');
-          if (codeInput) codeInput.value = '';
-          showAuthScreenView('invite', false);
-          codeInput?.focus();
-          return;
-        }
-
-        appEnteredForUserId = user.id;
-        updateVendorHeaderUI();
-        document.getElementById('authBootScreen')?.classList.add('hidden');
-        document.getElementById('authScreen')?.classList.add('hidden');
-        document.getElementById('app')?.classList.remove('hidden');
-
-        await loadState();
-        renderAll();
-      } catch (err) {
-        console.error('enterAppForUser access check failed', err);
-        showAuthScreenView('login', false);
-        showAuthAlert(`檢查帳號權限失敗：${translateAuthError(err)}`, 'error');
-      } finally {
-        enteringUserIdInFlight = null;
+      if (!isPasswordRecoveryMode) {
+        cleanOAuthUrlParams();
       }
+      currentAuthUser = user;
+      currentVendorStoreName = String(user.user_metadata?.store_name || user.user_metadata?.full_name || user.user_metadata?.name || '').trim();
+      storageBackend = 'supabase';
+      appEnteredForUserId = user.id;
+
+      updateVendorHeaderUI();
+      document.getElementById('authBootScreen')?.classList.add('hidden');
+      document.getElementById('authScreen')?.classList.add('hidden');
+      document.getElementById('app')?.classList.remove('hidden');
+
+      await loadState();
+      renderAll();
     }
 
     async function enterLocalTrialMode() {
       currentAuthUser = null;
       currentVendorStoreName = '';
       appEnteredForUserId = null;
-      currentUserIsApproved = false;
-      currentUserIsAdmin = false;
-      inviteGateSqlMissing = false;
-      adminInviteCodes = [];
-      editingInviteCodeId = null;
       storageBackend = 'local';
       updateVendorHeaderUI();
       updateStorageBadge('', false);
@@ -13167,7 +12910,7 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
       const modal = document.getElementById('vendorAccountModal');
       if (modal) modal.classList.add('hidden');
       document.getElementById('museSyncModal')?.classList.add('hidden');
-      if (storageBackend === 'supabase' && currentUserIsApproved && (cloudSaveTimer || cloudSaveInFlight)) {
+      if (storageBackend === 'supabase' && (cloudSaveTimer || cloudSaveInFlight)) {
         await flushCloudSave(false);
       }
       try {
@@ -13180,11 +12923,6 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
       currentAuthUser = null;
       currentVendorStoreName = '';
       appEnteredForUserId = null;
-      currentUserIsApproved = false;
-      currentUserIsAdmin = false;
-      inviteGateSqlMissing = false;
-      adminInviteCodes = [];
-      editingInviteCodeId = null;
       isPasswordRecoveryMode = false;
       storageBackend = 'local';
       resetStateToEmpty();
@@ -13531,41 +13269,6 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         }
       });
 
-      // Invite Code Activation Gate Form
-      document.getElementById('formAuthInvite')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!supabaseClient || !currentAuthUser) {
-          showAuthScreenView('login', false);
-          return;
-        }
-        const inputEl = document.getElementById('inviteCodeInput');
-        const rawCode = (inputEl?.value || '').trim().toUpperCase();
-        if (rawCode.length < 4) {
-          showAuthAlert('請輸入有效的邀請碼（至少 4 個字元）。', 'warning');
-          inputEl?.focus();
-          return;
-        }
-        showAuthAlert('');
-        setAuthButtonBusy('btnInviteSubmit', true, '驗證中…', '驗證邀請碼並進入系統');
-        try {
-          const { data, error } = await supabaseClient.rpc('redeem_order_hub_invite_code', { input_code: rawCode });
-          if (error) throw error;
-          if (!data?.ok) {
-            showAuthAlert(translateInviteError(data?.error), 'error');
-            inputEl?.focus();
-            return;
-          }
-          if (inputEl) inputEl.value = '';
-          await enterAppForUser(currentAuthUser);
-          showToast('邀請碼驗證成功，歡迎使用！', 'success');
-        } catch (err) {
-          showAuthAlert(translateAuthError(err), 'error');
-        } finally {
-          setAuthButtonBusy('btnInviteSubmit', false, '驗證中…', '驗證邀請碼並進入系統');
-        }
-      });
-      document.getElementById('btnInviteSignOut')?.addEventListener('click', handleSignOut);
-
       // Header Account Dropdown & Account Modal Actions
       const accountMenuWrapper = document.getElementById('accountMenuWrapper');
       const accountMenuPanel = document.getElementById('accountMenuPanel');
@@ -13590,215 +13293,18 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
       const accountModal = document.getElementById('vendorAccountModal');
       document.getElementById('btnOpenAccountModal')?.addEventListener('click', () => {
         closeAccountMenu();
-        editingInviteCodeId = null;
         updateVendorHeaderUI();
         refreshLegacyMigrationBanner();
         accountModal?.classList.remove('hidden');
-        if (currentUserIsAdmin && !inviteGateSqlMissing) {
-          loadAdminInviteCodes();
-        }
       });
       document.getElementById('btnCloseAccountModal')?.addEventListener('click', () => {
-        editingInviteCodeId = null;
         accountModal?.classList.add('hidden');
       });
       accountModal?.addEventListener('click', (e) => {
-        if (e.target === accountModal) {
-          editingInviteCodeId = null;
-          accountModal.classList.add('hidden');
-        }
+        if (e.target === accountModal) accountModal.classList.add('hidden');
       });
       document.getElementById('btnLogout')?.addEventListener('click', handleSignOut);
       document.getElementById('btnModalLogout')?.addEventListener('click', handleSignOut);
-
-      // Admin Invite Code Management Actions
-      document.getElementById('btnAdminRefreshInviteCodes')?.addEventListener('click', () => {
-        editingInviteCodeId = null;
-        loadAdminInviteCodes();
-      });
-      document.getElementById('btnAdminGenInviteCode')?.addEventListener('click', () => {
-        const input = document.getElementById('adminNewInviteCode');
-        if (input) {
-          input.value = generateRandomInviteCode();
-          input.focus();
-        }
-      });
-      document.getElementById('formAdminAddInviteCode')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!supabaseClient || !currentAuthUser || !currentUserIsAdmin) return;
-        const codeEl = document.getElementById('adminNewInviteCode');
-        const labelEl = document.getElementById('adminNewInviteLabel');
-        const maxUsesEl = document.getElementById('adminNewInviteMaxUses');
-        const codeVal = (codeEl?.value || '').trim().toUpperCase();
-        const labelVal = (labelEl?.value || '').trim();
-        const maxUsesRaw = (maxUsesEl?.value || '').trim();
-        const maxUses = maxUsesRaw === '' ? null : parseInt(maxUsesRaw, 10);
-
-        if (codeVal.length < 4 || codeVal.length > 32) {
-          showToast('邀請碼長度需介於 4 到 32 個字元', 'warning');
-          return;
-        }
-        if (/\s/.test(codeVal)) {
-          showToast('邀請碼不可包含空白字元', 'warning');
-          return;
-        }
-        if (maxUses !== null && (!Number.isInteger(maxUses) || maxUses <= 0)) {
-          showToast('使用上限請填大於 0 的整數，或留空代表不限', 'warning');
-          return;
-        }
-
-        setAuthButtonBusy('btnAdminAddInviteSubmit', true, '新增中…', '+ 新增邀請碼');
-        try {
-          const { data, error } = await supabaseClient.rpc('admin_create_order_hub_invite_code', {
-            p_code: codeVal,
-            p_label: labelVal,
-            p_max_uses: maxUses
-          });
-          if (error) throw error;
-          if (!data?.ok) {
-            showToast(translateInviteError(data?.error), 'error');
-            return;
-          }
-          if (codeEl) codeEl.value = '';
-          if (labelEl) labelEl.value = '';
-          if (maxUsesEl) maxUsesEl.value = '';
-          await loadAdminInviteCodes();
-          showToast(`已新增邀請碼 ${data.item?.code || codeVal}`, 'success');
-        } catch (err) {
-          showToast(`新增失敗：${translateAuthError(err)}`, 'error');
-        } finally {
-          setAuthButtonBusy('btnAdminAddInviteSubmit', false, '新增中…', '+ 新增邀請碼');
-        }
-      });
-
-      document.getElementById('adminInviteCodeList')?.addEventListener('click', async (e) => {
-        const btn = e.target.closest('button[data-invite-action]');
-        if (!btn) return;
-        const action = btn.getAttribute('data-invite-action');
-        const id = btn.getAttribute('data-id');
-
-        if (action === 'copy') {
-          const code = btn.getAttribute('data-code') || '';
-          try {
-            await navigator.clipboard.writeText(code);
-            showToast(`已複製邀請碼：${code}`, 'success');
-          } catch {
-            showToast(`邀請碼：${code}`, 'info');
-          }
-          return;
-        }
-
-        if (action === 'edit') {
-          editingInviteCodeId = id;
-          renderAdminInviteCodes(false);
-          return;
-        }
-
-        if (action === 'cancel-edit') {
-          editingInviteCodeId = null;
-          renderAdminInviteCodes(false);
-          return;
-        }
-
-        if (action === 'save-edit') {
-          const card = btn.closest('[data-invite-edit-id]');
-          if (!card || !supabaseClient || !currentUserIsAdmin) return;
-          const newCode = (card.querySelector('[data-edit-field="code"]')?.value || '').trim().toUpperCase();
-          const newLabel = (card.querySelector('[data-edit-field="label"]')?.value || '').trim();
-          const maxRaw = (card.querySelector('[data-edit-field="max_uses"]')?.value || '').trim();
-          const newMaxUses = maxRaw === '' ? null : parseInt(maxRaw, 10);
-          const newActive = Boolean(card.querySelector('[data-edit-field="is_active"]')?.checked);
-
-          if (newCode.length < 4 || newCode.length > 32) {
-            showToast('邀請碼長度需介於 4 到 32 個字元', 'warning');
-            return;
-          }
-          if (/\s/.test(newCode)) {
-            showToast('邀請碼不可包含空白字元', 'warning');
-            return;
-          }
-          if (newMaxUses !== null && (!Number.isInteger(newMaxUses) || newMaxUses <= 0)) {
-            showToast('使用上限請填大於 0 的整數，或留空代表不限', 'warning');
-            return;
-          }
-
-          btn.disabled = true;
-          btn.textContent = '儲存中…';
-          try {
-            const { data, error } = await supabaseClient.rpc('admin_update_order_hub_invite_code', {
-              p_id: id,
-              p_code: newCode,
-              p_label: newLabel,
-              p_is_active: newActive,
-              p_max_uses: newMaxUses
-            });
-            if (error) throw error;
-            if (!data?.ok) {
-              showToast(translateInviteError(data?.error), 'error');
-              btn.disabled = false;
-              btn.textContent = '儲存修改';
-              return;
-            }
-            editingInviteCodeId = null;
-            await loadAdminInviteCodes();
-            showToast(`已更新邀請碼 ${data.item?.code || newCode}`, 'success');
-          } catch (err) {
-            showToast(`更新失敗：${translateAuthError(err)}`, 'error');
-            btn.disabled = false;
-            btn.textContent = '儲存修改';
-          }
-          return;
-        }
-
-        if (action === 'toggle') {
-          const item = adminInviteCodes.find(x => x.id === id);
-          if (!item || !supabaseClient || !currentUserIsAdmin) return;
-          btn.disabled = true;
-          try {
-            const { data, error } = await supabaseClient.rpc('admin_update_order_hub_invite_code', {
-              p_id: item.id,
-              p_code: item.code,
-              p_label: item.label || '',
-              p_is_active: !item.is_active,
-              p_max_uses: item.max_uses === undefined ? null : item.max_uses
-            });
-            if (error) throw error;
-            if (!data?.ok) {
-              showToast(translateInviteError(data?.error), 'error');
-              return;
-            }
-            await loadAdminInviteCodes();
-            showToast(item.is_active ? `已停用邀請碼 ${item.code}` : `已重新啟用邀請碼 ${item.code}`, 'info');
-          } catch (err) {
-            showToast(`切換狀態失敗：${translateAuthError(err)}`, 'error');
-          } finally {
-            btn.disabled = false;
-          }
-          return;
-        }
-
-        if (action === 'delete') {
-          const item = adminInviteCodes.find(x => x.id === id);
-          if (!item || !supabaseClient || !currentUserIsAdmin) return;
-          if (!confirm(`確定要刪除邀請碼「${item.code}」嗎？\n（已透過此邀請碼開通的帳號不會受影響）`)) return;
-          btn.disabled = true;
-          try {
-            const { data, error } = await supabaseClient.rpc('admin_delete_order_hub_invite_code', { p_id: item.id });
-            if (error) throw error;
-            if (!data?.ok) {
-              showToast(translateInviteError(data?.error), 'error');
-              return;
-            }
-            if (editingInviteCodeId === item.id) editingInviteCodeId = null;
-            await loadAdminInviteCodes();
-            showToast(`已刪除邀請碼 ${item.code}`, 'info');
-          } catch (err) {
-            showToast(`刪除失敗：${translateAuthError(err)}`, 'error');
-          } finally {
-            btn.disabled = false;
-          }
-        }
-      });
 
       document.getElementById('formAccountStoreName')?.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -13896,11 +13402,6 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
           currentAuthUser = null;
           currentVendorStoreName = '';
           appEnteredForUserId = null;
-          currentUserIsApproved = false;
-          currentUserIsAdmin = false;
-          inviteGateSqlMissing = false;
-          adminInviteCodes = [];
-          editingInviteCodeId = null;
           isPasswordRecoveryMode = false;
           storageBackend = 'local';
           resetStateToEmpty();
