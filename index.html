@@ -789,6 +789,10 @@
             <input id="toggleAutoAddOnBakeMobile" type="checkbox" class="accent-[var(--primary)]" />
             <span>完成自動入庫</span>
           </label>
+          <button id="btnOpenMuseModal" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer inline-flex items-center gap-1.5" title="設定自動同步給 Muse 每日提醒，或匯出去個資 JSON／CSV">
+            <span>🤖 串接 Muse 提醒</span>
+            <span id="museSyncDot" class="hidden w-2 h-2 rounded-full bg-[var(--success)] shrink-0" title="已開啟自動雲端同步給 Muse"></span>
+          </button>
           <button id="btnPrintBakingDay" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">列印今日工作單</button>
           <button id="btnOpenAddBakingTask" type="button" class="btn-primary text-xs px-3 py-1.5 rounded-lg font-medium cursor-pointer">+ 新增烘焙工作</button>
         </div>
@@ -823,7 +827,10 @@
               </div>
               <p id="bakingSelectedDateSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">照順序執行即可，不需要設定時間；可使用 ▲ / ▼ 或拖曳調整順序</p>
             </div>
-            <button id="btnAddTaskForSelectedDay" type="button" class="no-print btn-primary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer shrink-0">+ 新增這天工作</button>
+            <div class="no-print flex items-center gap-1.5 shrink-0">
+              <button id="btnQuickCopyMuseJson" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer" title="一鍵複製這一天給 Muse 的去個資排程 JSON">複製 Muse JSON</button>
+              <button id="btnAddTaskForSelectedDay" type="button" class="btn-primary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">+ 新增這天工作</button>
+            </div>
           </div>
 
           <!-- Day Shipping Context Banner (if orders ship today or tomorrow) -->
@@ -2234,6 +2241,120 @@
     </div>
   </div>
 
+  <!-- Muse Daily Schedule Sync & Export Modal -->
+  <div id="museSyncModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold flex items-center gap-1.5">
+            <span>🤖 串接 Muse 每日製作提醒</span>
+            <span id="museModalStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full surface-subtle font-normal">未啟用雲端同步</span>
+          </h3>
+          <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">只會提供日期、工作順序、階段、品項、數量、備註、完成狀態與待出貨筆數，<strong>完全不含任何客人個資</strong>。</p>
+        </div>
+        <button id="btnCloseMuseModal" type="button" class="btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer shrink-0">關閉</button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto text-xs">
+        <!-- Section 1: Automatic Cloud Feed via Supabase -->
+        <div class="rounded-xl border border-[var(--card-border)] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-[var(--foreground)]">方式一：自動雲端同步給 Muse（推薦・免每天匯出）</div>
+              <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">每次你在系統排程、勾選完成或新增訂單，系統會自動更新專屬去個資網址，讓 Muse 每天早上固定時間自己讀。</p>
+            </div>
+            <label id="museCloudToggleWrap" class="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg surface-subtle border border-[var(--card-border)] shrink-0">
+              <input id="toggleMuseCloudSync" type="checkbox" class="accent-[var(--primary)] w-4 h-4 cursor-pointer" />
+              <span id="museCloudToggleText" class="font-semibold text-xs">開啟自動同步</span>
+            </label>
+          </div>
+
+          <!-- Not logged into Supabase warning -->
+          <div id="museNoCloudNotice" class="hidden rounded-lg p-3 surface-subtle text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+            目前為本機離線模式，無法產生雲端自動同步網址。若要讓 Muse 每天自動讀取，請先登入 Supabase 雲端帳號；或者也可直接使用下方的「方式二：單日 JSON／CSV 匯出」。
+          </div>
+
+          <!-- SQL Setup Required Notice (shown only if order_hub_muse_feeds table/RPC isn't created yet) -->
+          <div id="museSqlSetupBox" class="hidden rounded-xl p-3.5 space-y-2.5" style="background-color: color-mix(in srgb, var(--warning) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);">
+            <div class="font-bold text-[var(--warning)]">首次啟用需先在 Supabase 執行一次建表指令（約 10 秒）</div>
+            <ol class="list-decimal list-inside space-y-1 text-[11px] text-[var(--foreground)] leading-relaxed">
+              <li>點下方「一鍵複製 SQL 指令」</li>
+              <li>打開你的 Supabase 專案 → 左側「<strong>SQL Editor</strong>」→「<strong>New query</strong>」</li>
+              <li>貼上剛剛複製的內容並按「<strong>Run</strong>」，看到 Success 後回到這裡點「重新同步」即可！</li>
+            </ol>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="btnCopyMuseSql" type="button" class="btn-primary text-xs px-3 py-1.5 rounded-lg font-medium cursor-pointer">一鍵複製 SQL 指令</button>
+              <button id="btnRetryMuseSync" type="button" class="btn-secondary text-xs px-3 py-1.5 rounded-lg font-medium cursor-pointer">我執行好了，立即重試同步</button>
+            </div>
+          </div>
+
+          <!-- Active Feed URL & Ready-to-Paste Muse Prompt -->
+          <div id="museActiveFeedPanel" class="hidden space-y-3 pt-1">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <label for="museFeedUrlInput" class="font-semibold text-[var(--foreground)]">Muse 專屬唯讀排程網址（請妥善保管，隨時可重設）</label>
+                <span id="museLastSyncLabel" class="text-[11px] text-[var(--muted-foreground)]"></span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-1.5">
+                <input id="museFeedUrlInput" type="text" readonly class="input-ctrl flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-mono select-all" />
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="btnCopyMuseFeedUrl" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">複製網址</button>
+                  <button id="btnTestMuseFeedUrl" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">測試讀取</button>
+                  <button id="btnRegenerateMuseToken" type="button" class="btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer text-[var(--error)]" title="重新產生權杖，舊網址會立刻失效">重設網址</button>
+                </div>
+              </div>
+              <div id="museTestResultBox" class="hidden rounded-lg p-2.5 text-[11px] font-mono whitespace-pre-wrap break-all surface-subtle border border-[var(--card-border)] max-h-40 overflow-y-auto"></div>
+            </div>
+
+            <!-- Ready-to-Paste Muse Prompt Generator -->
+            <div class="surface-subtle rounded-xl p-3.5 space-y-2.5 border border-[var(--card-border)]">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-bold text-[var(--foreground)]">✨ 步驟：直接複製這段話貼給 Muse 就設定完成！</div>
+                <div class="flex items-center gap-2 text-[11px]">
+                  <label class="inline-flex items-center gap-1">
+                    <span class="text-[var(--muted-foreground)]">早上提醒</span>
+                    <input id="museMorningTime" type="time" value="08:00" class="input-ctrl rounded px-1.5 py-0.5 text-[11px] font-mono" />
+                  </label>
+                  <label class="inline-flex items-center gap-1">
+                    <span class="text-[var(--muted-foreground)]">晚上檢查</span>
+                    <input id="museEveningTime" type="time" value="20:00" class="input-ctrl rounded px-1.5 py-0.5 text-[11px] font-mono" />
+                  </label>
+                </div>
+              </div>
+              <textarea id="musePromptTextarea" rows="7" readonly class="input-ctrl w-full rounded-lg p-2.5 text-[11px] leading-relaxed font-sans resize-y"></textarea>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-[var(--muted-foreground)]">貼進 Muse 對話框送出後，Muse 就會每天定時讀你的排程並提醒你。</span>
+                <button id="btnCopyMusePrompt" type="button" class="btn-primary text-xs px-3.5 py-1.5 rounded-lg font-medium cursor-pointer shrink-0">✨ 一鍵複製給 Muse 的指令</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Manual Single-Day JSON / CSV Preview & Export -->
+        <div class="rounded-xl border border-[var(--card-border)] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-[var(--foreground)]">方式二：單日排程 JSON 預覽與手動匯出</div>
+              <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">完全符合 Muse 指定格式，也可以隨時手動複製或下載 JSON／CSV 檔丟給 Muse。</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label for="musePreviewDate" class="text-[11px] text-[var(--muted-foreground)]">選擇日期</label>
+              <input id="musePreviewDate" type="date" class="input-ctrl rounded-lg px-2 py-1 text-xs font-mono" />
+            </div>
+          </div>
+
+          <pre id="museJsonPreview" class="rounded-lg p-3 text-[11px] font-mono surface-subtle border border-[var(--card-border)] overflow-x-auto max-h-56 leading-relaxed"></pre>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnCopyMuseDayJson" type="button" class="btn-primary text-xs px-3 py-1.5 rounded-lg font-medium cursor-pointer">複製這天 JSON</button>
+            <button id="btnDownloadMuseDayJson" type="button" class="btn-secondary text-xs px-3 py-1.5 rounded-lg cursor-pointer">下載 JSON 檔</button>
+            <button id="btnDownloadMuseDayCsv" type="button" class="btn-secondary text-xs px-3 py-1.5 rounded-lg cursor-pointer">下載 CSV 檔</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="no-print fixed bottom-4 right-4 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
 
@@ -2302,7 +2423,8 @@
         autoDeductOnShip: true,
         autoAddStockOnBakeDone: true,
         expiryWarnDays: 2,
-        lineRules: { leadDays: 5, minQty: 4, pickupLocation: '' }
+        lineRules: { leadDays: 5, minQty: 4, pickupLocation: '' },
+        museSync: { enabled: false, token: '', morningTime: '08:00', eveningTime: '20:00' }
       },
       lastImportBatch: '',
       lastImportSummary: null, // { batch, added, updated, skipped }
@@ -2946,6 +3068,8 @@
 
     const SUPABASE_OVERRIDE_KEY = 'order_hub_supabase_override_v1';
     const SUPABASE_TABLE = 'order_hub_states';
+    const SUPABASE_MUSE_TABLE = 'order_hub_muse_feeds';
+    const SUPABASE_MUSE_RPC = 'get_order_hub_muse_schedule';
 
     let storageBackend = 'local'; // 'local' | 'file-api' | 'supabase'
     let supabaseClient = null;
@@ -2963,6 +3087,8 @@
     let cloudSaveInFlight = false;
     let cloudSavePending = false;
     let lastCloudSyncText = '尚未同步';
+    let museFeedNeedsSqlSetup = false;
+    let museFeedLastSyncedText = '';
 
     function getActiveLocalCacheKey() {
       if (storageBackend === 'supabase' && currentAuthUser?.id) {
@@ -3002,12 +3128,15 @@
           autoDeductOnShip: true,
           autoAddStockOnBakeDone: true,
           expiryWarnDays: 2,
-          lineRules: { leadDays: 5, minQty: 4, pickupLocation: '' }
+          lineRules: { leadDays: 5, minQty: 4, pickupLocation: '' },
+          museSync: { enabled: false, token: '', morningTime: '08:00', eveningTime: '20:00' }
         },
         lastImportBatch: '',
         lastImportSummary: null,
         isDemo: false
       };
+      museFeedNeedsSqlSetup = false;
+      museFeedLastSyncedText = '';
       if (typeof uiState !== 'undefined' && uiState.selectedOrderUids) {
         uiState.selectedOrderUids.clear();
       }
@@ -3077,6 +3206,9 @@
         const ts = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
         updateStorageBadge(`已同步 ${ts}`, false);
         ok = true;
+        if (typeof syncMuseCloudFeed === 'function' && state.settings?.museSync?.enabled && state.settings?.museSync?.token) {
+          syncMuseCloudFeed({ silent: true }).catch(() => {});
+        }
         if (notify) showToast('已同步最新資料至雲端資料庫', 'success');
       } catch (e) {
         console.error('Supabase cloud save failed', e);
@@ -3211,7 +3343,8 @@
           autoAddStockOnBakeDone: true,
           expiryWarnDays: 2,
           ...parsedSettings,
-          lineRules: { leadDays: 5, minQty: 4, pickupLocation: '', ...(parsedSettings.lineRules || {}) }
+          lineRules: { leadDays: 5, minQty: 4, pickupLocation: '', ...(parsedSettings.lineRules || {}) },
+          museSync: { enabled: false, token: '', morningTime: '08:00', eveningTime: '20:00', ...(parsedSettings.museSync || {}) }
         },
         lastImportBatch: parsed.lastImportBatch || '',
         lastImportSummary: parsed.lastImportSummary || null,
@@ -3280,6 +3413,9 @@
               const now = new Date();
               updateStorageBadge(`已載入 ${pad2(now.getHours())}:${pad2(now.getMinutes())}`, false);
               refreshLegacyMigrationBanner();
+              if (typeof refreshMuseFeedStatusFromCloud === 'function') {
+                refreshMuseFeedStatusFromCloud().catch(() => {});
+              }
               if (fixed) saveState();
               return;
             }
@@ -8014,6 +8150,7 @@
     function renderBakingScheduleTab() {
       const weekGrid = document.getElementById('bakingWeekGrid');
       if (!weekGrid) return;
+      if (typeof updateMuseSyncIndicator === 'function') updateMuseSyncIndicator();
 
       const todayStr = getLocalDateStr();
       if (!uiState.bakingSelectedDate) uiState.bakingSelectedDate = todayStr;
@@ -8456,6 +8593,532 @@
       updateBakingModalDynamicFields();
       document.getElementById('bakingTaskModal').classList.remove('hidden');
       document.getElementById('btTitle').focus();
+    }
+
+    // =========================================================================
+    // MUSE DAILY SCHEDULE SYNC & EXPORT ENGINE (去個資排程 JSON/CSV・自動雲端推播)
+    // =========================================================================
+    const MUSE_SUPABASE_SQL = `-- Muse 每日製作排程專屬唯讀同步表（不含任何客人個資）
+create table if not exists public.order_hub_muse_feeds (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  feed_token text not null unique,
+  enabled boolean not null default true,
+  timezone text not null default 'Asia/Taipei',
+  schedule_by_date jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.set_order_hub_muse_feeds_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_order_hub_muse_feeds_updated_at on public.order_hub_muse_feeds;
+create trigger trg_order_hub_muse_feeds_updated_at
+  before update on public.order_hub_muse_feeds
+  for each row
+  execute function public.set_order_hub_muse_feeds_updated_at();
+
+alter table public.order_hub_muse_feeds enable row level security;
+
+drop policy if exists "Order Hub Muse: vendors can view own feed" on public.order_hub_muse_feeds;
+drop policy if exists "Order Hub Muse: vendors can insert own feed" on public.order_hub_muse_feeds;
+drop policy if exists "Order Hub Muse: vendors can update own feed" on public.order_hub_muse_feeds;
+drop policy if exists "Order Hub Muse: vendors can delete own feed" on public.order_hub_muse_feeds;
+
+create policy "Order Hub Muse: vendors can view own feed"
+  on public.order_hub_muse_feeds for select to authenticated
+  using (auth.uid() = user_id);
+create policy "Order Hub Muse: vendors can insert own feed"
+  on public.order_hub_muse_feeds for insert to authenticated
+  with check (auth.uid() = user_id);
+create policy "Order Hub Muse: vendors can update own feed"
+  on public.order_hub_muse_feeds for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Order Hub Muse: vendors can delete own feed"
+  on public.order_hub_muse_feeds for delete to authenticated
+  using (auth.uid() = user_id);
+
+revoke all on public.order_hub_muse_feeds from anon;
+grant select, insert, update, delete on public.order_hub_muse_feeds to authenticated;
+
+create or replace function public.get_order_hub_muse_schedule(
+  feed_token text,
+  target_date text default null,
+  apikey text default null
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_feed public.order_hub_muse_feeds%rowtype;
+  v_tz text;
+  v_date text;
+  v_day jsonb;
+begin
+  if feed_token is null or length(trim(feed_token)) < 16 then
+    return jsonb_build_object('error', 'invalid_token');
+  end if;
+
+  select *
+    into v_feed
+    from public.order_hub_muse_feeds f
+   where f.feed_token = trim(get_order_hub_muse_schedule.feed_token)
+     and f.enabled = true
+   limit 1;
+
+  if not found then
+    return jsonb_build_object('error', 'invalid_or_disabled_token');
+  end if;
+
+  v_tz := coalesce(nullif(trim(v_feed.timezone), ''), 'Asia/Taipei');
+  if target_date is not null and trim(target_date) ~ '^\\d{4}-\\d{2}-\\d{2}$' then
+    v_date := trim(target_date);
+  else
+    v_date := to_char(now() at time zone v_tz, 'YYYY-MM-DD');
+  end if;
+
+  v_day := v_feed.schedule_by_date -> v_date;
+  if v_day is null then
+    return jsonb_build_object(
+      'date', v_date,
+      'shipping_due', 0,
+      'tasks', '[]'::jsonb
+    );
+  end if;
+
+  return v_day;
+end;
+$$;
+
+revoke all on function public.get_order_hub_muse_schedule(text, text, text) from public;
+grant execute on function public.get_order_hub_muse_schedule(text, text, text) to anon, authenticated;`;
+
+    function getMuseSyncSettings() {
+      if (!state.settings) state.settings = {};
+      if (!state.settings.museSync || typeof state.settings.museSync !== 'object') {
+        state.settings.museSync = { enabled: false, token: '', morningTime: '08:00', eveningTime: '20:00' };
+      }
+      const ms = state.settings.museSync;
+      if (!ms.morningTime) ms.morningTime = '08:00';
+      if (!ms.eveningTime) ms.eveningTime = '20:00';
+      if (typeof ms.token !== 'string') ms.token = '';
+      ms.enabled = Boolean(ms.enabled);
+      return ms;
+    }
+
+    function generateMuseFeedToken() {
+      try {
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          const bytes = new Uint8Array(24);
+          window.crypto.getRandomValues(bytes);
+          return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch {}
+      return `ms_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+    }
+
+    function formatMuseStageLabel(type) {
+      const raw = (BAKING_TASK_TYPES[type] || BAKING_TASK_TYPES.other).label || '其他工作';
+      return raw.replace(/／/g, '/');
+    }
+
+    function buildMuseTaskNote(task) {
+      const baseNote = String(task?.note || '').trim();
+      const parts = [];
+      if (baseNote) parts.push(baseNote);
+      const partners = getLinkedGroupPartners(task);
+      for (const p of partners) {
+        if (!p || !p.date) continue;
+        const pStage = formatMuseStageLabel(p.type);
+        const mmdd = p.date.slice(5);
+        const linkText = p.date > task.date
+          ? `跨天銜接 ${mmdd} ${pStage}`
+          : (p.status === 'done' ? `前段 ${mmdd} ${pStage}已完成` : `待 ${mmdd} 先${pStage}`);
+        if (!parts.some(existing => existing.includes(linkText))) {
+          parts.push(linkText);
+        }
+      }
+      return parts.join('，');
+    }
+
+    function countActiveShippingOrdersForDate(dateStr) {
+      let count = 0;
+      for (const o of state.orders || []) {
+        if (!STATUSES[o.status]?.activeDemand) continue;
+        if (getOrderExpectedShipDate(o) === dateStr) count++;
+      }
+      return count;
+    }
+
+    function buildMuseDaySchedule(dateStr) {
+      const validDate = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || '')) ? dateStr : getLocalDateStr();
+      const dayTasks = getBakingTasksForDate(validDate);
+      return {
+        date: validDate,
+        shipping_due: countActiveShippingOrdersForDate(validDate),
+        tasks: dayTasks.map((t, idx) => ({
+          order: idx + 1,
+          stage: formatMuseStageLabel(t.type),
+          name: String(t.title || '').trim() || formatSkuLabel(t.skuName || '', t.skuVariant || '') || '未命名工作',
+          note: buildMuseTaskNote(t),
+          qty: Math.max(0, Math.round(Number(t.qty) || 0)),
+          done: t.status === 'done'
+        }))
+      };
+    }
+
+    function buildMuseScheduleByDateMap() {
+      const todayStr = getLocalDateStr();
+      const minKeepDate = addDaysDateStr(todayStr, -30);
+      const dateSet = new Set([todayStr, addDaysDateStr(todayStr, 1)]);
+      for (const t of state.bakingTasks || []) {
+        if (t?.date && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && t.date >= minKeepDate) {
+          dateSet.add(t.date);
+        }
+      }
+      for (const o of state.orders || []) {
+        if (!STATUSES[o.status]?.activeDemand) continue;
+        const sd = getOrderExpectedShipDate(o);
+        if (sd && /^\d{4}-\d{2}-\d{2}$/.test(sd) && sd >= minKeepDate) {
+          dateSet.add(sd);
+        }
+      }
+      const map = {};
+      Array.from(dateSet).sort().forEach(d => {
+        map[d] = buildMuseDaySchedule(d);
+      });
+      return map;
+    }
+
+    function getMuseFeedUrl() {
+      const ms = getMuseSyncSettings();
+      if (!ms.token || typeof getSupabaseConfig !== 'function') return '';
+      const cfg = getSupabaseConfig();
+      if (!cfg?.url || !cfg?.anonKey) return '';
+      const base = cfg.url.replace(/\/+$/, '');
+      return `${base}/rest/v1/rpc/${SUPABASE_MUSE_RPC}?feed_token=${encodeURIComponent(ms.token)}&apikey=${encodeURIComponent(cfg.anonKey)}`;
+    }
+
+    function buildMuseSetupPrompt() {
+      const ms = getMuseSyncSettings();
+      const url = getMuseFeedUrl();
+      const cfg = typeof getSupabaseConfig === 'function' ? getSupabaseConfig() : null;
+      const morning = ms.morningTime || '08:00';
+      const evening = ms.eveningTime || '20:00';
+      return [
+        '請幫我設定每天的甜點製作排程提醒：',
+        '',
+        '【排程資料來源（唯讀 JSON，完全不含客人個資）】',
+        `網址：${url || '（請先開啟自動雲端同步以產生專屬網址）'}`,
+        ...(cfg?.anonKey ? [`（若需以 HTTP Header 驗證，可帶入 apikey: ${cfg.anonKey}；查詢指定日期可加上 &target_date=YYYY-MM-DD）`] : []),
+        '',
+        '【每日自動流程（台灣時間 Asia/Taipei）】',
+        `1. 每天早上 ${morning} 自動用 GET 讀取上面的網址，取得今天的 JSON 排程（欄位為 date、shipping_due、tasks），整理成清楚好讀的今日工作清單傳給我：先提示今天有幾筆待出貨（shipping_due），再依 order 編號 #1、#2… 列出階段（stage）、品項（name）、數量（qty）、備註（note）與是否已完成（done）。`,
+        '2. 如果當天 tasks 是空的，簡短提醒我今日無排定製作工作與待出貨筆數即可。',
+        '3. 白天我回覆你完成的編號（例如「完成 1、2」或「#1 做好了」），請幫我記住今天已完成哪些編號。',
+        `4. 每天晚上 ${evening} 再重新讀取一次上面的網址並對照我白天回報的進度，整理今天還剩下哪些工作未完成提醒我；若有未完成項目，詢問我是否要順延到明天。`
+      ].join('\n');
+    }
+
+    async function copyTextToClipboard(text, successMsg = '已複製到剪貼簿') {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg, 'success');
+          return true;
+        }
+      } catch {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast(successMsg, 'success');
+          return true;
+        }
+      } catch {}
+      showToast('瀏覽器無法自動複製，請手動選取內容複製', 'warning');
+      return false;
+    }
+
+    function downloadMuseDayJson(dateStr) {
+      const payload = buildMuseDaySchedule(dateStr);
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `muse_schedule_${payload.date}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已下載 ${payload.date} 排程 JSON 檔`, 'success');
+    }
+
+    function downloadMuseDayCsv(dateStr) {
+      const payload = buildMuseDaySchedule(dateStr);
+      const rows = [
+        ['日期', '待出貨筆數', '順序', '階段', '品項', '數量', '完成狀態', '備註']
+      ];
+      if (!payload.tasks.length) {
+        rows.push([payload.date, payload.shipping_due, '', '', '（今日無排定製作工作）', 0, '', '']);
+      } else {
+        payload.tasks.forEach(t => {
+          rows.push([
+            payload.date,
+            payload.shipping_due,
+            t.order,
+            t.stage,
+            t.name,
+            t.qty,
+            t.done ? '已完成' : '待做',
+            t.note
+          ]);
+        });
+      }
+      downloadCsv(`muse_schedule_${payload.date}.csv`, rows);
+      showToast(`已下載 ${payload.date} 排程 CSV 檔`, 'success');
+    }
+
+    function isMuseMissingTableError(err) {
+      const msg = String(err?.message || err?.details || err?.hint || '').toLowerCase();
+      const code = String(err?.code || '');
+      return code === '42P01' || code === 'PGRST205' || code === 'PGRST202'
+        || msg.includes(SUPABASE_MUSE_TABLE)
+        || msg.includes(SUPABASE_MUSE_RPC)
+        || msg.includes('schema cache')
+        || msg.includes('does not exist');
+    }
+
+    function updateMuseSyncIndicator() {
+      const dot = document.getElementById('museSyncDot');
+      const ms = getMuseSyncSettings();
+      const active = storageBackend === 'supabase' && ms.enabled && Boolean(ms.token) && !museFeedNeedsSqlSetup;
+      if (dot) dot.classList.toggle('hidden', !active);
+      const modal = document.getElementById('museSyncModal');
+      if (modal && !modal.classList.contains('hidden')) {
+        renderMuseModalPreview();
+      }
+    }
+
+    async function refreshMuseFeedStatusFromCloud() {
+      if (storageBackend !== 'supabase' || !supabaseClient || !currentAuthUser) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from(SUPABASE_MUSE_TABLE)
+          .select('feed_token, enabled, updated_at')
+          .eq('user_id', currentAuthUser.id)
+          .maybeSingle();
+        if (error) throw error;
+        museFeedNeedsSqlSetup = false;
+        if (data) {
+          const ms = getMuseSyncSettings();
+          if (data.feed_token) ms.token = data.feed_token;
+          ms.enabled = Boolean(data.enabled);
+          if (data.updated_at) {
+            const dt = new Date(data.updated_at);
+            if (!isNaN(dt.getTime())) {
+              museFeedLastSyncedText = `上次雲端更新：${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`;
+            }
+          }
+        }
+      } catch (e) {
+        if (isMuseMissingTableError(e)) {
+          museFeedNeedsSqlSetup = true;
+        }
+      }
+      updateMuseSyncIndicator();
+      const modal = document.getElementById('museSyncModal');
+      if (modal && !modal.classList.contains('hidden')) renderMuseModal();
+    }
+
+    async function syncMuseCloudFeed(opts = {}) {
+      const silent = Boolean(opts.silent);
+      if (storageBackend !== 'supabase' || !supabaseClient || !currentAuthUser) {
+        if (!silent) showToast('請先登入雲端帳號才能開啟自動雲端同步', 'warning');
+        return false;
+      }
+      const ms = getMuseSyncSettings();
+      if (opts.regenerateToken || !ms.token) {
+        ms.token = generateMuseFeedToken();
+      }
+      const nextEnabled = opts.enabled !== undefined ? Boolean(opts.enabled) : Boolean(ms.enabled);
+      ms.enabled = nextEnabled;
+
+      try {
+        const payload = {
+          user_id: currentAuthUser.id,
+          feed_token: ms.token,
+          enabled: nextEnabled,
+          timezone: 'Asia/Taipei',
+          schedule_by_date: buildMuseScheduleByDateMap()
+        };
+        const { error } = await supabaseClient
+          .from(SUPABASE_MUSE_TABLE)
+          .upsert(payload, { onConflict: 'user_id' });
+        if (error) throw error;
+
+        museFeedNeedsSqlSetup = false;
+        const now = new Date();
+        museFeedLastSyncedText = `上次雲端更新：${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+        updateMuseSyncIndicator();
+        const modal = document.getElementById('museSyncModal');
+        if (modal && !modal.classList.contains('hidden')) renderMuseModal();
+        if (!silent) {
+          showToast(
+            opts.regenerateToken
+              ? '已重新產生 Muse 專屬網址並同步最新排程（舊網址已失效）'
+              : (nextEnabled ? '已開啟並同步最新排程給 Muse！' : '已停用 Muse 雲端自動同步（網址已失效）'),
+            nextEnabled ? 'success' : 'info'
+          );
+        }
+        return true;
+      } catch (e) {
+        console.error('Muse cloud feed sync failed', e);
+        if (isMuseMissingTableError(e)) {
+          museFeedNeedsSqlSetup = true;
+          if (!silent) showToast('請先在 Supabase SQL Editor 執行一次建表指令，再點「立即重試同步」', 'warning');
+        } else if (!silent) {
+          showToast(`Muse 雲端同步失敗：${e?.message || '請稍後再試'}`, 'error');
+        }
+        updateMuseSyncIndicator();
+        const modal = document.getElementById('museSyncModal');
+        if (modal && !modal.classList.contains('hidden')) renderMuseModal();
+        return false;
+      }
+    }
+
+    async function testMuseFeedUrl() {
+      const url = getMuseFeedUrl();
+      const box = document.getElementById('museTestResultBox');
+      if (!box) return;
+      if (!url) {
+        showToast('請先開啟自動雲端同步以產生專屬網址', 'warning');
+        return;
+      }
+      box.classList.remove('hidden');
+      box.style.color = 'var(--muted-foreground)';
+      box.textContent = '測試連線中…（模擬 Muse 抓取今天的去個資排程 JSON）';
+      try {
+        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        const txt = await res.text();
+        let parsed = null;
+        try { parsed = JSON.parse(txt); } catch {}
+        if (!res.ok || (parsed && parsed.error)) {
+          const errStr = parsed?.message || parsed?.error || `HTTP ${res.status}`;
+          if (isMuseMissingTableError(parsed || { message: errStr })) {
+            museFeedNeedsSqlSetup = true;
+            renderMuseModal();
+          }
+          box.style.color = 'var(--error)';
+          box.textContent = `❌ 測試失敗：${errStr}\n${txt}`;
+          return;
+        }
+        box.style.color = 'var(--success)';
+        box.textContent = `✅ 測試成功！Muse 讀到的今日排程內容：\n${JSON.stringify(parsed, null, 2)}`;
+      } catch (e) {
+        box.style.color = 'var(--error)';
+        box.textContent = `❌ 測試連線發生錯誤：${e?.message || e}`;
+      }
+    }
+
+    function renderMuseModalPreview() {
+      const dateInput = document.getElementById('musePreviewDate');
+      const pre = document.getElementById('museJsonPreview');
+      if (!dateInput || !pre) return;
+      const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)
+        ? dateInput.value
+        : (uiState.bakingSelectedDate || getLocalDateStr());
+      dateInput.value = dateStr;
+      pre.textContent = JSON.stringify(buildMuseDaySchedule(dateStr), null, 2);
+    }
+
+    function renderMuseModal() {
+      const ms = getMuseSyncSettings();
+      const isCloud = storageBackend === 'supabase' && Boolean(supabaseClient && currentAuthUser);
+
+      const badge = document.getElementById('museModalStatusBadge');
+      const toggleWrap = document.getElementById('museCloudToggleWrap');
+      const toggleInput = document.getElementById('toggleMuseCloudSync');
+      const toggleText = document.getElementById('museCloudToggleText');
+      const noCloudNotice = document.getElementById('museNoCloudNotice');
+      const sqlBox = document.getElementById('museSqlSetupBox');
+      const activePanel = document.getElementById('museActiveFeedPanel');
+      const urlInput = document.getElementById('museFeedUrlInput');
+      const lastSyncLabel = document.getElementById('museLastSyncLabel');
+      const morningInput = document.getElementById('museMorningTime');
+      const eveningInput = document.getElementById('museEveningTime');
+      const promptArea = document.getElementById('musePromptTextarea');
+
+      if (toggleInput) {
+        toggleInput.checked = isCloud && ms.enabled;
+        toggleInput.disabled = !isCloud;
+      }
+      if (toggleWrap) toggleWrap.classList.toggle('opacity-50', !isCloud);
+      if (toggleText) toggleText.textContent = (isCloud && ms.enabled) ? '自動同步已開啟' : '開啟自動同步';
+      if (noCloudNotice) noCloudNotice.classList.toggle('hidden', isCloud);
+
+      const showSql = isCloud && museFeedNeedsSqlSetup && ms.enabled;
+      const showActive = isCloud && ms.enabled && Boolean(ms.token) && !museFeedNeedsSqlSetup;
+      if (sqlBox) sqlBox.classList.toggle('hidden', !showSql);
+      if (activePanel) activePanel.classList.toggle('hidden', !showActive);
+
+      if (badge) {
+        badge.classList.remove('badge-success', 'badge-warning', 'surface-subtle');
+        if (!isCloud) {
+          badge.classList.add('surface-subtle');
+          badge.textContent = '本機離線模式';
+        } else if (showSql) {
+          badge.classList.add('badge-warning');
+          badge.textContent = '待執行 Supabase 建表';
+        } else if (showActive) {
+          badge.classList.add('badge-success');
+          badge.textContent = '● 已開啟自動同步';
+        } else {
+          badge.classList.add('surface-subtle');
+          badge.textContent = '未啟用雲端同步';
+        }
+      }
+
+      if (urlInput) urlInput.value = getMuseFeedUrl();
+      if (lastSyncLabel) lastSyncLabel.textContent = museFeedLastSyncedText || '排程變動時自動更新';
+      if (morningInput) morningInput.value = ms.morningTime || '08:00';
+      if (eveningInput) eveningInput.value = ms.eveningTime || '20:00';
+      if (promptArea) promptArea.value = buildMuseSetupPrompt();
+
+      renderMuseModalPreview();
+      updateMuseSyncIndicator();
+    }
+
+    function openMuseSyncModal(dateStr = '') {
+      const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))
+        ? dateStr
+        : (uiState.bakingSelectedDate || getLocalDateStr());
+      const dateInput = document.getElementById('musePreviewDate');
+      if (dateInput) dateInput.value = targetDate;
+      const testBox = document.getElementById('museTestResultBox');
+      if (testBox) testBox.classList.add('hidden');
+      renderMuseModal();
+      document.getElementById('museSyncModal')?.classList.remove('hidden');
+      if (storageBackend === 'supabase' && supabaseClient && currentAuthUser) {
+        refreshMuseFeedStatusFromCloud().catch(() => {});
+      }
     }
 
     function getFilteredOrders() {
@@ -10324,6 +10987,86 @@
         renderBakingScheduleTab();
         window.print();
       };
+      document.getElementById('btnOpenMuseModal')?.addEventListener('click', () => {
+        openMuseSyncModal(uiState.bakingSelectedDate || getLocalDateStr());
+      });
+      document.getElementById('btnQuickCopyMuseJson')?.addEventListener('click', () => {
+        const d = uiState.bakingSelectedDate || getLocalDateStr();
+        const json = JSON.stringify(buildMuseDaySchedule(d), null, 2);
+        copyTextToClipboard(json, `已複製 ${d} 給 Muse 的排程 JSON（無客人個資）`);
+      });
+      const museModalEl = document.getElementById('museSyncModal');
+      document.getElementById('btnCloseMuseModal')?.addEventListener('click', () => {
+        museModalEl?.classList.add('hidden');
+      });
+      museModalEl?.addEventListener('click', (e) => {
+        if (e.target === museModalEl) museModalEl.classList.add('hidden');
+      });
+      document.getElementById('toggleMuseCloudSync')?.addEventListener('change', async (e) => {
+        const checked = e.target.checked;
+        if (!checked) {
+          const ok = await syncMuseCloudFeed({ enabled: false });
+          if (ok) saveState();
+          renderMuseModal();
+          return;
+        }
+        const ok = await syncMuseCloudFeed({ enabled: true });
+        if (ok) saveState();
+        renderMuseModal();
+      });
+      document.getElementById('btnCopyMuseSql')?.addEventListener('click', () => {
+        copyTextToClipboard(MUSE_SUPABASE_SQL, '已複製 Supabase SQL 指令，請貼到 SQL Editor 按 Run');
+      });
+      document.getElementById('btnRetryMuseSync')?.addEventListener('click', async () => {
+        const ok = await syncMuseCloudFeed({ enabled: true });
+        if (ok) saveState();
+        renderMuseModal();
+      });
+      document.getElementById('btnCopyMuseFeedUrl')?.addEventListener('click', () => {
+        const url = getMuseFeedUrl();
+        if (!url) return showToast('請先開啟自動同步以產生專屬網址', 'warning');
+        copyTextToClipboard(url, '已複製 Muse 專屬排程網址');
+      });
+      document.getElementById('btnTestMuseFeedUrl')?.addEventListener('click', () => {
+        testMuseFeedUrl();
+      });
+      document.getElementById('btnRegenerateMuseToken')?.addEventListener('click', async () => {
+        if (!confirm('確定要重新產生 Muse 專屬網址嗎？\n重設後原本的舊網址會立刻失效，需要把新網址貼給 Muse 更新。')) return;
+        const ok = await syncMuseCloudFeed({ enabled: true, regenerateToken: true });
+        if (ok) saveState();
+        renderMuseModal();
+      });
+      const handleMuseTimeChange = () => {
+        const ms = getMuseSyncSettings();
+        const mVal = document.getElementById('museMorningTime')?.value;
+        const eVal = document.getElementById('museEveningTime')?.value;
+        if (mVal) ms.morningTime = mVal;
+        if (eVal) ms.eveningTime = eVal;
+        const ta = document.getElementById('musePromptTextarea');
+        if (ta) ta.value = buildMuseSetupPrompt();
+        saveState();
+      };
+      document.getElementById('museMorningTime')?.addEventListener('change', handleMuseTimeChange);
+      document.getElementById('museEveningTime')?.addEventListener('change', handleMuseTimeChange);
+      document.getElementById('btnCopyMusePrompt')?.addEventListener('click', () => {
+        copyTextToClipboard(buildMuseSetupPrompt(), '已複製給 Muse 的設定指令！直接貼到 Muse 對話框即可');
+      });
+      document.getElementById('musePreviewDate')?.addEventListener('change', () => {
+        renderMuseModalPreview();
+      });
+      document.getElementById('btnCopyMuseDayJson')?.addEventListener('click', () => {
+        const d = document.getElementById('musePreviewDate')?.value || uiState.bakingSelectedDate || getLocalDateStr();
+        const json = JSON.stringify(buildMuseDaySchedule(d), null, 2);
+        copyTextToClipboard(json, `已複製 ${d} 排程 JSON`);
+      });
+      document.getElementById('btnDownloadMuseDayJson')?.addEventListener('click', () => {
+        const d = document.getElementById('musePreviewDate')?.value || uiState.bakingSelectedDate || getLocalDateStr();
+        downloadMuseDayJson(d);
+      });
+      document.getElementById('btnDownloadMuseDayCsv')?.addEventListener('click', () => {
+        const d = document.getElementById('musePreviewDate')?.value || uiState.bakingSelectedDate || getLocalDateStr();
+        downloadMuseDayCsv(d);
+      });
       const syncAutoAddOnBake = (checked) => {
         state.settings.autoAddStockOnBakeDone = checked;
         saveState();
@@ -11992,6 +12735,7 @@
     async function handleSignOut() {
       const modal = document.getElementById('vendorAccountModal');
       if (modal) modal.classList.add('hidden');
+      document.getElementById('museSyncModal')?.classList.add('hidden');
       if (storageBackend === 'supabase' && (cloudSaveTimer || cloudSaveInFlight)) {
         await flushCloudSave(false);
       }
