@@ -3820,16 +3820,19 @@
     function deductStockFIFO(skuKey, qty) {
       const need = Math.max(0, Math.round(Number(qty) || 0));
       const inv = state.inventory[skuKey];
-      if (!inv || need <= 0) return { batchDeductions: [] };
+      if (!inv || need <= 0) return { actualDeducted: 0, shortfall: need, batchDeductions: [] };
       if (Array.isArray(inv.batches)) normalizeInventoryBatches(inv);
 
+      const curStock = Math.max(0, Math.round(Number(inv.stock) || 0));
+      const actualDeducted = Math.min(curStock, need);
+      const shortfall = Math.max(0, need - actualDeducted);
       const todayStr = getLocalDateStr();
       const batchDeductions = [];
-      let remaining = need;
+      let remaining = actualDeducted;
 
-      if (Array.isArray(inv.batches) && inv.batches.length) {
+      if (remaining > 0 && Array.isArray(inv.batches) && inv.batches.length) {
         const trackedBefore = inv.batches.reduce((s, b) => s + b.qty, 0);
-        const untrackedBefore = Math.max(0, (Number(inv.stock) || 0) - trackedBefore);
+        const untrackedBefore = Math.max(0, curStock - trackedBefore);
 
         // 1. Non-expired dated batches first (earliest expireDate first = FIFO)
         const nonExpired = inv.batches
@@ -3866,15 +3869,16 @@
         }
       }
 
-      inv.stock = Math.max(0, (Number(inv.stock) || 0) - need);
+      inv.stock = Math.max(0, curStock - actualDeducted);
       if (Array.isArray(inv.batches)) normalizeInventoryBatches(inv);
-      return { batchDeductions };
+      return { actualDeducted, shortfall, batchDeductions };
     }
 
     function restoreStockFromBreakdown(b) {
       const inv = state.inventory[b.key];
       if (!inv) return;
       const restoreQty = Math.max(0, Math.round(Number(b.qty) || 0));
+      if (restoreQty <= 0) return;
       inv.stock = Math.max(0, Math.round(Number(inv.stock) || 0)) + restoreQty;
       if (Array.isArray(b.batchDeductions) && b.batchDeductions.length) {
         if (!Array.isArray(inv.batches)) inv.batches = [];
@@ -4177,52 +4181,140 @@
       return map;
     }
 
+    function deductOrderStock(order) {
+      // Expand bundles into leaf components & deduct each component stock (recording exact actual deducted qty)
+      const aggregated = {};
+      for (const item of order.items || []) {
+        const expanded = expandItemToComponents(item.name, item.variant, item.qty);
+        for (const leaf of expanded) {
+          if (!aggregated[leaf.key]) aggregated[leaf.key] = { key: leaf.key, name: leaf.name, variant: leaf.variant, requestedQty: 0, qty: 0 };
+          aggregated[leaf.key].requestedQty += leaf.qty;
+        }
+      }
+      const breakdown = [];
+      const shortfalls = [];
+      for (const b of Object.values(aggregated)) {
+        if (!state.inventory[b.key]) {
+          state.inventory[b.key] = { name: b.name, variant: b.variant || '', code: '', stock: 0, threshold: 5 };
+        }
+        const fifoRes = deductStockFIFO(b.key, b.requestedQty);
+        const entry = {
+          key: b.key,
+          name: b.name,
+          variant: b.variant || '',
+          requestedQty: b.requestedQty,
+          qty: fifoRes.actualDeducted,
+          shortfall: fifoRes.shortfall
+        };
+        if (fifoRes.batchDeductions.length) {
+          entry.batchDeductions = fifoRes.batchDeductions;
+        }
+        breakdown.push(entry);
+        if (fifoRes.shortfall > 0) {
+          shortfalls.push({
+            label: formatSkuLabel(b.name, b.variant),
+            requested: b.requestedQty,
+            deducted: fifoRes.actualDeducted,
+            shortfall: fifoRes.shortfall
+          });
+        }
+      }
+      order.deductedBreakdown = breakdown;
+      order.stockDeducted = true;
+      order.historicalNoDeduct = false;
+      return { shortfalls };
+    }
+
+    function restoreOrderStock(order) {
+      // Restore exact previously deducted breakdown & batches (safe even if recipe changed or stock was insufficient when shipped!)
+      if (!order.stockDeducted) return false;
+      if (order.historicalNoDeduct) {
+        order.deductedBreakdown = null;
+        order.stockDeducted = false;
+        order.historicalNoDeduct = false;
+        return false;
+      }
+      const toRestore = Array.isArray(order.deductedBreakdown)
+        ? order.deductedBreakdown
+        : (order.items || []).map(it => ({ key: makeSkuKey(it.name, it.variant), qty: Number(it.qty) || 0 }));
+      let restoredAny = false;
+      for (const b of toRestore) {
+        if ((Number(b.qty) || 0) > 0) {
+          restoreStockFromBreakdown(b);
+          restoredAny = true;
+        }
+      }
+      order.deductedBreakdown = null;
+      order.stockDeducted = false;
+      return restoredAny;
+    }
+
+    function formatShortfallSummary(shortfalls) {
+      if (!Array.isArray(shortfalls) || !shortfalls.length) return '';
+      return shortfalls.map(s => `${s.label} 缺 ${s.shortfall}（實扣 ${s.deducted}）`).join('、');
+    }
+
+    function getOrderItemsSignature(items) {
+      return (items || [])
+        .map(it => `${makeSkuKey(it.name, it.variant)}:${Number(it.qty) || 0}`)
+        .sort()
+        .join('|');
+    }
+
     function applyOrderStatusChange(order, newStatus) {
       const oldStatus = order.status;
-      if (oldStatus === newStatus) return { stockChanged: false };
+      if (oldStatus === newStatus) return { stockChanged: false, shortfalls: [] };
 
       order.status = newStatus;
       let stockChanged = false;
+      let shortfalls = [];
 
       if (state.settings.autoDeductOnShip) {
         const shouldBeDeducted = Boolean(STATUSES[newStatus]?.deducted);
         if (shouldBeDeducted && !order.stockDeducted) {
-          // Expand bundles into leaf components & deduct each component stock
-          const aggregated = {};
-          for (const item of order.items || []) {
-            const expanded = expandItemToComponents(item.name, item.variant, item.qty);
-            for (const leaf of expanded) {
-              if (!aggregated[leaf.key]) aggregated[leaf.key] = { key: leaf.key, name: leaf.name, variant: leaf.variant, qty: 0 };
-              aggregated[leaf.key].qty += leaf.qty;
-            }
-          }
-          const breakdown = Object.values(aggregated);
-          for (const b of breakdown) {
-            if (!state.inventory[b.key]) {
-              state.inventory[b.key] = { name: b.name, variant: b.variant || '', code: '', stock: 0, threshold: 5 };
-            }
-            const fifoRes = deductStockFIFO(b.key, b.qty);
-            if (fifoRes.batchDeductions.length) {
-              b.batchDeductions = fifoRes.batchDeductions;
-            }
-          }
-          order.deductedBreakdown = breakdown;
-          order.stockDeducted = true;
+          const res = deductOrderStock(order);
+          shortfalls = res.shortfalls;
           stockChanged = true;
         } else if (!shouldBeDeducted && order.stockDeducted) {
-          // Restore exact previously deducted breakdown & batches (safe even if recipe changed later!)
-          const toRestore = Array.isArray(order.deductedBreakdown) && order.deductedBreakdown.length
-            ? order.deductedBreakdown
-            : (order.items || []).map(it => ({ key: makeSkuKey(it.name, it.variant), qty: Number(it.qty) || 0 }));
-          for (const b of toRestore) {
-            restoreStockFromBreakdown(b);
-          }
-          order.deductedBreakdown = null;
-          order.stockDeducted = false;
-          stockChanged = true;
+          stockChanged = restoreOrderStock(order);
         }
       }
-      return { stockChanged };
+      return { stockChanged, shortfalls };
+    }
+
+    function resyncOrderItemsAndStock(order, newItems, newStatus) {
+      const itemsChanged = getOrderItemsSignature(order.items) !== getOrderItemsSignature(newItems);
+      const oldStatus = order.status;
+      const shouldBeDeducted = Boolean(STATUSES[newStatus]?.deducted);
+      let stockChanged = false;
+      let shortfalls = [];
+
+      if (state.settings.autoDeductOnShip && order.stockDeducted && shouldBeDeducted && itemsChanged && !order.historicalNoDeduct) {
+        // Already shipped/completed & items edited -> restore previous exact deduction, then re-deduct new items!
+        restoreOrderStock(order);
+        order.items = newItems;
+        order.status = newStatus;
+        const res = deductOrderStock(order);
+        shortfalls = res.shortfalls;
+        stockChanged = true;
+        return { stockChanged, shortfalls };
+      }
+
+      if (state.settings.autoDeductOnShip && order.stockDeducted && !shouldBeDeducted) {
+        // Reverting to non-shipped while editing items -> restore old deduction first, then apply new items
+        stockChanged = restoreOrderStock(order);
+        order.items = newItems;
+        order.status = newStatus;
+        return { stockChanged, shortfalls };
+      }
+
+      order.items = newItems;
+      if (oldStatus !== newStatus) {
+        const res = applyOrderStatusChange(order, newStatus);
+        stockChanged = res.stockChanged;
+        shortfalls = res.shortfalls;
+      }
+      return { stockChanged, shortfalls };
     }
 
     // =========================================================================
@@ -7464,12 +7556,17 @@
             const res = applyOrderStatusChange(ord, sel.value);
             saveState();
             renderAll();
-            showToast(
-              res.stockChanged
-                ? `訂單 ${ord.orderId} 已改為「${STATUSES[sel.value].label}」（庫存已同步調整）`
-                : `訂單 ${ord.orderId} 已改為「${STATUSES[sel.value].label}」`,
-              'success'
-            );
+            const stLabel = STATUSES[sel.value].label;
+            if (res.shortfalls?.length) {
+              showToast(`訂單 ${ord.orderId} 已改為「${stLabel}」，但庫存不足：${formatShortfallSummary(res.shortfalls)}（庫存已扣至 0）`, 'warning');
+            } else {
+              showToast(
+                res.stockChanged
+                  ? `訂單 ${ord.orderId} 已改為「${stLabel}」（庫存已同步調整）`
+                  : `訂單 ${ord.orderId} 已改為「${stLabel}」`,
+                'success'
+              );
+            }
           };
         });
         dayListEl.querySelectorAll('.cal-edit-btn').forEach(btn => {
@@ -8615,12 +8712,16 @@
           saveState();
           renderAll();
           const stLabel = STATUSES[sel.value].label;
-          showToast(
-            res.stockChanged
-              ? `訂單 ${ord.orderId} 已改為「${stLabel}」（單品／內容物庫存已同步調整）`
-              : `訂單 ${ord.orderId} 已改為「${stLabel}」`,
-            'success'
-          );
+          if (res.shortfalls?.length) {
+            showToast(`訂單 ${ord.orderId} 已改為「${stLabel}」，但庫存不足：${formatShortfallSummary(res.shortfalls)}（庫存已扣至 0）`, 'warning');
+          } else {
+            showToast(
+              res.stockChanged
+                ? `訂單 ${ord.orderId} 已改為「${stLabel}」（單品／內容物庫存已同步調整）`
+                : `訂單 ${ord.orderId} 已改為「${stLabel}」`,
+              'success'
+            );
+          }
         };
       });
 
@@ -10596,16 +10697,22 @@
         btn.onclick = () => {
           const targetStatus = btn.dataset.batchStatus;
           let count = 0;
+          const allShortfalls = [];
           state.orders.forEach(o => {
             if (uiState.selectedOrderUids.has(o.uid)) {
-              applyOrderStatusChange(o, targetStatus);
+              const res = applyOrderStatusChange(o, targetStatus);
+              if (res.shortfalls?.length) allShortfalls.push(...res.shortfalls);
               count++;
             }
           });
           uiState.selectedOrderUids.clear();
           saveState();
           renderAll();
-          showToast(`已批次將 ${count} 筆訂單設為「${STATUSES[targetStatus].label}」`, 'success');
+          if (allShortfalls.length) {
+            showToast(`已批次將 ${count} 筆訂單設為「${STATUSES[targetStatus].label}」，但部分品項庫存不足（已扣至 0）：${formatShortfallSummary(allShortfalls)}`, 'warning');
+          } else {
+            showToast(`已批次將 ${count} 筆訂單設為「${STATUSES[targetStatus].label}」`, 'success');
+          }
         };
       });
       document.getElementById('btnBatchDelete').onclick = () => {
@@ -10843,10 +10950,15 @@
               ord.importedAt = `${fImpDate} ${getLocalTimeStr(now)}`;
             }
             ord.note = document.getElementById('fNote').value.trim();
-            ord.items = items;
-            applyOrderStatusChange(ord, newStatus);
+            const res = resyncOrderItemsAndStock(ord, items, newStatus);
+            if (res.shortfalls?.length) {
+              showToast(`已更新訂單，但庫存不足：${formatShortfallSummary(res.shortfalls)}（庫存已扣至 0）`, 'warning');
+            } else {
+              showToast(res.stockChanged ? '已更新訂單資料（庫存已同步調整）' : '已更新訂單資料', 'success');
+            }
+          } else {
+            showToast('已更新訂單資料', 'success');
           }
-          showToast('已更新訂單資料', 'success');
         } else {
           const newOrd = {
             uid: genUid(),
@@ -10869,10 +10981,14 @@
             note: document.getElementById('fNote').value.trim(),
             items
           };
-          applyOrderStatusChange(newOrd, newStatus);
+          const res = applyOrderStatusChange(newOrd, newStatus);
           state.orders.unshift(newOrd);
           state.isDemo = false;
-          showToast(`已新增訂單 ${newOrd.orderId}`, 'success');
+          if (res.shortfalls?.length) {
+            showToast(`已新增訂單 ${newOrd.orderId}，但庫存不足：${formatShortfallSummary(res.shortfalls)}（庫存已扣至 0）`, 'warning');
+          } else {
+            showToast(res.stockChanged ? `已新增訂單 ${newOrd.orderId}（庫存已同步扣除）` : `已新增訂單 ${newOrd.orderId}`, 'success');
+          }
         }
 
         document.getElementById('orderModal').classList.add('hidden');
@@ -11102,6 +11218,8 @@
             incoming.orderId = ensureUniqueOrderId(incoming.platform, incoming.orderId, state.orders);
             if (STATUSES[incoming.status]?.deducted) {
               incoming.stockDeducted = true;
+              incoming.historicalNoDeduct = true;
+              incoming.deductedBreakdown = [];
             }
             state.orders.unshift(incoming);
             added++;
