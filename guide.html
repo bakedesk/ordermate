@@ -358,6 +358,14 @@
       color: var(--decorate);
       border: 1px solid color-mix(in srgb, #ec4899 34%, transparent);
     }
+    .badge-assemble {
+      background: color-mix(in srgb, #14b8a6 15%, transparent);
+      color: #0f766e;
+      border: 1px solid color-mix(in srgb, #14b8a6 34%, transparent);
+    }
+    html.dark .badge-assemble {
+      color: #5eead4;
+    }
     .badge-info {
       background: color-mix(in srgb, var(--primary) 15%, transparent);
       color: var(--primary);
@@ -648,7 +656,7 @@
           </div>
           <div class="cap-item">
             <strong>排定跨天烘焙與自動入庫</strong>
-            <span>支援提前靜置、隔天裝飾等跨天工序，完工後依實際出爐數量自動入庫並推算賞味期。</span>
+            <span>支援提前靜置、隔天組裝／裝飾等跨天工序，完工後依實際出爐數量自動入庫並推算賞味期。</span>
           </div>
           <div class="cap-item">
             <strong>出貨扣庫存與月營收統計</strong>
@@ -701,7 +709,7 @@
           <div class="flow-step">
             <span class="flow-num">3</span>
             <div class="flow-title">排定烘焙流程</div>
-            <div class="flow-desc">提前靜置 → 烘烤 → 隔天裝飾自動串聯。</div>
+            <div class="flow-desc">提前靜置 → 烘烤 → 隔天組裝／裝飾自動串聯。</div>
           </div>
           <div class="flow-step">
             <span class="flow-num">4</span>
@@ -769,7 +777,7 @@
               <div class="step-head">步驟 4：排入烘焙排程並完成入庫</div>
               <ul>
                 <li>前往 <strong>時程與烘焙排程 → 烘焙排程</strong>。</li>
-                <li>看右側 <strong>「待補烤缺口清單」</strong>，點品項旁的 <strong>「+ 排烤 XX」</strong>，填入進烤箱的烘烤日期；若需前一天靜置或隔天裝飾，勾選 <strong>「跨天行程」</strong> 選擇對應模式後儲存。</li>
+                <li>看右側 <strong>「待補烤缺口清單」</strong>，點品項旁的 <strong>「+ 排烤 XX」</strong>，填入進烤箱的烘烤日期；若需前一天靜置或隔天組裝／裝飾，直接複選 <strong>「提前備料／靜置」</strong> 與 <strong>「烤後組裝／裝飾」</strong> 後儲存。</li>
                 <li>製作完成時，勾選當日清單左側「已完成」，於彈出視窗確認 <strong>真實出爐數量</strong>，系統即自動入庫並推算賞味期限。</li>
               </ul>
             </div>
@@ -920,15 +928,15 @@
           <li><strong>右側：待補烤缺口清單</strong> — 依公式 <code>總需求（含禮袋拆解） − 未過期現貨 − 已排程未完成數量</code> 自動算出缺口並按最早出貨日排序，點 <strong>「+ 排烤 XX」</strong> 一鍵帶入排程視窗。</li>
         </ul>
 
-        <h4>B. 五種製作流程設定（提前靜置／烤後裝飾）</h4>
-        <p>新增排程時，工作類型選 <span class="badge badge-bake">🔥 烘烤製作</span>，<strong>「排定日期」統一填寫進烤箱烘烤當天</strong>，關聯單品庫存後，依工序選擇是否勾選 <strong>「跨天行程：提前備料靜置 ／ 烤後裝飾一天」</strong>：</p>
+        <h4>B. 跨天製程設定（提前備料／烤後組裝・裝飾，可獨立複選）</h4>
+        <p>新增排程時，工作類型選 <span class="badge badge-bake">🔥 烘烤製作</span>，<strong>「排定日期」統一填寫進烤箱烘烤當天</strong>，關聯單品庫存後，於 <strong>「跨天製程設定（可複選）」</strong> 依需求自由單選或同時勾選：</p>
 
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>製作模式</th>
-                <th>設定選項</th>
+                <th>勾選方式</th>
                 <th>適用範例</th>
                 <th>自動建立的關聯卡片</th>
                 <th>自動入庫時機</th>
@@ -937,53 +945,46 @@
             <tbody>
               <tr>
                 <td><strong>當天做當天烤</strong></td>
-                <td>不勾選跨天行程</td>
+                <td>兩個選項都不勾</td>
                 <td>一般曲奇、司康、常溫磅蛋糕</td>
                 <td>1 張：烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span></td>
                 <td>烘烤日打勾完成時入庫</td>
               </tr>
               <tr>
-                <td><strong>提前 1 天靜置</strong></td>
-                <td>勾跨天 → <strong>提前 1 天（靜置一晚）</strong></td>
-                <td>費南雪、瑪德蓮、可麗露</td>
-                <td>2 張：前 1 天 <span class="badge badge-prep">🥣 備料／靜置</span> → 烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span></td>
+                <td><strong>只提前備料／靜置</strong></td>
+                <td>勾 <strong>🥣 提前備料／靜置</strong>（選提前 1 天或 2 天）</td>
+                <td>費南雪、瑪德蓮、可麗露、長時發酵品項</td>
+                <td>2 張：前 1～2 天 <span class="badge badge-prep">🥣 備料／靜置</span> → 烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span></td>
                 <td>烘烤日打勾完成時入庫</td>
               </tr>
               <tr>
-                <td><strong>提前 2 天備料</strong></td>
-                <td>勾跨天 → <strong>提前 2 天（備料／靜置）</strong></td>
-                <td>需長時發酵、熟成或提前備料品項</td>
-                <td>2 張：前 2 天 <span class="badge badge-prep">🥣 備料／靜置</span> → 烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span></td>
-                <td>烘烤日打勾完成時入庫</td>
+                <td><strong>只烤後組裝／裝飾</strong></td>
+                <td>勾 <strong>🧩 烤後組裝／裝飾</strong>（選類型為組裝或裝飾，天數 +1 或 +2 天）</td>
+                <td>烤完隔天組裝夾餡、糖霜餅乾、淋面蛋糕</td>
+                <td>2 張：烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span> → 烤後 <span class="badge badge-assemble">🧩 烤後組裝</span> 或 <span class="badge badge-decorate">🎨 烤後裝飾</span></td>
+                <td><strong>烤後組裝／裝飾打勾完成才入庫</strong>（賞味期仍從烘烤日起算）</td>
               </tr>
               <tr>
-                <td><strong>烤後裝飾 1 天</strong></td>
-                <td>勾跨天 → <strong>烤後裝飾 1 天</strong></td>
-                <td>糖霜餅乾、淋面蛋糕、隔天擠花</td>
-                <td>2 張：烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span> → 隔天 <span class="badge badge-decorate">🎨 烤後裝飾</span></td>
-                <td><strong>隔天裝飾打勾完成才入庫</strong>（賞味期仍從烘烤日起算）</td>
-              </tr>
-              <tr>
-                <td><strong>提前 1 天 ＋ 烤後裝飾 1 天</strong></td>
-                <td>勾跨天 → <strong>提前 1 天靜置 ＋ 烤後裝飾 1 天（共 3 天）</strong></td>
-                <td>前天打麵糰冷藏 → 隔天烤 → 再隔天畫糖霜</td>
-                <td>3 張：前 1 天 <span class="badge badge-prep">🥣 備料／靜置</span> → 烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span> → 隔天 <span class="badge badge-decorate">🎨 烤後裝飾</span></td>
-                <td><strong>第 3 天裝飾打勾完成才入庫</strong>（賞味期仍從烘烤日起算）</td>
+                <td><strong>提前備料 ＋ 烤後組裝／裝飾</strong></td>
+                <td><strong>同時勾選</strong> <strong>🥣 提前備料／靜置</strong>（-1/-2 天）與 <strong>🧩 烤後組裝／裝飾</strong>（+1/+2 天）</td>
+                <td>前天打麵糰冷藏 → 隔天烤 → 再隔天組裝夾餡或畫糖霜出餐</td>
+                <td>3 張：前 1～2 天 <span class="badge badge-prep">🥣 備料／靜置</span> → 烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span> → 烤後 <span class="badge badge-assemble">🧩 烤後組裝</span>／<span class="badge badge-decorate">🎨 烤後裝飾</span></td>
+                <td><strong>最後一步組裝／裝飾打勾完成才入庫</strong>（賞味期仍從烘烤日起算）</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <div class="callout">
-          <strong>3 天排程實例：</strong>12/18 出貨時，將「排定日期（烘烤日）」設為 <strong>12/16</strong> 並選「提前 1 天靜置 ＋ 烤後裝飾 1 天」，系統自動建立：
-          ① <strong>12/15</strong> <span class="badge badge-prep">🥣 備料／靜置</span> → ② <strong>12/16</strong> <span class="badge badge-bake">🔥 烘烤製作</span>（完成不入庫）→ ③ <strong>12/17</strong> <span class="badge badge-decorate">🎨 烤後裝飾</span>（完成後入庫，效期自 12/16 起算）。關聯卡片間可直接點擊標籤跳轉日期，右側缺口清單僅計最終完工數量，不重複計算。
+          <strong>3 天排程實例：</strong>12/18 出貨時，將「排定日期（烘烤日）」設為 <strong>12/16</strong>，並同時勾選「🥣 提前備料／靜置（提前 1 天）」與「🧩 烤後組裝／裝飾（烤後組裝，+1 天）」，系統自動建立：
+          ① <strong>12/15</strong> <span class="badge badge-prep">🥣 備料／靜置</span> → ② <strong>12/16</strong> <span class="badge badge-bake">🔥 烘烤製作</span>（完成不入庫）→ ③ <strong>12/17</strong> <span class="badge badge-assemble">🧩 烤後組裝</span>（完成後入庫，效期自 12/16 起算）。關聯卡片間可直接點擊標籤跳轉日期，右側缺口清單僅計最終完工數量，不重複計算。
         </div>
 
         <p>除烘烤工序外，亦可單獨新增 <span class="badge badge-info">📦 包裝／組裝</span> 與 <span class="badge badge-muted">📝 其他工作</span>。</p>
 
         <h4>C. 完工打勾與真實出爐數量入庫</h4>
         <ul>
-          <li>開啟右上角 <strong>「烘烤完成自動入庫」</strong> 後，於最後一步（烘烤或烤後裝飾）勾選「已完成」，系統彈出 <strong>「確認出爐入庫數量」</strong> 視窗。</li>
+          <li>開啟右上角 <strong>「烘烤完成自動入庫」</strong> 後，於最後一步（烘烤、烤後組裝或烤後裝飾）勾選「已完成」，系統彈出 <strong>「確認出爐入庫數量」</strong> 視窗。</li>
           <li>依實際成品數量微調（支援 <code>-1</code> / <code>+1</code> / <code>+2</code> / <code>+5</code>）並確認出爐日與賞味期限，按 <strong>「確認完成並入庫」</strong> 即以真實數量入庫並建立批次。</li>
           <li>事後需修正數量，直接點任務卡片上的綠色 <span class="badge badge-success">已入庫 +N ✎</span> 標籤修改；取消完成勾選會自動撤銷該筆入庫。</li>
         </ul>
