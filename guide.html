@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>使用說明手冊｜多通路訂單統整出貨小工具</title>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --subtle: rgba(15, 23, 42, 0.035);
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-fg: #0f172a;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-2: #0284c7;
+      --chart-4: #9a3412;
+      --prep: #7c3aed;
+      --decorate: #db2777;
+    }
+    html.dark {
+      --background: #0f172a;
+      --card: #1e293b;
+      --subtle: rgba(241, 245, 249, 0.05);
+      --border: #334155;
+      --foreground: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --secondary: #334155;
+      --secondary-fg: #f1f5f9;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-2: #38bdf8;
+      --chart-4: #fb923c;
+      --prep: #c4b5fd;
+      --decorate: #f472b6;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Sticky Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--primary) 13%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.25;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+      text-decoration: none;
+    }
+    .btn:hover {
+      background: color-mix(in srgb, var(--foreground) 8%, var(--secondary));
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      opacity: 0.9;
+      background: var(--primary);
+    }
+
+    /* Mobile Quick Jump Pills */
+    .mobile-toc {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+      white-space: nowrap;
+    }
+    .mobile-toc a {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .mobile-toc a:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    /* Main Layout */
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Desktop Sidebar TOC */
+    .sidebar {
+      display: none;
+      position: sticky;
+      top: 76px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .sidebar-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 8px 8px;
+    }
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .toc-list a {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .toc-list a:hover {
+      background: var(--subtle);
+      color: var(--foreground);
+      text-decoration: none;
+    }
+    .toc-list a.active {
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .toc-sub {
+      padding-left: 18px !important;
+      font-size: 12px !important;
+    }
+
+    @media (min-width: 960px) {
+      .mobile-toc { display: none; }
+      .layout {
+        grid-template-columns: 230px minmax(0, 1fr);
+        padding: 24px 20px 64px;
+      }
+      .sidebar { display: block; }
+    }
+
+    /* Content Cards */
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      scroll-margin-top: 80px;
+    }
+    @media (min-width: 640px) {
+      .section-card { padding: 24px 28px; }
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    h2 {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 0 0 14px;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+    }
+    h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 20px 0 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 84px;
+    }
+    h3.no-top {
+      margin-top: 12px;
+      padding-top: 0;
+      border-top: none;
+    }
+    h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 14px 0 6px;
+      color: var(--foreground);
+    }
+    p { margin: 0 0 10px; }
+    ul, ol {
+      margin: 0 0 12px;
+      padding-left: 20px;
+    }
+    li { margin-bottom: 6px; }
+    li:last-child { margin-bottom: 0; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+
+    /* Badges matching index.html */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .badge-myship {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .badge-fami {
+      background: color-mix(in srgb, var(--chart-2) 16%, transparent);
+      color: var(--chart-2);
+      border: 1px solid color-mix(in srgb, var(--chart-2) 35%, transparent);
+    }
+    .badge-line {
+      background: color-mix(in srgb, var(--success) 16%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+    }
+    .badge-cafe {
+      background: color-mix(in srgb, var(--chart-4) 16%, transparent);
+      color: var(--chart-4);
+      border: 1px solid color-mix(in srgb, var(--chart-4) 35%, transparent);
+    }
+    .badge-prep {
+      background: color-mix(in srgb, #8b5cf6 15%, transparent);
+      color: var(--prep);
+      border: 1px solid color-mix(in srgb, #8b5cf6 32%, transparent);
+    }
+    .badge-bake {
+      background: color-mix(in srgb, var(--chart-4) 16%, transparent);
+      color: var(--chart-4);
+      border: 1px solid color-mix(in srgb, var(--chart-4) 35%, transparent);
+    }
+    .badge-decorate {
+      background: color-mix(in srgb, #ec4899 15%, transparent);
+      color: var(--decorate);
+      border: 1px solid color-mix(in srgb, #ec4899 34%, transparent);
+    }
+    .badge-info {
+      background: color-mix(in srgb, var(--primary) 15%, transparent);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+    }
+    .badge-success {
+      background: color-mix(in srgb, var(--success) 15%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+    }
+    .badge-muted {
+      background: color-mix(in srgb, var(--muted) 14%, transparent);
+      color: var(--muted);
+      border: 1px solid color-mix(in srgb, var(--muted) 28%, transparent);
+    }
+
+    /* Capability Grid */
+    .cap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .cap-item {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .cap-item strong {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+    .cap-item span {
+      font-size: 12.5px;
+      color: var(--muted);
+      display: block;
+    }
+
+    /* Visual Flowchart */
+    .flow-wrap {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (min-width: 720px) {
+      .flow-wrap {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+      }
+    }
+    .flow-step {
+      position: relative;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .flow-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .flow-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .flow-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Interactive 5-Step Quickstart */
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .step-card {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      transition: border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .step-card.done {
+      border-color: color-mix(in srgb, var(--success) 45%, var(--border));
+      background: color-mix(in srgb, var(--success) 6%, var(--card));
+    }
+    .step-card.done .step-head {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .step-chk {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--success);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .step-body { flex: 1; min-width: 0; }
+    .step-head {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .step-body ul {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--foreground);
+    }
+    .quickstart-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .progress-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 10px 0 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    th {
+      background: var(--subtle);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Callout Note */
+    .callout {
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      font-size: 13px;
+      background: color-mix(in srgb, var(--primary) 7%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+    }
+    .callout strong { color: var(--foreground); }
+
+    .path-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    /* Print / PDF */
+    @media print {
+      body { background: #fff !important; color: #111 !important; font-size: 12px; }
+      .topbar, .mobile-toc, .sidebar, .no-print { display: none !important; }
+      .layout { display: block; padding: 0; max-width: 100%; }
+      .section-card {
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        margin-bottom: 14px;
+        padding: 14px 16px;
+      }
+      .flow-wrap { grid-template-columns: repeat(5, 1fr) !important; }
+      .step-card, .cap-item, .callout, .table-wrap { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">多通路訂單統整出貨小工具｜使用說明手冊</h1>
+          <p class="brand-sub">賣貨便 × 好賣+ × 官方 LINE × 商家合作</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnPrintGuide" type="button" class="btn">列印／存成 PDF</button>
+        <button id="btnGuideTheme" type="button" class="btn">深色</button>
+        <a href="./index.html" class="btn btn-primary">← 返回系統</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Quick Jump -->
+  <nav class="mobile-toc no-print" aria-label="快速跳轉目錄">
+    <a href="#sec-overview">一、系統架構</a>
+    <a href="#sec-quickstart">二、5 步驟上手</a>
+    <a href="#feat-import">3.1 訂單匯入</a>
+    <a href="#feat-shipping">3.2 出貨與日曆</a>
+    <a href="#feat-inventory">3.3 庫存管理</a>
+    <a href="#feat-baking">3.4 烘焙排程</a>
+    <a href="#feat-revenue">3.5 月營收</a>
+    <a href="#feat-sync">3.6 同步與備份</a>
+  </nav>
+
+  <div class="layout">
+    <!-- Desktop Sidebar TOC -->
+    <aside class="sidebar no-print" aria-label="手冊目錄">
+      <div class="sidebar-title">手冊目錄</div>
+      <ul class="toc-list">
+        <li><a href="#sec-overview" class="active">一、系統整體架構與流程</a></li>
+        <li><a href="#sec-quickstart">二、初次啟用 5 步驟實作</a></li>
+        <li><a href="#sec-details">三、功能詳細操作說明</a></li>
+        <li><a href="#feat-import" class="toc-sub">3.1 訂單匯入與格式設定</a></li>
+        <li><a href="#feat-shipping" class="toc-sub">3.2 訂單出貨與出貨日曆</a></li>
+        <li><a href="#feat-inventory" class="toc-sub">3.3 庫存管理與賞味報廢</a></li>
+        <li><a href="#feat-baking" class="toc-sub">3.4 烘焙排程與跨天流程</a></li>
+        <li><a href="#feat-revenue" class="toc-sub">3.5 月營收與支出損益</a></li>
+        <li><a href="#feat-sync" class="toc-sub">3.6 資料同步與手動備份</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content">
+
+      <!-- ==================== SECTION 1: OVERVIEW ==================== -->
+      <section id="sec-overview" class="section-card">
+        <div class="section-eyebrow">STEP 0 · 先看全局</div>
+        <h2>一、系統整體架構與流程</h2>
+
+        <h3 class="no-top">這套系統可以幫你做到</h3>
+        <div class="cap-grid">
+          <div class="cap-item">
+            <strong>集中管理四通路訂單</strong>
+            <span>整合 <span class="badge badge-myship">賣貨便</span> <span class="badge badge-fami">好賣+</span> <span class="badge badge-line">官方 LINE</span> <span class="badge badge-cafe">商家合作</span> 訂單，統一追蹤出貨進度與日期。</span>
+          </div>
+          <div class="cap-item">
+            <strong>自動換算真實缺貨量</strong>
+            <span>把單買與禮袋配方自動拆解加總，扣掉未過期現貨，直接算出每種品項還需補烤多少。</span>
+          </div>
+          <div class="cap-item">
+            <strong>排定跨天烘焙與自動入庫</strong>
+            <span>支援提前靜置、隔天裝飾等跨天工序，完工後依實際出爐數量自動入庫並推算賞味期。</span>
+          </div>
+          <div class="cap-item">
+            <strong>出貨扣庫存與月營收統計</strong>
+            <span>訂單寄出即依先進先出扣減庫存，並自動整理近 6 個月營收、運費成本與淨利。</span>
+          </div>
+        </div>
+
+        <h3>三大主區功能對照</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>上方主區</th>
+                <th>內含分頁</th>
+                <th>負責項目</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>📦 庫存管理</strong></td>
+                <td>訂單與出貨狀態、商品庫存與備貨、匯入與備份</td>
+                <td>匯入訂單、管理出貨狀態、維護單品庫存與禮袋配方、控管賞味期與報廢。</td>
+              </tr>
+              <tr>
+                <td><strong>📅 時程與烘焙排程</strong></td>
+                <td>出貨日曆、烘焙排程</td>
+                <td>檢視每月出貨安排、規劃每日備料／烘烤／裝飾順序與完工入庫。</td>
+              </tr>
+              <tr>
+                <td><strong>📊 月營收</strong></td>
+                <td>月營收與損益統計</td>
+                <td>統計近 6 個月平台彙總營收、商家合作逐筆收入、支出記錄與淨利。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>系統自動連動流程</h3>
+        <div class="flow-wrap">
+          <div class="flow-step">
+            <span class="flow-num">1</span>
+            <div class="flow-title">匯入訂單</div>
+            <div class="flow-desc">賣貨便、好賣+、官方 LINE、商家合作統一匯入。</div>
+          </div>
+          <div class="flow-step">
+            <span class="flow-num">2</span>
+            <div class="flow-title">自動計算缺口</div>
+            <div class="flow-desc">單買＋禮袋自動拆解，扣除未過期現貨。</div>
+          </div>
+          <div class="flow-step">
+            <span class="flow-num">3</span>
+            <div class="flow-title">排定烘焙流程</div>
+            <div class="flow-desc">提前靜置 → 烘烤 → 隔天裝飾自動串聯。</div>
+          </div>
+          <div class="flow-step">
+            <span class="flow-num">4</span>
+            <div class="flow-title">完工確認入庫</div>
+            <div class="flow-desc">輸入真實出爐數，自動入庫並推算賞味期。</div>
+          </div>
+          <div class="flow-step">
+            <span class="flow-num">5</span>
+            <div class="flow-title">改「已寄出」</div>
+            <div class="flow-desc">先進先出自動扣庫存，同步計入月營收與運費成本。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 2: QUICKSTART ==================== -->
+      <section id="sec-quickstart" class="section-card">
+        <div class="section-eyebrow">快速開始 · 先跑完一輪</div>
+        <div class="quickstart-meta">
+          <h2 style="margin:0;">二、初次啟用：5 步驟實作上手</h2>
+          <span id="qsProgressPill" class="progress-pill no-print">完成進度 0 / 5</span>
+        </div>
+        <p style="color:var(--muted); margin-bottom:14px;">第一次使用直接照著下面 5 步操作跑完一輪，可勾選追蹤進度；各功能進階規則需要時再往下查閱。</p>
+
+        <div class="step-list">
+          <label class="step-card" data-step-card="1">
+            <input type="checkbox" class="step-chk no-print" data-qs="1" />
+            <div class="step-body">
+              <div class="step-head">步驟 1：登入帳號並確認店名</div>
+              <ul>
+                <li>點 <strong>「使用 Google 帳號一鍵登入／註冊」</strong>（各家店資料獨立隔離，換裝置自動同步）。</li>
+                <li>進入後可點右上角業者名稱修改店名。</li>
+                <li>需要先練習操作時，到 <strong>庫存管理 → 匯入與備份</strong> 點 <strong>「載入示範資料」</strong>；熟悉後按畫面上方 <strong>「清空示範資料」</strong> 再匯入真實訂單。</li>
+              </ul>
+            </div>
+          </label>
+
+          <label class="step-card" data-step-card="2">
+            <input type="checkbox" class="step-chk no-print" data-qs="2" />
+            <div class="step-body">
+              <div class="step-head">步驟 2：匯入第一批訂單</div>
+              <ul>
+                <li>前往 <strong>庫存管理 → 匯入與備份</strong>。</li>
+                <li><strong>賣貨便／好賣+／商家合作</strong>：拖曳 Excel、CSV 或 PDF 檔案（或貼上表格）→ 確認 <code>商品名稱 *</code> 與 <code>購買數量 *</code> 對應正確 → 勾選 <strong>「記住此通路的欄位對應」</strong> → 點 <strong>「確認匯入訂單」</strong>。</li>
+                <li><strong>官方 LINE</strong>：切到「官方 LINE 文字貼上解析」→ 貼上客人訊息 → 點 <strong>「智慧解析 LINE 文字」</strong> → 確認後點 <strong>「確認匯入官方 LINE 訂單」</strong>。</li>
+              </ul>
+            </div>
+          </label>
+
+          <label class="step-card" data-step-card="3">
+            <input type="checkbox" class="step-chk no-print" data-qs="3" />
+            <div class="step-body">
+              <div class="step-head">步驟 3：建立庫存基準（單品、禮袋、同品項合併）</div>
+              <ul>
+                <li>前往 <strong>庫存管理 → 商品庫存與備貨</strong>。</li>
+                <li><strong>單品現貨與效期</strong>：於上半部「單品／內容物庫存」填入目前架上數量，並點 <strong>「編輯／配方」</strong> 填入 <strong>最佳賞味期（天）</strong>。</li>
+                <li><strong>禮袋配方</strong>：禮袋品項不需填庫存，點 <strong>「編輯／配方」</strong> 勾選 <strong>「這是組合商品／禮袋」</strong>，設定每 1 份包含哪些單品與數量，系統即自動拆解計算。</li>
+                <li><strong>不同平台品名統一</strong>：勾選寫法不同但實為同一商品的品項 → 點 <strong>「合併為同一品項」</strong> 並勾選 <strong>「記住別名規則」</strong>。</li>
+              </ul>
+            </div>
+          </label>
+
+          <label class="step-card" data-step-card="4">
+            <input type="checkbox" class="step-chk no-print" data-qs="4" />
+            <div class="step-body">
+              <div class="step-head">步驟 4：排入烘焙排程並完成入庫</div>
+              <ul>
+                <li>前往 <strong>時程與烘焙排程 → 烘焙排程</strong>。</li>
+                <li>看右側 <strong>「待補烤缺口清單」</strong>，點品項旁的 <strong>「+ 排烤 XX」</strong>，填入進烤箱的烘烤日期；若需前一天靜置或隔天裝飾，勾選 <strong>「跨天行程」</strong> 選擇對應模式後儲存。</li>
+                <li>製作完成時，勾選當日清單左側「已完成」，於彈出視窗確認 <strong>真實出爐數量</strong>，系統即自動入庫並推算賞味期限。</li>
+              </ul>
+            </div>
+          </label>
+
+          <label class="step-card" data-step-card="5">
+            <input type="checkbox" class="step-chk no-print" data-qs="5" />
+            <div class="step-body">
+              <div class="step-head">步驟 5：出貨改狀態，自動扣庫存與入帳</div>
+              <ul>
+                <li>確認 <strong>庫存管理 → 訂單與出貨狀態</strong> 右上角有勾選 <strong>「寄出自動扣庫存」</strong>。</li>
+                <li>打包寄出後，將訂單狀態改為 <strong>「已寄出」</strong>（或「已完成」），系統即依先進先出自動扣除單品庫存，並同步計入 <strong>📊 月營收</strong>。</li>
+              </ul>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 3: DETAILED MANUAL ==================== -->
+      <section id="sec-details" class="section-card">
+        <div class="section-eyebrow">進階規則 · 查閱手冊</div>
+        <h2>三、各功能詳細操作說明</h2>
+
+        <!-- 3.1 Import -->
+        <h3 id="feat-import" class="no-top">3.1 訂單匯入與格式設定</h3>
+        <div class="path-pill">位置：庫存管理 → 匯入與備份（或右上角快捷按鈕）</div>
+
+        <h4>A. Excel / CSV / PDF 匯入（賣貨便、好賣+、商家合作）</h4>
+        <ol>
+          <li><strong>支援檔案與範本</strong>：支援 <code>.xlsx</code>、<code>.csv</code>（自動辨識 UTF-8／Big5 防亂碼）、<code>.xls</code>、<code>.pdf</code>，可一次多檔拖曳上傳；也可展開「複製貼上表格資料」從試算表直接貼上。畫面上方提供「賣貨便範本」、「好賣+範本」、「商家合作範本」下載對照。</li>
+          <li><strong>兩種支援表格格式</strong>：
+            <ul>
+              <li><strong>一般明細表</strong>（賣貨便、好賣+ 匯出報表或自建表格）：第一列為標題、下方逐列為明細，首次匯入確認欄位對應即可。</li>
+              <li><strong>單據式訂購單</strong>（含「本次訂購明細」的 PDF、Excel 或多工作表）：系統自動抓取訂購廠商、出貨日、品項與總額，並自動略過運費列與合計列，免手動設定欄位。</li>
+            </ul>
+          </li>
+          <li><strong>欄位對應重點：必填 <code>商品名稱 *</code> 與 <code>購買數量 *</code></strong>：
+            <ul>
+              <li><strong>必填 2 欄</strong>：<code>商品名稱 *</code>、<code>購買數量 *</code>。</li>
+              <li><strong>建議對應欄</strong>：<code>訂單編號</code>（同編號多筆商品自動合併為同一張單；無編號商家表維持「略過／自動產生」）、<code>訂購日期</code>（月營收月份基準）、<code>預計出貨／取貨日</code> 與 <code>預計取貨／送達時間</code>（自動排進出貨日曆），其餘依表對應收件人、電話、門市、寄件碼、訂單金額（含運）、運費、備註。</li>
+              <li>勾選 <strong>「記住此通路的欄位對應」</strong> 後，下次同格式報表自動套用。</li>
+            </ul>
+          </li>
+          <li><strong>重複單與補匯過去訂單</strong>：
+            <ul>
+              <li><strong>重複訂單處理</strong>：維持預設 <strong>「略過已存在的訂單」</strong>，邊出貨邊匯入最新報表時，舊單依訂單編號（或下單時間＋店家＋內容）自動跳過，不重複建單也不覆蓋已修改狀態；需補匯寄件碼等新資料再選「更新訂單資訊」。</li>
+              <li><strong>補匯過去訂單</strong>：修改「本次匯入日期」並勾選 <strong>「補匯過去訂單」</strong>，訂購日期與自動編號同步對齊至該日期。</li>
+            </ul>
+          </li>
+        </ol>
+
+        <h4>B. 官方 LINE 文字訂單匯入</h4>
+        <ol>
+          <li>展開 <strong>「自訂我的 LINE 預購規則與自取地點」</strong>，設定提前訂購天數、每口味最低起訂組數與自取地點（不檢查填 <code>0</code>）。</li>
+          <li>點 <strong>「複製 LINE 訂購須知範本」</strong> 傳給客人複製填寫。</li>
+          <li>貼上客人回傳文字（多筆訂單以 <code>---</code> 分隔）→ 點 <strong>「智慧解析 LINE 文字」</strong> → 檢查系統抓出的日期時段、品項、金額、運費、後五碼與規則提醒 → 微調後點 <strong>「確認匯入官方 LINE 訂單」</strong>。</li>
+        </ol>
+
+        <h4>C. 手動新增訂單</h4>
+        <p>臨時電話單或現場單，點右上角 <strong>「+ 手動新增」</strong>，或於「出貨日曆」點選特定日期後按 <strong>「+ 新增這天單」</strong> 直接建立。</p>
+
+        <!-- 3.2 Shipping & Calendar -->
+        <h3 id="feat-shipping">3.2 訂單出貨與出貨日曆</h3>
+
+        <h4>訂單與出貨狀態（庫存管理 → 訂單與出貨狀態）</h4>
+        <ul>
+          <li><strong>查詢與排序</strong>：支援搜尋姓名、電話、門市、寄件碼、品名；趕出貨時將排序切為 <strong>「預計出貨日（近→遠，優先出貨）」</strong>。</li>
+          <li><strong>批次更新與匯出</strong>：勾選多筆訂單可批次改為「揀貨中 / 已打包 / 已寄出 / 已完成」；點 <strong>「匯出總表 CSV」</strong> 可下載目前篩選清單。</li>
+        </ul>
+
+        <h4>出貨日曆（時程與烘焙排程 → 出貨日曆）</h4>
+        <ul>
+          <li>月曆依四通路分色顯示；點任一日期，右側同時列出 <strong>當日需備貨品項</strong>、<strong>🔥 當日烘焙工作</strong> 與 <strong>當日訂單明細</strong>。</li>
+          <li>未填預計出貨日的待出貨訂單集中於月曆最下方 <strong>「尚未指定預計出貨日的待出貨訂單」</strong>，直接於右側選日期即可排進月曆。</li>
+        </ul>
+
+        <!-- 3.3 Inventory -->
+        <h3 id="feat-inventory">3.3 庫存管理（單品、禮袋、別名、效期與報廢）</h3>
+        <div class="path-pill">位置：庫存管理 → 商品庫存與備貨</div>
+
+        <h4>A. 上下兩區分層邏輯</h4>
+        <ul>
+          <li><strong>上半部：單品／內容物庫存</strong> — 直接維護實際現貨數量，可按 <code>-</code> / <code>+</code>、輸入數字、點 <strong>「+補貨」</strong>，或到「匯入與備份 → 批次匯入商品庫存」以 Excel 批次更新。</li>
+          <li><strong>下半部：組合配方商品（禮袋／多入組）</strong> — <strong>不需手動輸入庫存</strong>。點 <strong>「編輯／配方」</strong>（或「+ 新增組合配方」）設定每 1 份內容物明細後，系統自動換算可組份數、將禮袋訂單拆解加總進上方單品的「待出貨保留」（點保留數下方的 <code>單2+組12 ▾</code> 可展開訂單來源），寄出時直接扣減各內容物單品庫存。</li>
+        </ul>
+
+        <h4>B. 庫存表四個欄位定義</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>欄位</th>
+                <th>說明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>現有庫存</strong></td>
+                <td>架上實際總數；若含過期貨，下方另標示可用數與過期數。</td>
+              </tr>
+              <tr>
+                <td><strong>待出貨保留</strong></td>
+                <td>所有未出貨訂單（待處理、揀貨中、已打包）總需求，已含單買與禮袋拆解。</td>
+              </tr>
+              <tr>
+                <td><strong>可用庫存</strong></td>
+                <td><code>可用現貨 − 待出貨保留</code>。紅字負數即代表缺貨量。</td>
+              </tr>
+              <tr>
+                <td><strong>警戒值</strong></td>
+                <td>安全庫存線（預設 5），低於此數即顯示低庫存提醒。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>上方可切換 <strong>「有待出貨需求」</strong>、<strong>「目前無訂單」</strong>、<strong>「全部品項」</strong>；點 <strong>「列印備貨單」</strong> 可列印紙本揀貨。</p>
+
+        <h4>C. 跨平台品名整合與別名記憶</h4>
+        <ul>
+          <li><strong>合併重複品項</strong>：勾選左側多個品項 → 點 <strong>「合併為同一品項」</strong> → 設定標準品名並勾選 <strong>「記住別名規則」</strong> → 確認合併。系統自動加總庫存、更新既有訂單，往後匯入舊寫法自動轉換。</li>
+          <li><strong>雜訊清理與別名管理</strong>：點右上角 <strong>「品項整合／別名」</strong>（或藍色提示條「立即整理品項」），可使用 <strong>「一鍵清理雜訊」</strong> 去除重複字與重複括號，並在 <strong>「已記住別名表」</strong> 管理所有對照規則。</li>
+        </ul>
+
+        <h4>D. 寄出自動扣庫存與異動連動</h4>
+        <ul>
+          <li><strong>待處理 → 揀貨中 → 已打包</strong>：僅計入「待出貨保留」，不扣除現貨。</li>
+          <li><strong>改為「已寄出」或「已完成」</strong>（開啟「寄出自動扣庫存」）：依 <strong>先進先出</strong> 優先扣除最快到期且未過期的批次（禮袋自動拆解扣單品）。</li>
+          <li><strong>改回未寄出狀態</strong>：原封不動補回原本扣除的數量與批次。</li>
+          <li><strong>已寄出後編輯訂單品項／數量</strong>：儲存時自動退回原扣貨量並依新明細重扣，現貨不足時跳出缺口警示。</li>
+        </ul>
+
+        <h4>E. 最佳賞味期與報廢紀錄</h4>
+        <ol>
+          <li>於單品點 <strong>「編輯／配方」</strong> 設定 <strong>「最佳賞味期（天）」</strong>（不控管則留空或填 0）。</li>
+          <li>點 <strong>「+補貨」</strong> 或烘焙完工入庫時，系統自動依出爐日推算到期日並分批記錄。</li>
+          <li>快到期（前 1～7 天可調）亮黃燈；<strong>已過期亮紅燈且自動排除於可用庫存外</strong>。</li>
+          <li>點 <strong>「效期/報廢」</strong> 可檢視各批次，執行單批報廢或 <strong>「一鍵報廢全部過期」</strong> 並記錄原因（過期、烤壞、受潮、試吃自用等）；所有明細保存在 <strong>「報廢紀錄」</strong> 並可匯出 CSV。</li>
+        </ol>
+
+        <!-- 3.4 Baking Schedule -->
+        <h3 id="feat-baking">3.4 烘焙排程與跨天製作流程</h3>
+        <div class="path-pill">位置：時程與烘焙排程 → 烘焙排程</div>
+
+        <h4>A. 畫面三區塊</h4>
+        <ul>
+          <li><strong>上方：一週 7 天總覽</strong> — 切換上週／本週／下週，有待出貨訂單的日期顯示黃標（如 <code>出3</code>），點選日期切換下方清單。</li>
+          <li><strong>左側：當日工作順序清單</strong> — 依 <code>#1</code>、<code>#2</code>、<code>#3</code> 順序執行，免填時間。支援 <code>▲</code> / <code>▼</code> 或拖曳 <code>⠿</code> 調整順序、<strong>「順延明天」</strong> 一鍵移至隔天、<strong>「列印今日工作單」</strong> 紙本使用。</li>
+          <li><strong>右側：待補烤缺口清單</strong> — 依公式 <code>總需求（含禮袋拆解） − 未過期現貨 − 已排程未完成數量</code> 自動算出缺口並按最早出貨日排序，點 <strong>「+ 排烤 XX」</strong> 一鍵帶入排程視窗。</li>
+        </ul>
+
+        <h4>B. 五種製作流程設定（提前靜置／烤後裝飾）</h4>
+        <p>新增排程時，工作類型選 <span class="badge badge-bake">🔥 烘烤製作</span>，<strong>「排定日期」統一填寫進烤箱烘烤當天</strong>，關聯單品庫存後，依工序選擇是否勾選 <strong>「跨天行程：提前備料靜置 ／ 烤後裝飾一天」</strong>：</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>製作模式</th>
+                <th>設定選項</th>
+                <th>適用範例</th>
+                <th>自動建立的關聯卡片</th>
+                <th>自動入庫時機</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>當天做當天烤</strong></td>
+                <td>不勾選跨天行程</td>
+                <td>一般曲奇、司康、常溫磅蛋糕</td>
+                <td>1 張：烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span></td>
+                <td>烘烤日打勾完成時入庫</td>
+              </tr>
+              <tr>
+                <td><strong>提前 1 天靜置</strong></td>
+                <td>勾跨天 → <strong>提前 1 天（靜置一晚）</strong></td>
+                <td>費南雪、瑪德蓮、可麗露</td>
+                <td>2 張：前 1 天 <span class="badge badge-prep">🥣 備料／靜置</span> → 烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span></td>
+                <td>烘烤日打勾完成時入庫</td>
+              </tr>
+              <tr>
+                <td><strong>提前 2 天備料</strong></td>
+                <td>勾跨天 → <strong>提前 2 天（備料／靜置）</strong></td>
+                <td>需長時發酵、熟成或提前備料品項</td>
+                <td>2 張：前 2 天 <span class="badge badge-prep">🥣 備料／靜置</span> → 烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span></td>
+                <td>烘烤日打勾完成時入庫</td>
+              </tr>
+              <tr>
+                <td><strong>烤後裝飾 1 天</strong></td>
+                <td>勾跨天 → <strong>烤後裝飾 1 天</strong></td>
+                <td>糖霜餅乾、淋面蛋糕、隔天擠花</td>
+                <td>2 張：烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span> → 隔天 <span class="badge badge-decorate">🎨 烤後裝飾</span></td>
+                <td><strong>隔天裝飾打勾完成才入庫</strong>（賞味期仍從烘烤日起算）</td>
+              </tr>
+              <tr>
+                <td><strong>提前 1 天 ＋ 烤後裝飾 1 天</strong></td>
+                <td>勾跨天 → <strong>提前 1 天靜置 ＋ 烤後裝飾 1 天（共 3 天）</strong></td>
+                <td>前天打麵糰冷藏 → 隔天烤 → 再隔天畫糖霜</td>
+                <td>3 張：前 1 天 <span class="badge badge-prep">🥣 備料／靜置</span> → 烘烤日 <span class="badge badge-bake">🔥 烘烤製作</span> → 隔天 <span class="badge badge-decorate">🎨 烤後裝飾</span></td>
+                <td><strong>第 3 天裝飾打勾完成才入庫</strong>（賞味期仍從烘烤日起算）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <strong>3 天排程實例：</strong>12/18 出貨時，將「排定日期（烘烤日）」設為 <strong>12/16</strong> 並選「提前 1 天靜置 ＋ 烤後裝飾 1 天」，系統自動建立：
+          ① <strong>12/15</strong> <span class="badge badge-prep">🥣 備料／靜置</span> → ② <strong>12/16</strong> <span class="badge badge-bake">🔥 烘烤製作</span>（完成不入庫）→ ③ <strong>12/17</strong> <span class="badge badge-decorate">🎨 烤後裝飾</span>（完成後入庫，效期自 12/16 起算）。關聯卡片間可直接點擊標籤跳轉日期，右側缺口清單僅計最終完工數量，不重複計算。
+        </div>
+
+        <p>除烘烤工序外，亦可單獨新增 <span class="badge badge-info">📦 包裝／組裝</span> 與 <span class="badge badge-muted">📝 其他工作</span>。</p>
+
+        <h4>C. 完工打勾與真實出爐數量入庫</h4>
+        <ul>
+          <li>開啟右上角 <strong>「烘烤完成自動入庫」</strong> 後，於最後一步（烘烤或烤後裝飾）勾選「已完成」，系統彈出 <strong>「確認出爐入庫數量」</strong> 視窗。</li>
+          <li>依實際成品數量微調（支援 <code>-1</code> / <code>+1</code> / <code>+2</code> / <code>+5</code>）並確認出爐日與賞味期限，按 <strong>「確認完成並入庫」</strong> 即以真實數量入庫並建立批次。</li>
+          <li>事後需修正數量，直接點任務卡片上的綠色 <span class="badge badge-success">已入庫 +N ✎</span> 標籤修改；取消完成勾選會自動撤銷該筆入庫。</li>
+        </ul>
+
+        <!-- 3.5 Revenue -->
+        <h3 id="feat-revenue">3.5 月營收與支出損益</h3>
+        <div class="path-pill">位置：上方主區 → 📊 月營收</div>
+        <ul>
+          <li><strong>歸屬與區間</strong>：依每筆訂單 <strong>「訂購日期」</strong> 歸屬月份，統計最近 6 個月並自動排除「已取消」訂單。</li>
+          <li><strong>收入分類</strong>：賣貨便、好賣+、官方 LINE 按月彙總為一筆；商家合作依訂貨日逐筆列出方便對帳。</li>
+          <li><strong>運費計算</strong>：訂單運費先計入「含運總營收」，再自動列於右側「運費成本」扣除。</li>
+          <li><strong>支出與匯出</strong>：右側 <strong>「+ 新增本月支出」</strong> 可補記原物料、包材、額外運費、平台手續費、水電租金、行銷雜支等項目，即時算出「本月淨利」，並可匯出 <strong>本月明細 CSV</strong> 或 <strong>半年總表 CSV</strong>。</li>
+        </ul>
+
+        <!-- 3.6 Sync & Backup -->
+        <h3 id="feat-sync">3.6 資料同步與手動備份</h3>
+        <ul>
+          <li><strong>雲端同步</strong>：登入同一帳號即可於電腦與手機同步資料；點右上角業者名稱可修改店名、立即上傳同步或從雲端重新載入。</li>
+          <li><strong>本機備份與還原</strong>：於 <strong>庫存管理 → 匯入與備份</strong> 提供 <strong>「匯出完整備份 (.json)」</strong> 與 <strong>「還原備份檔 (.json)」</strong>。</li>
+        </ul>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // Sync theme with index.html (tw_shipping_hub_theme)
+    (function initGuideTheme() {
+      const saved = localStorage.getItem('tw_shipping_hub_theme');
+      if (saved === 'dark') document.documentElement.classList.add('dark');
+      const btn = document.getElementById('btnGuideTheme');
+      const syncLabel = () => {
+        if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '淺色' : '深色';
+      };
+      syncLabel();
+      if (btn) {
+        btn.onclick = () => {
+          document.documentElement.classList.toggle('dark');
+          localStorage.setItem('tw_shipping_hub_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+          syncLabel();
+        };
+      }
+      const printBtn = document.getElementById('btnPrintGuide');
+      if (printBtn) printBtn.onclick = () => window.print();
+    })();
+
+    // Interactive 5-step Quickstart progress (saved locally)
+    (function initQuickstartChecklist() {
+      const KEY = 'tw_shipping_hub_guide_qs_v1';
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
+      const chks = Array.from(document.querySelectorAll('.step-chk'));
+      const pill = document.getElementById('qsProgressPill');
+
+      const updateUI = () => {
+        let done = 0;
+        chks.forEach(c => {
+          const card = c.closest('.step-card');
+          if (c.checked) {
+            done++;
+            if (card) card.classList.add('done');
+          } else {
+            if (card) card.classList.remove('done');
+          }
+        });
+        if (pill) pill.textContent = done === chks.length ? `已完成全部 ${chks.length} 步驟 ✓` : `完成進度 ${done} / ${chks.length}`;
+      };
+
+      chks.forEach(c => {
+        c.checked = Boolean(saved[c.dataset.qs]);
+        c.onchange = () => {
+          saved[c.dataset.qs] = c.checked;
+          try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
+          updateUI();
+        };
+      });
+      updateUI();
+    })();
+
+    // Highlight active section in desktop sidebar TOC
+    (function initTocSpy() {
+      const links = Array.from(document.querySelectorAll('.toc-list a'));
+      const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+      if (!('IntersectionObserver' in window) || !targets.length) return;
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const id = '#' + entry.target.id;
+            links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === id));
+          }
+        });
+      }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+      targets.forEach(t => obs.observe(t));
+    })();
+  </script>
+</body>
+</html>
