@@ -285,6 +285,83 @@
       background-color: rgba(0, 0, 0, 0.55);
       backdrop-filter: blur(2px);
     }
+    .account-menu-panel {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+      transform-origin: top right;
+      animation: menuPop 0.14s ease-out;
+    }
+    html.dark .account-menu-panel {
+      box-shadow: 0 14px 36px -6px rgba(0, 0, 0, 0.55), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
+    }
+    @keyframes menuPop {
+      from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .account-menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.625rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      line-height: 1.25;
+      color: var(--foreground);
+      background: transparent;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    .account-menu-item:hover {
+      background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+    }
+    .account-menu-item:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+    .account-menu-item.is-danger {
+      color: var(--error);
+    }
+    .account-menu-item.is-danger:hover {
+      background-color: color-mix(in srgb, var(--error) 10%, transparent);
+    }
+    .theme-switch-track {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 32px;
+      height: 18px;
+      border-radius: 9999px;
+      background-color: var(--border);
+      transition: background-color 0.18s ease;
+      flex-shrink: 0;
+    }
+    .theme-switch-track.is-on {
+      background-color: var(--primary);
+    }
+    .theme-switch-thumb {
+      position: absolute;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+      transition: transform 0.18s ease;
+    }
+    .theme-switch-track.is-on .theme-switch-thumb {
+      transform: translateX(14px);
+    }
+    .account-menu-chevron {
+      transition: transform 0.16s ease;
+    }
+    #btnAccountMenuToggle[aria-expanded="true"] .account-menu-chevron {
+      transform: rotate(180deg);
+    }
     @media print {
       body {
         background: #ffffff !important;
@@ -530,20 +607,6 @@
         </p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <!-- Vendor Account Bar (shown when signed in with Supabase) -->
-        <div id="vendorAccountBar" class="hidden flex items-center gap-1.5">
-          <button id="btnOpenAccountModal" type="button" class="btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer" title="帳號與雲端同步設定">
-            <svg class="w-3.5 h-3.5 text-[var(--primary)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A9 9 0 1118.88 17.8M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            <span id="headerVendorName" class="max-w-[140px] truncate">業者帳號</span>
-          </button>
-          <button id="btnLogout" type="button" class="btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg cursor-pointer" title="登出系統">登出</button>
-        </div>
-        <button id="btnBackToAuthSetup" type="button" class="hidden btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg cursor-pointer" title="前往業者登入與 Supabase 連線設定">登入 / 雲端設定</button>
-        <a href="./guide.html" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg flex items-center gap-1 cursor-pointer" title="開啟使用說明手冊（另開分頁）">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-          <span>使用說明</span>
-        </a>
-        <button id="btnToggleTheme" class="btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg cursor-pointer" title="切換淺色／深色外觀">深色</button>
         <button id="btnOpenLineImport" class="btn-secondary text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l1.5-4.5A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-4.5-1.3L4 20z"/></svg>
           貼上 LINE 文字單
@@ -556,6 +619,57 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
           手動新增
         </button>
+        <span class="hidden sm:inline-block h-5 w-px bg-[var(--border)] mx-0.5" aria-hidden="true"></span>
+        <a href="./guide.html" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs font-medium px-2.5 py-2 rounded-lg flex items-center gap-1 cursor-pointer" title="開啟使用說明手冊（另開分頁）">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>使用說明</span>
+        </a>
+        <!-- Consolidated Personal & Account Dropdown Menu -->
+        <div id="accountMenuWrapper" class="relative">
+          <button id="btnAccountMenuToggle" type="button" class="btn-secondary text-xs font-medium pl-2 pr-2.5 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenuPanel" title="個人資訊、深色模式與帳號選單">
+            <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style="background-color: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary);">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A9 9 0 1118.88 17.8M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </span>
+            <span id="headerVendorName" class="max-w-[120px] truncate">業者帳號</span>
+            <svg class="account-menu-chevron w-3.5 h-3.5 text-[var(--muted-foreground)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="accountMenuPanel" role="menu" aria-labelledby="btnAccountMenuToggle" class="account-menu-panel hidden absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-xl p-1.5 z-40">
+            <div class="px-2.5 py-2 mb-1 border-b border-[var(--border)]">
+              <div id="accountMenuName" class="text-xs font-semibold truncate text-[var(--foreground)]">業者帳號</div>
+              <div id="accountMenuSub" class="text-[11px] text-[var(--muted-foreground)] truncate mt-0.5">本機離線模式</div>
+            </div>
+            <button id="btnOpenAccountModal" type="button" role="menuitem" class="account-menu-item hidden" title="個人資訊、店名與雲端同步設定">
+              <span class="flex items-center gap-2 min-w-0">
+                <svg class="w-4 h-4 text-[var(--primary)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A9 9 0 1118.88 17.8M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span class="font-medium truncate">個人資訊</span>
+              </span>
+              <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+            <button id="btnBackToAuthSetup" type="button" role="menuitem" class="account-menu-item hidden" title="前往業者登入與 Supabase 連線設定">
+              <span class="flex items-center gap-2 min-w-0">
+                <svg class="w-4 h-4 text-[var(--primary)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                <span class="font-medium truncate">登入 / 雲端設定</span>
+              </span>
+            </button>
+            <button id="btnToggleTheme" type="button" role="menuitemcheckbox" aria-checked="false" class="account-menu-item" title="切換淺色／深色外觀">
+              <span class="flex items-center gap-2 min-w-0">
+                <svg id="themeMenuIconMoon" class="w-4 h-4 text-[var(--muted-foreground)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                <svg id="themeMenuIconSun" class="hidden w-4 h-4 text-[var(--warning)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <span class="font-medium">深色模式</span>
+              </span>
+              <span id="themeSwitchTrack" class="theme-switch-track" aria-hidden="true">
+                <span class="theme-switch-thumb"></span>
+              </span>
+            </button>
+            <div id="accountMenuLogoutDivider" class="hidden my-1 border-t border-[var(--border)]" role="separator"></div>
+            <button id="btnLogout" type="button" role="menuitem" class="account-menu-item is-danger hidden" title="登出系統">
+              <span class="flex items-center gap-2 min-w-0">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                <span class="font-medium">登出</span>
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -12362,24 +12476,29 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
     }
 
 
-    // Standalone theme toggle (synced across auth screen & app header)
+    // Standalone theme toggle (synced across auth screen & app account menu)
     (function initStandaloneTheme() {
       const savedTheme = localStorage.getItem("tw_shipping_hub_theme");
       if (savedTheme === "dark") document.documentElement.classList.add("dark");
-      const btns = [
-        document.getElementById("btnToggleTheme"),
-        document.getElementById("btnAuthToggleTheme")
-      ].filter(Boolean);
-      const syncLabel = () => {
-        const label = document.documentElement.classList.contains("dark") ? "淺色" : "深色";
-        btns.forEach(b => { b.textContent = label; });
+      const menuThemeBtn = document.getElementById("btnToggleTheme");
+      const authThemeBtn = document.getElementById("btnAuthToggleTheme");
+      const switchTrack = document.getElementById("themeSwitchTrack");
+      const iconMoon = document.getElementById("themeMenuIconMoon");
+      const iconSun = document.getElementById("themeMenuIconSun");
+      const syncThemeUI = () => {
+        const isDark = document.documentElement.classList.contains("dark");
+        if (authThemeBtn) authThemeBtn.textContent = isDark ? "淺色" : "深色";
+        if (menuThemeBtn) menuThemeBtn.setAttribute("aria-checked", isDark ? "true" : "false");
+        if (switchTrack) switchTrack.classList.toggle("is-on", isDark);
+        if (iconMoon) iconMoon.classList.toggle("hidden", isDark);
+        if (iconSun) iconSun.classList.toggle("hidden", !isDark);
       };
-      syncLabel();
-      btns.forEach(btn => {
+      syncThemeUI();
+      [menuThemeBtn, authThemeBtn].filter(Boolean).forEach(btn => {
         btn.onclick = () => {
           document.documentElement.classList.toggle("dark");
           localStorage.setItem("tw_shipping_hub_theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
-          syncLabel();
+          syncThemeUI();
         };
       });
     })();
@@ -12679,10 +12798,46 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
       setAuthMode(mode, keepAlert);
     }
 
+    function closeAccountMenu() {
+      const panel = document.getElementById('accountMenuPanel');
+      const toggleBtn = document.getElementById('btnAccountMenuToggle');
+      if (panel) panel.classList.add('hidden');
+      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function openAccountMenu() {
+      const panel = document.getElementById('accountMenuPanel');
+      const toggleBtn = document.getElementById('btnAccountMenuToggle');
+      if (!panel || !toggleBtn) return;
+      panel.classList.remove('hidden');
+      toggleBtn.setAttribute('aria-expanded', 'true');
+      // Prevent left-edge clipping when the header wraps on narrow viewports
+      const btnRect = toggleBtn.getBoundingClientRect();
+      const panelWidth = panel.offsetWidth || 240;
+      const alignLeft = btnRect.right < panelWidth + 12;
+      panel.classList.toggle('right-0', !alignLeft);
+      panel.classList.toggle('left-0', alignLeft);
+      panel.style.transformOrigin = alignLeft ? 'top left' : 'top right';
+    }
+
+    function toggleAccountMenu() {
+      const panel = document.getElementById('accountMenuPanel');
+      if (!panel) return;
+      if (panel.classList.contains('hidden')) {
+        openAccountMenu();
+      } else {
+        closeAccountMenu();
+      }
+    }
+
     function updateVendorHeaderUI() {
-      const accountBar = document.getElementById('vendorAccountBar');
+      const openAccountBtn = document.getElementById('btnOpenAccountModal');
+      const logoutBtn = document.getElementById('btnLogout');
+      const logoutDivider = document.getElementById('accountMenuLogoutDivider');
       const backBtn = document.getElementById('btnBackToAuthSetup');
       const nameEl = document.getElementById('headerVendorName');
+      const menuNameEl = document.getElementById('accountMenuName');
+      const menuSubEl = document.getElementById('accountMenuSub');
       const emailEl = document.getElementById('accountModalEmail');
       const storeInput = document.getElementById('accountStoreNameInput');
 
@@ -12691,12 +12846,21 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         const displayName = (currentVendorStoreName || currentAuthUser.user_metadata?.store_name || currentAuthUser.user_metadata?.full_name || currentAuthUser.user_metadata?.name || fallbackName).trim();
         currentVendorStoreName = currentVendorStoreName || currentAuthUser.user_metadata?.store_name || currentAuthUser.user_metadata?.full_name || currentAuthUser.user_metadata?.name || '';
         if (nameEl) nameEl.textContent = displayName;
+        if (menuNameEl) menuNameEl.textContent = displayName;
+        if (menuSubEl) menuSubEl.textContent = currentAuthUser.email || '已登入雲端帳號';
         if (emailEl) emailEl.textContent = currentAuthUser.email || '';
         if (storeInput) storeInput.value = currentVendorStoreName || '';
-        accountBar?.classList.remove('hidden');
+        openAccountBtn?.classList.remove('hidden');
+        logoutBtn?.classList.remove('hidden');
+        logoutDivider?.classList.remove('hidden');
         backBtn?.classList.add('hidden');
       } else {
-        accountBar?.classList.add('hidden');
+        if (nameEl) nameEl.textContent = '本機模式';
+        if (menuNameEl) menuNameEl.textContent = '本機離線模式';
+        if (menuSubEl) menuSubEl.textContent = '資料僅存於此瀏覽器';
+        openAccountBtn?.classList.add('hidden');
+        logoutBtn?.classList.add('hidden');
+        logoutDivider?.classList.add('hidden');
         const cfg = getSupabaseConfig();
         if (backBtn) backBtn.classList.toggle('hidden', cfg.isHosted);
       }
@@ -12741,6 +12905,7 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
     }
 
     async function handleSignOut() {
+      closeAccountMenu();
       const modal = document.getElementById('vendorAccountModal');
       if (modal) modal.classList.add('hidden');
       document.getElementById('museSyncModal')?.classList.add('hidden');
@@ -12911,6 +13076,7 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
       });
       document.getElementById('btnEnterLocalTrial')?.addEventListener('click', () => enterLocalTrialMode());
       document.getElementById('btnBackToAuthSetup')?.addEventListener('click', () => {
+        closeAccountMenu();
         showAuthScreenView('login', false);
       });
 
@@ -13102,9 +13268,30 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         }
       });
 
-      // Header & Account Modal Actions
+      // Header Account Dropdown & Account Modal Actions
+      const accountMenuWrapper = document.getElementById('accountMenuWrapper');
+      const accountMenuPanel = document.getElementById('accountMenuPanel');
+      const accountMenuToggleBtn = document.getElementById('btnAccountMenuToggle');
+      accountMenuToggleBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleAccountMenu();
+      });
+      document.addEventListener('click', (e) => {
+        if (!accountMenuPanel || accountMenuPanel.classList.contains('hidden')) return;
+        if (accountMenuWrapper && !accountMenuWrapper.contains(e.target)) {
+          closeAccountMenu();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && accountMenuPanel && !accountMenuPanel.classList.contains('hidden')) {
+          closeAccountMenu();
+          accountMenuToggleBtn?.focus();
+        }
+      });
+
       const accountModal = document.getElementById('vendorAccountModal');
       document.getElementById('btnOpenAccountModal')?.addEventListener('click', () => {
+        closeAccountMenu();
         updateVendorHeaderUI();
         refreshLegacyMigrationBanner();
         accountModal?.classList.remove('hidden');
