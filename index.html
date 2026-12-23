@@ -2550,7 +2550,7 @@
 
     const MAPPER_FIELDS = [
       { key: 'orderId',          label: '訂單編號（可略過自動產）', aliases: ['訂單編號', '訂單號碼', '單號', '訂購單號', 'order id', 'order_id', 'order no', '編號'] },
-      { key: 'orderDate',        label: '訂購日期（營收基準）',     aliases: ['訂購日期', '訂單日期', '下單時間', '建立時間', '下單日期', '成交時間', '日期'] },
+      { key: 'orderDate',        label: '訂購日期（營收基準）',     aliases: ['訂單成立日期', '訂單成立時間', '訂購日期', '訂單日期', '下單時間', '建立時間', '下單日期', '成立時間', '成立日期', '成交時間', '日期'] },
       { key: 'expectedShipDate', label: '預計出貨／取貨日',         aliases: ['預計出貨日', '出貨日期', '預計出貨日期', '預定出貨日', '預計取貨日', '取貨日期', '預計到貨日', '到貨日', '出貨日', '交貨日期', '送達日期'] },
       { key: 'expectedShipTime', label: '預計取貨／送達時間',       aliases: ['預計取貨時間', '取貨時間', '預計送達時間', '送達時間', '出貨時間', '預計出貨時間', '到貨時間', '取貨時段', '配送時段', '時段'] },
       { key: 'buyer',            label: '收件人／訂購店家',         aliases: ['訂購廠商', '廠商名稱', '訂購店家', '取件人姓名', '收件人姓名', '收件人', '取件人', '買家姓名', '購買人', '訂購人', '訂購單位', '商家合作', '合作商家', '商家名稱', '咖啡廳名稱', '店家名稱', '合作店家', '聯絡人', '客戶名稱', '顧客姓名', '姓名'] },
@@ -2558,10 +2558,10 @@
       { key: 'store',    label: '門市／地址／取貨點', aliases: ['取件門市', '取件店名', '門市名稱', '收件門市', '全家店名', '超商門市', '取貨方式', '配送方式', '送達地點', '分店', '商家合作', '咖啡廳', '取貨點', '門市', '收件地址', '地址'] },
       { key: 'shipCode', label: '寄件碼／後五碼',     aliases: ['寄件編號', '交貨便代碼', '寄件代碼', '配送編號', '物流單號', '服務代碼', '匯款後五碼', '後五碼', 'pin碼'] },
       { key: 'itemName', label: '商品名稱 *',         aliases: ['商品名稱', '品名', '品項名稱', '餐點名稱', '點心名稱', '商品', '商品品名', '品項', '賣場商品名稱'] },
-      { key: 'variant',  label: '商品規格／口味',     aliases: ['商品規格', '規格名稱', '規格', '口味', '款式', '選項', '尺寸', '包裝', '顏色/尺寸', '屬性'] },
+      { key: 'variant',  label: '商品規格／口味',     aliases: ['商品規格', '商品規格1', '規格名稱', '規格', '口味', '款式', '選項', '尺寸', '包裝', '顏色/尺寸', '屬性'] },
       { key: 'qty',      label: '購買數量 *',         aliases: ['購買數量', '商品數量', '訂購數量', '盒數', '包數', '杯數', '份數', '數量', '件數', 'qty', 'quantity'] },
-      { key: 'amount',      label: '訂單金額（含運）',       aliases: ['本次訂單總額', '訂單總額', '訂單總金額', '訂單金額', '應付金額', '總金額', '總計', '合計', '商品小計', '小計', '代收金額', '實付金額', '金額'] },
-      { key: 'shippingFee', label: '運費（先計營收再扣成本）', aliases: ['運費', '買家運費', '物流費', '宅配費', '配送費', '寄件運費', '外送費', 'shipping'] },
+      { key: 'amount',      label: '訂單金額（含運）',       aliases: ['本次訂單總額', '訂單總額', '訂單總金額', '訂單金額', '訂單總計', '買家總支付金額', '買家實付金額', '買家應付金額', '訂單實付金額', '訂單應付金額', '訂單應收金額', '實付金額', '應付金額', '應收金額', '代收金額', '代收貨款', '代收款項', '取貨付款金額', '貨到付款金額', '結帳總金額', '結帳金額', '總應付金額', '總金額', '總計', '合計', '賣家實收金額', '實收金額', '商品總額', '商品總金額', '商品合計', '商品小計', '小計', '商品金額', '金額', '商品單價', '單價', '售價'] },
+      { key: 'shippingFee', label: '運費（先計營收再扣成本）', aliases: ['運費總額', '買家運費', '買家支付運費', '運費', '物流費', '宅配費', '配送費', '寄件運費', '外送費', '平台運費', 'shipping'] },
       { key: 'status',      label: '平台狀態',               aliases: ['訂單狀態', '出貨狀態', '貨態', '物流狀態', '處理狀態', '付款狀態', '狀態'] },
       { key: 'note',        label: '買家／店家備註',         aliases: ['買家備註', '買家留言', '訂單備註', '店家備註', '出貨備註', '備註', '留言', '賣家備註'] }
     ];
@@ -6305,21 +6305,92 @@
       return best && best[1] > 0 ? best[0] : 'myship';
     }
 
+    function isOrderTotalAmountHeader(header) {
+      const h = String(header || '').trim().toLowerCase();
+      if (!h) return false;
+      if (/(運費|折扣|折價|折抵|優惠|手續費|小計|單價|售價|原價|稅|變價)/.test(h)) return false;
+      return /(本次訂單總額|訂單總額|訂單總金額|訂單金額|訂單總計|實付|應付|應收|代收|結帳|取貨付款|貨到付款|付款金額|總金額|總額|總計|合計|實收)/.test(h);
+    }
+
+    function isUnitPriceAmountHeader(header) {
+      const h = String(header || '').trim().toLowerCase();
+      if (!h) return false;
+      if (/(總額|總金額|總計|合計|小計|實付|應付|應收|代收|結帳)/.test(h)) return false;
+      return /(單價|售價|定價|價格|unit\s*price)/.test(h);
+    }
+
+    function isSubtotalAmountHeader(header) {
+      const h = String(header || '').trim().toLowerCase();
+      if (!h) return false;
+      if (/(訂單總額|訂單總金額|訂單總計|實付|應付|應收|代收|結帳)/.test(h)) return false;
+      return /(小計|subtotal)/.test(h);
+    }
+
+    function isPerItemAmountHeader(header) {
+      const h = String(header || '').trim().toLowerCase();
+      if (!h) return false;
+      if (isOrderTotalAmountHeader(h)) return false;
+      return isUnitPriceAmountHeader(h) || isSubtotalAmountHeader(h) || /(商品金額|品項金額|明細金額|單品金額)/.test(h);
+    }
+
+    function isPlatformLogisticsExportHeaders(headers) {
+      const joined = (headers || []).map(h => String(h || '').trim().toLowerCase()).join('|');
+      return joined.includes('訂單成立日期') || joined.includes('包裹未取退回日期') || (joined.includes('寄件日期') && joined.includes('取貨日期'));
+    }
+
     function autoMapHeaders(headers) {
       const mapping = {};
       const normHeaders = headers.map(h => String(h || '').trim().toLowerCase());
+      const isLogisticsExport = isPlatformLogisticsExportHeaders(headers);
 
       for (const field of MAPPER_FIELDS) {
         let matchedIdx = -1;
+
+        if (field.key === 'amount') {
+          const orderTotalAliases = field.aliases.filter(a => !isPerItemAmountHeader(a) && a !== '金額');
+          const fallbackAliases = field.aliases.filter(a => isPerItemAmountHeader(a) || a === '金額');
+
+          // 1. Exact match on whole-order total columns first
+          for (const alias of orderTotalAliases) {
+            const idx = normHeaders.findIndex(h => h === alias.toLowerCase());
+            if (idx !== -1) { matchedIdx = idx; break; }
+          }
+          // 2. Partial match on whole-order total columns (beats exact match on per-item 小計/商品金額)
+          if (matchedIdx === -1) {
+            for (const alias of orderTotalAliases) {
+              const idx = normHeaders.findIndex(h => h.includes(alias.toLowerCase()) && isOrderTotalAmountHeader(h));
+              if (idx !== -1) { matchedIdx = idx; break; }
+            }
+          }
+          // 3. Exact match on per-item fallback columns (when export has no order-total column)
+          if (matchedIdx === -1) {
+            for (const alias of fallbackAliases) {
+              const idx = normHeaders.findIndex(h => h === alias.toLowerCase());
+              if (idx !== -1) { matchedIdx = idx; break; }
+            }
+          }
+          // 4. Partial match on per-item fallback columns (excluding shipping/discount/fee columns)
+          if (matchedIdx === -1) {
+            for (const alias of fallbackAliases) {
+              const idx = normHeaders.findIndex(h => h.includes(alias.toLowerCase()) && !/(運費|折扣|折價|折抵|優惠|手續費|變價)/.test(h));
+              if (idx !== -1) { matchedIdx = idx; break; }
+            }
+          }
+          mapping[field.key] = matchedIdx;
+          continue;
+        }
+
+        const isDisallowedShipDate = (h) => field.key === 'expectedShipDate' && isLogisticsExport && /^(取貨日期|寄件日期|付款日期|取消日期|匯款日期)$/.test(h);
+
         // Exact match first
         for (const alias of field.aliases) {
-          const idx = normHeaders.findIndex(h => h === alias.toLowerCase());
+          const idx = normHeaders.findIndex(h => h === alias.toLowerCase() && !isDisallowedShipDate(h));
           if (idx !== -1) { matchedIdx = idx; break; }
         }
         // Partial match fallback
         if (matchedIdx === -1) {
           for (const alias of field.aliases) {
-            const idx = normHeaders.findIndex(h => h.includes(alias.toLowerCase()));
+            const idx = normHeaders.findIndex(h => h.includes(alias.toLowerCase()) && !isDisallowedShipDate(h));
             if (idx !== -1) { matchedIdx = idx; break; }
           }
         }
@@ -6334,6 +6405,7 @@
       if (!saved) return { mapping: auto, usedSaved: false };
 
       const normHeaders = headers.map(h => String(h || '').trim().toLowerCase());
+      const isLogisticsExport = isPlatformLogisticsExportHeaders(headers);
       let matchedSavedCount = 0;
       const merged = { ...auto };
 
@@ -6345,6 +6417,14 @@
         } else if (typeof savedHeader === 'string' && savedHeader) {
           const idx = normHeaders.indexOf(savedHeader.toLowerCase());
           if (idx !== -1) {
+            // Do not let a stale saved per-item column (e.g. 商品金額/小計/單價) override a true order-total column (e.g. 訂單總額)
+            if (field.key === 'amount' && isPerItemAmountHeader(savedHeader) && auto.amount >= 0 && isOrderTotalAmountHeader(headers[auto.amount])) {
+              continue;
+            }
+            // Do not let a stale saved actual pickup date override expectedShipDate on platform logistics exports
+            if (field.key === 'expectedShipDate' && isLogisticsExport && /^(取貨日期|寄件日期)$/.test(savedHeader.trim())) {
+              continue;
+            }
             merged[field.key] = idx;
             matchedSavedCount++;
           }
@@ -6397,6 +6477,7 @@
       const buf = uiState.importBuffer;
       if (!buf) return [];
       const m = buf.mapping;
+      const headers = Array.isArray(buf.headers) ? buf.headers : [];
       const platformRadio = document.querySelector('input[name="importPlatform"]:checked')?.value || 'auto';
       const platform = platformRadio === 'auto' ? buf.detectedPlatform : platformRadio;
       const now = new Date();
@@ -6406,6 +6487,23 @@
       const importedAt = `${chosenDate} ${getLocalTimeStr(now)}`;
 
       const prefixMap = { myship: 'MS', fami: 'FM', line: 'LINE', cafe: 'CAFE' };
+
+      // Auto-combine sibling 規格2 column when 規格1 is mapped (e.g. 好賣+ 商品規格1 + 商品規格2)
+      let variant2Col = -1;
+      if (m.variant >= 0 && headers[m.variant]) {
+        const vh = String(headers[m.variant]).trim();
+        if (/規格\s*1$/.test(vh)) {
+          const targetV2 = vh.replace(/1$/, '2').toLowerCase();
+          variant2Col = headers.findIndex(h => String(h || '').trim().toLowerCase() === targetV2);
+        }
+      }
+
+      // Optional reference merchandise total column (e.g. 好賣+ 商品總額) to distinguish unit price vs line subtotal
+      const refMerchTotalCol = headers.findIndex((h, idx) => {
+        if (idx === m.amount) return false;
+        const t = String(h || '').trim().toLowerCase();
+        return /^(商品總額|商品總金額|商品合計)$/.test(t);
+      });
 
       const orderMap = new Map();
       const syntheticKeyToId = new Map();
@@ -6426,11 +6524,15 @@
         const rawExpectedShipDate = m.expectedShipDate >= 0 ? normalizeDateValue(row[m.expectedShipDate] || '') : '';
         const rawExpectedShipTime = m.expectedShipTime >= 0 ? String(row[m.expectedShipTime] || '').trim() : '';
         const itemName = m.itemName >= 0 ? String(row[m.itemName] || '').trim() : '';
-        const variant = m.variant >= 0 ? String(row[m.variant] || '').trim() : '';
+        const variant1 = m.variant >= 0 ? String(row[m.variant] || '').trim() : '';
+        const variant2 = variant2Col >= 0 ? String(row[variant2Col] || '').trim() : '';
+        const variant = (variant1 && variant2) ? `${variant1} / ${variant2}` : (variant1 || variant2);
         const qtyRaw = m.qty >= 0 ? String(row[m.qty] || '').replace(/[^\d.]/g, '') : '1';
         const qty = Math.max(1, parseInt(qtyRaw, 10) || 1);
         const amountRaw = m.amount >= 0 ? String(row[m.amount] || '').replace(/[^\d.-]/g, '') : '0';
         const amount = parseFloat(amountRaw) || 0;
+        const refMerchRaw = refMerchTotalCol >= 0 ? String(row[refMerchTotalCol] || '').replace(/[^\d.-]/g, '') : '0';
+        const refMerchTotal = parseFloat(refMerchRaw) || 0;
         const shipFeeRaw = m.shippingFee >= 0 ? String(row[m.shippingFee] || '').replace(/[^\d.-]/g, '') : '0';
         const shippingFee = Math.max(0, parseFloat(shipFeeRaw) || 0);
 
@@ -6490,10 +6592,12 @@
             shipCode: m.shipCode >= 0 ? String(row[m.shipCode] || '').trim() : '',
             status: mapExternalStatus(m.status >= 0 ? row[m.status] : ''),
             stockDeducted: false,
-            amount,
+            amount: 0,
             shippingFee,
             note: m.note >= 0 ? String(row[m.note] || '').trim() : '',
-            items: []
+            items: [],
+            _amountRows: [],
+            _refMerchTotal: 0
           });
         }
 
@@ -6504,11 +6608,9 @@
         if (!ord.expectedShipTime && rawExpectedShipTime) {
           ord.expectedShipTime = rawExpectedShipTime;
         }
-        // If each row has its own subtotal in Cafe Excel (no orderId) vs order total on first row
-        if (m.orderId < 0 && amount && ord.items.length > 0) {
-          ord.amount += amount;
-        } else if (!ord.amount && amount) {
-          ord.amount = amount;
+        ord._amountRows.push({ amount, qty });
+        if (!ord._refMerchTotal && refMerchTotal) {
+          ord._refMerchTotal = refMerchTotal;
         }
         if (!ord.shippingFee && shippingFee) {
           ord.shippingFee = shippingFee;
@@ -6541,7 +6643,81 @@
         }
       }
 
-      return Array.from(orderMap.values()).filter(o => o.items.length > 0 || o.buyer);
+      const orders = Array.from(orderMap.values()).filter(o => o.items.length > 0 || o.buyer);
+
+      // Phase 2: Determine how the mapped amount column behaves across multi-row orders
+      // ('order_total' = repeated/first-row grand total, 'sum_rows' = per-row subtotal, 'unit_price' = per-unit price * qty)
+      const amountHeader = (m.amount >= 0 && headers[m.amount]) ? String(headers[m.amount]).trim() : '';
+      let ordersWithVaryingAmounts = 0;
+      let ordersWithIdenticalMultiAmounts = 0;
+      for (const ord of orders) {
+        const nonZero = (ord._amountRows || []).map(r => r.amount).filter(a => a !== 0);
+        if (nonZero.length >= 2) {
+          const first = nonZero[0];
+          if (nonZero.some(a => Math.abs(a - first) > 0.001)) {
+            ordersWithVaryingAmounts++;
+          } else {
+            ordersWithIdenticalMultiAmounts++;
+          }
+        }
+      }
+
+      let amountMode = 'order_total';
+      if (m.amount >= 0) {
+        if (isUnitPriceAmountHeader(amountHeader)) {
+          amountMode = 'unit_price';
+        } else if (isSubtotalAmountHeader(amountHeader)) {
+          amountMode = 'sum_rows';
+        } else if (m.orderId < 0) {
+          if (isOrderTotalAmountHeader(amountHeader) && ordersWithVaryingAmounts === 0 && ordersWithIdenticalMultiAmounts > 0) {
+            amountMode = 'order_total';
+          } else {
+            amountMode = 'sum_rows';
+          }
+        } else if (ordersWithVaryingAmounts > 0) {
+          // Rows sharing the same orderId have different amounts -> guaranteed per-row amount, must sum!
+          amountMode = 'sum_rows';
+        } else if (isPerItemAmountHeader(amountHeader)) {
+          amountMode = 'sum_rows';
+        } else {
+          amountMode = 'order_total';
+        }
+
+        // Cross-check unit price vs line subtotal when header is ambiguous (e.g. 好賣+ 商品金額) and 商品總額 exists
+        if (amountMode === 'sum_rows' && !isSubtotalAmountHeader(amountHeader) && refMerchTotalCol >= 0) {
+          let unitMatches = 0, sumMatches = 0;
+          for (const ord of orders) {
+            const refVal = ord._refMerchTotal || 0;
+            const aRows = ord._amountRows || [];
+            if (refVal > 0 && aRows.some(r => r.qty > 1)) {
+              const asSum = aRows.reduce((s, r) => s + r.amount, 0);
+              const asUnit = aRows.reduce((s, r) => s + r.amount * r.qty, 0);
+              if (Math.abs(asUnit - refVal) < 0.01 && Math.abs(asSum - refVal) >= 0.01) unitMatches++;
+              else if (Math.abs(asSum - refVal) < 0.01 && Math.abs(asUnit - refVal) >= 0.01) sumMatches++;
+            }
+          }
+          if (unitMatches > sumMatches) amountMode = 'unit_price';
+        }
+      }
+
+      for (const ord of orders) {
+        const aRows = ord._amountRows || [];
+        let computed = 0;
+        if (amountMode === 'unit_price') {
+          computed = aRows.reduce((s, r) => s + r.amount * r.qty, 0);
+        } else if (amountMode === 'sum_rows') {
+          computed = aRows.reduce((s, r) => s + r.amount, 0);
+        } else {
+          const firstNonZero = aRows.find(r => r.amount !== 0);
+          computed = firstNonZero ? firstNonZero.amount : 0;
+        }
+        ord.amount = Math.round(computed * 100) / 100;
+        ord._amountMode = amountMode;
+        delete ord._amountRows;
+        delete ord._refMerchTotal;
+      }
+
+      return orders;
     }
 
     function normalizeOrderTimestampKey(orderDate) {
@@ -10464,8 +10640,15 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
       const dupCount = parsedOrders.length - newCount;
       const aliasedItems = parsedOrders.reduce((s, o) => s + (o._aliasedCount || 0), 0);
       const cleanedItems = parsedOrders.reduce((s, o) => s + (o._cleanedCount || 0), 0);
+      const amtMode = parsedOrders[0]?._amountMode || '';
+      const amtModeLabel = amtMode === 'sum_rows'
+        ? '金額：逐列加總'
+        : amtMode === 'unit_price'
+          ? '金額：單價×數量加總'
+          : (uiState.importBuffer?.mapping?.amount >= 0 ? '金額：整單總額' : '');
       const extraMeta = [
         dupCount ? `重複舊單 ${dupCount} 筆` : '',
+        amtModeLabel,
         aliasedItems ? `自動套用別名 ${aliasedItems} 項` : '',
         cleanedItems ? `清理品名雜訊 ${cleanedItems} 項` : ''
       ].filter(Boolean).join(' · ');
@@ -12152,6 +12335,7 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
           delete incoming._autoId;
           delete incoming._aliasedCount;
           delete incoming._cleanedCount;
+          delete incoming._amountMode;
           if (existing && dupMode !== 'force') {
             if (dupMode === 'update') {
               existing.orderDate = incoming.orderDate || existing.orderDate;
