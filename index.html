@@ -4,153 +4,382 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>多通路訂單統整出貨小工具｜賣貨便 × 好賣+ × 官方LINE × 商家合作</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js?v=2"></script>
   <style>
-
     :root {
-      --background: #f8fafc;
+      /* Flowly Neutral Stone-Gray × Muted Botanical Sage & Dusty Pastel Tokens (Light) */
+      --background: #f9f9f7;
       --content: #ffffff;
       --card: #ffffff;
-      --sidebar: #f1f5f9;
-      --border: #e2e8f0;
-      --card-border: #e2e8f0;
-      --foreground: #0f172a;
-      --muted-foreground: #64748b;
-      --placeholder: #94a3b8;
-      --primary: #2563eb;
+      --sidebar: #f5f4f0;
+      --border: #e6e5e0;
+      --card-border: #ecebe6;
+      --foreground: #262825;
+      --muted-foreground: #747671;
+      --placeholder: #a2a49f;
+      --primary: #5e7a5d;
+      --primary-hover: #4e694d;
       --primary-foreground: #ffffff;
-      --secondary: #f1f5f9;
-      --secondary-foreground: #0f172a;
-      --link: #2563eb;
-      --success: #16a34a;
-      --warning: #d97706;
-      --error: #dc2626;
-      --chart-2: #0284c7;
-      --chart-4: #9a3412;
+      --secondary: #ffffff;
+      --secondary-foreground: #2f322e;
+      --link: #557254;
+      --success: #557c58;
+      --warning: #b5844a;
+      --error: #ba5d5b;
+      --chart-2: #567e99;
+      --chart-4: #a67058;
+      --baking-prep: #7c72a6;
+      --baking-decorate: #b56e87;
+      --baking-assemble: #4e8782;
+      --kpi-sage-bg: #f3f6f1;
+      --kpi-sage-icon: #e2eadf;
+      --kpi-sage-fg: #537052;
+      --kpi-peach-bg: #faf2f0;
+      --kpi-peach-icon: #f1e1dd;
+      --kpi-peach-fg: #ad6a59;
+      --kpi-lavender-bg: #f2f1f8;
+      --kpi-lavender-icon: #e3e1f2;
+      --kpi-lavender-fg: #72689e;
+      --kpi-amber-bg: #f9f6ee;
+      --kpi-amber-icon: #eee7d4;
+      --kpi-amber-fg: #a3783d;
+      --kpi-rose-bg: #faf1f1;
+      --kpi-rose-icon: #f2dfdf;
+      --kpi-rose-fg: #b35755;
+      --card-shadow: 0 1px 2px rgba(38, 40, 37, 0.03), 0 1px 1px rgba(38, 40, 37, 0.015);
+      --btn-shadow: 0 1px 2px rgba(38, 40, 37, 0.035);
+      --primary-shadow: 0 1px 2px rgba(46, 62, 45, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
+
     html.dark {
-      --background: #0f172a;
-      --content: #1e293b;
-      --card: #1e293b;
-      --sidebar: #0f172a;
-      --border: #334155;
-      --card-border: #334155;
-      --foreground: #f1f5f9;
-      --muted-foreground: #94a3b8;
-      --placeholder: #64748b;
-      --primary: #3b82f6;
-      --primary-foreground: #ffffff;
-      --secondary: #334155;
-      --secondary-foreground: #f1f5f9;
-      --link: #60a5fa;
-      --success: #4ade80;
-      --warning: #fbbf24;
-      --error: #f87171;
-      --chart-2: #38bdf8;
-      --chart-4: #fb923c;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
+      /* Neutral Stone Charcoal × Soft Sage (Dark) */
+      --background: #161715;
+      --content: #20221e;
+      --card: #20221e;
+      --sidebar: #1b1c19;
+      --border: #31332e;
+      --card-border: #2b2d28;
+      --foreground: #f0f1ee;
+      --muted-foreground: #9a9d96;
+      --placeholder: #696c66;
+      --primary: #7fa37d;
+      --primary-hover: #90b28e;
+      --primary-foreground: #141914;
+      --secondary: #272925;
+      --secondary-foreground: #eceee9;
+      --link: #90b58e;
+      --success: #79b37d;
+      --warning: #d9aa66;
+      --error: #dc7e7c;
+      --chart-2: #7aa8c7;
+      --chart-4: #cc9478;
+      --baking-prep: #a89fd4;
+      --baking-decorate: #d693ac;
+      --baking-assemble: #73b5af;
+      --kpi-sage-bg: #1d231d;
+      --kpi-sage-icon: #273227;
+      --kpi-sage-fg: #8ab388;
+      --kpi-peach-bg: #251f1e;
+      --kpi-peach-icon: #352a28;
+      --kpi-peach-fg: #d49281;
+      --kpi-lavender-bg: #201f27;
+      --kpi-lavender-icon: #2d2b3b;
+      --kpi-lavender-fg: #a89fd4;
+      --kpi-amber-bg: #24211b;
+      --kpi-amber-icon: #332e23;
+      --kpi-amber-fg: #d9aa66;
+      --kpi-rose-bg: #261e1e;
+      --kpi-rose-icon: #382828;
+      --kpi-rose-fg: #dc7e7c;
+      --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 3px rgba(0, 0, 0, 0.28);
+      --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     * { box-sizing: border-box; }
+
     body {
+      font-family: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
       background-color: var(--background);
       color: var(--foreground);
       margin: 0;
       padding: 0;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
+
+    h1, h2, h3 {
+      letter-spacing: -0.02em;
+    }
+
+    .font-mono {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle warm scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--foreground) 14%, transparent);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--foreground) 24%, transparent);
+    }
+
+    /* Left Sidebar (Flowly-inspired) */
+    .app-sidebar {
+      background-color: var(--sidebar);
+      border-right: 1px solid var(--border);
+    }
+
+    /* Surfaces */
     .surface-card {
       background-color: var(--card);
-      border: 1px solid var(--border);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
     }
     .surface-subtle {
-      background-color: color-mix(in srgb, var(--foreground) 4%, transparent);
+      background-color: color-mix(in srgb, var(--foreground) 3.2%, var(--background));
       border: 1px solid var(--card-border);
     }
+
+    /* Flowly Soft Pastel KPI Cards */
+    .kpi-card {
+      border-radius: 1rem;
+      padding: 0.95rem 1.05rem;
+      border: 1px solid var(--card-border);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .kpi-card.kpi-sage { background-color: var(--kpi-sage-bg); border-color: color-mix(in srgb, var(--kpi-sage-fg) 15%, var(--card-border)); }
+    .kpi-card.kpi-peach { background-color: var(--kpi-peach-bg); border-color: color-mix(in srgb, var(--kpi-peach-fg) 15%, var(--card-border)); }
+    .kpi-card.kpi-lavender { background-color: var(--kpi-lavender-bg); border-color: color-mix(in srgb, var(--kpi-lavender-fg) 15%, var(--card-border)); }
+    .kpi-card.kpi-amber { background-color: var(--kpi-amber-bg); border-color: color-mix(in srgb, var(--kpi-amber-fg) 18%, var(--card-border)); }
+    .kpi-card.kpi-rose { background-color: var(--kpi-rose-bg); border-color: color-mix(in srgb, var(--kpi-rose-fg) 22%, var(--card-border)); }
+    .kpi-card.is-clickable:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px -4px rgba(44, 37, 31, 0.1);
+    }
+    .kpi-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .kpi-sage .kpi-icon { background-color: var(--kpi-sage-icon); color: var(--kpi-sage-fg); }
+    .kpi-peach .kpi-icon { background-color: var(--kpi-peach-icon); color: var(--kpi-peach-fg); }
+    .kpi-lavender .kpi-icon { background-color: var(--kpi-lavender-icon); color: var(--kpi-lavender-fg); }
+    .kpi-amber .kpi-icon { background-color: var(--kpi-amber-icon); color: var(--kpi-amber-fg); }
+    .kpi-rose .kpi-icon { background-color: var(--kpi-rose-icon); color: var(--kpi-rose-fg); }
+
+    /* Form Controls (Linear / Notion crisp inputs) */
     .input-ctrl {
-      background-color: var(--background);
+      background-color: var(--card);
       color: var(--foreground);
       border: 1px solid var(--border);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: inset 0 1px 2px rgba(44, 37, 31, 0.025);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .input-ctrl:hover {
+      border-color: color-mix(in srgb, var(--foreground) 24%, var(--border));
     }
     .input-ctrl:focus {
       outline: none;
       border-color: var(--primary);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
     }
     .input-ctrl::placeholder {
       color: var(--placeholder);
     }
+
+    /* Buttons */
     .btn-primary {
       background-color: var(--primary);
       color: var(--primary-foreground);
-      transition: opacity 0.15s ease, transform 0.1s ease;
+      border: 1px solid color-mix(in srgb, #000000 8%, var(--primary));
+      box-shadow: var(--primary-shadow);
+      transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
     }
-    .btn-primary:hover { opacity: 0.9; }
-    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+    .btn-primary:active {
+      transform: scale(0.985);
+    }
+
     .btn-secondary {
       background-color: var(--secondary);
       color: var(--secondary-foreground);
       border: 1px solid var(--border);
-      transition: background-color 0.15s ease;
+      box-shadow: var(--btn-shadow);
+      transition: background-color 0.14s ease, border-color 0.14s ease;
     }
     .btn-secondary:hover {
-      background-color: color-mix(in srgb, var(--foreground) 8%, var(--secondary));
+      background-color: color-mix(in srgb, var(--foreground) 4%, var(--secondary));
+      border-color: color-mix(in srgb, var(--foreground) 20%, var(--border));
     }
+
+    /* =====================================================================
+       Linear / Notion Crisp Hairline Dot Badges
+       ===================================================================== */
+    .badge-myship, .badge-fami, .badge-line, .badge-cafe,
+    .badge-success, .badge-warning, .badge-error, .badge-info, .badge-muted,
+    .badge-prep, .badge-bake, .badge-decorate, .badge-assemble {
+      border-radius: 6px;
+    }
+
+    span.badge-myship:not(:empty), span.badge-fami:not(:empty), span.badge-line:not(:empty), span.badge-cafe:not(:empty),
+    span.badge-success:not(:empty), span.badge-warning:not(:empty), span.badge-error:not(:empty), span.badge-info:not(:empty), span.badge-muted:not(:empty),
+    button.badge-success:not(:empty), button.badge-warning:not(:empty), button.badge-error:not(:empty), button.badge-info:not(:empty), button.badge-muted:not(:empty) {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      border-radius: 6px !important;
+      line-height: 1.35;
+    }
+
+    span.badge-myship:not(:empty):not(.badge-nodot)::before,
+    span.badge-fami:not(:empty):not(.badge-nodot)::before,
+    span.badge-line:not(:empty):not(.badge-nodot)::before,
+    span.badge-cafe:not(:empty):not(.badge-nodot)::before,
+    span.badge-success:not(:empty):not(.badge-nodot)::before,
+    span.badge-warning:not(:empty):not(.badge-nodot)::before,
+    span.badge-error:not(:empty):not(.badge-nodot)::before,
+    span.badge-info:not(:empty):not(.badge-nodot)::before,
+    span.badge-muted:not(:empty):not(.badge-nodot)::before,
+    button.badge-success:not(:empty):not(.badge-nodot)::before,
+    button.badge-warning:not(:empty):not(.badge-nodot)::before,
+    button.badge-error:not(:empty):not(.badge-nodot)::before,
+    button.badge-info:not(:empty):not(.badge-nodot)::before,
+    button.badge-muted:not(:empty):not(.badge-nodot)::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      flex-shrink: 0;
+    }
+
     .badge-myship {
-      background-color: color-mix(in srgb, var(--warning) 16%, transparent);
+      background-color: color-mix(in srgb, var(--warning) 10%, transparent);
       color: var(--warning);
-      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warning) 24%, transparent);
     }
     .badge-fami {
-      background-color: color-mix(in srgb, var(--chart-2) 16%, transparent);
+      background-color: color-mix(in srgb, var(--chart-2) 10%, transparent);
       color: var(--chart-2);
-      border: 1px solid color-mix(in srgb, var(--chart-2) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--chart-2) 24%, transparent);
     }
     .badge-line {
-      background-color: color-mix(in srgb, var(--success) 16%, transparent);
+      background-color: color-mix(in srgb, var(--success) 10%, transparent);
       color: var(--success);
-      border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 24%, transparent);
     }
     .badge-cafe {
-      background-color: color-mix(in srgb, var(--chart-4) 16%, transparent);
+      background-color: color-mix(in srgb, var(--chart-4) 10%, transparent);
       color: var(--chart-4);
-      border: 1px solid color-mix(in srgb, var(--chart-4) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--chart-4) 24%, transparent);
     }
     .badge-success {
-      background-color: color-mix(in srgb, var(--success) 15%, transparent);
+      background-color: color-mix(in srgb, var(--success) 10%, transparent);
       color: var(--success);
-      border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 24%, transparent);
     }
     .badge-warning {
-      background-color: color-mix(in srgb, var(--warning) 15%, transparent);
+      background-color: color-mix(in srgb, var(--warning) 10%, transparent);
       color: var(--warning);
-      border: 1px solid color-mix(in srgb, var(--warning) 32%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warning) 24%, transparent);
     }
     .badge-error {
-      background-color: color-mix(in srgb, var(--error) 15%, transparent);
+      background-color: color-mix(in srgb, var(--error) 10%, transparent);
       color: var(--error);
-      border: 1px solid color-mix(in srgb, var(--error) 32%, transparent);
+      border: 1px solid color-mix(in srgb, var(--error) 24%, transparent);
     }
     .badge-info {
-      background-color: color-mix(in srgb, var(--primary) 15%, transparent);
+      background-color: color-mix(in srgb, var(--primary) 10%, transparent);
       color: var(--primary);
-      border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+      border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
     }
     .badge-muted {
-      background-color: color-mix(in srgb, var(--muted-foreground) 14%, transparent);
+      background-color: color-mix(in srgb, var(--muted-foreground) 9%, transparent);
       color: var(--muted-foreground);
-      border: 1px solid color-mix(in srgb, var(--muted-foreground) 28%, transparent);
+      border: 1px solid color-mix(in srgb, var(--muted-foreground) 20%, transparent);
     }
+    .badge-prep {
+      background-color: color-mix(in srgb, var(--baking-prep) 10%, transparent);
+      color: var(--baking-prep);
+      border: 1px solid color-mix(in srgb, var(--baking-prep) 24%, transparent);
+    }
+    .badge-bake {
+      background-color: color-mix(in srgb, var(--chart-4) 10%, transparent);
+      color: var(--chart-4);
+      border: 1px solid color-mix(in srgb, var(--chart-4) 24%, transparent);
+    }
+    .badge-decorate {
+      background-color: color-mix(in srgb, var(--baking-decorate) 10%, transparent);
+      color: var(--baking-decorate);
+      border: 1px solid color-mix(in srgb, var(--baking-decorate) 24%, transparent);
+    }
+    .badge-assemble {
+      background-color: color-mix(in srgb, var(--baking-assemble) 10%, transparent);
+      color: var(--baking-assemble);
+      border: 1px solid color-mix(in srgb, var(--baking-assemble) 24%, transparent);
+    }
+
+    /* Navigation Tabs & Left Sidebar Items */
+    .nav-group-btn {
+      background-color: transparent;
+      color: var(--muted-foreground);
+      border: 1px solid transparent;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .nav-group-btn:hover {
+      background-color: color-mix(in srgb, var(--foreground) 4.5%, transparent);
+      color: var(--foreground);
+    }
+    .nav-group-btn.active {
+      background-color: color-mix(in srgb, var(--primary) 13%, var(--sidebar));
+      color: var(--foreground);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .nav-group-btn.active svg {
+      color: var(--primary);
+    }
+    .nav-group-btn .nav-count-pill {
+      background-color: color-mix(in srgb, var(--foreground) 5%, transparent);
+      color: var(--muted-foreground);
+      border: 1px solid transparent;
+    }
+    .nav-group-btn.active .nav-count-pill {
+      background-color: color-mix(in srgb, var(--primary) 14%, var(--card));
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+    }
+
+    .sidebar-link-btn {
+      color: var(--muted-foreground);
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .sidebar-link-btn:hover {
+      background-color: color-mix(in srgb, var(--foreground) 4.5%, transparent);
+      color: var(--foreground);
+    }
+
     .tab-btn {
       color: var(--muted-foreground);
       border-bottom: 2px solid transparent;
-      transition: color 0.15s ease, border-color 0.15s ease;
+      transition: color 0.14s ease, border-color 0.14s ease;
     }
     .tab-btn:hover { color: var(--foreground); }
     .tab-btn.active {
@@ -158,100 +387,78 @@
       border-bottom-color: var(--primary);
       font-weight: 600;
     }
+
     .subtab-btn {
       color: var(--muted-foreground);
       border: 1px solid transparent;
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
     }
+    .subtab-btn:hover { color: var(--foreground); }
     .subtab-btn.active {
-      background-color: var(--background);
+      background-color: var(--card);
       color: var(--foreground);
       border-color: var(--border);
+      box-shadow: 0 1px 2px rgba(44, 37, 31, 0.06);
       font-weight: 600;
     }
-    .nav-group-btn {
-      background-color: var(--card);
-      color: var(--muted-foreground);
-      border: 1px solid var(--border);
-      transition: all 0.15s ease;
-    }
-    .nav-group-btn:hover {
-      color: var(--foreground);
-      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-    }
-    .nav-group-btn.active {
-      background-color: color-mix(in srgb, var(--primary) 10%, var(--card));
-      color: var(--primary);
-      border-color: var(--primary);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent);
-    }
+
+    /* Calendar & Baking Cards (Flowly-inspired airy dot-event calendar) */
     .cal-cell {
       background-color: var(--card);
-      border: 1px solid var(--card-border);
-      min-height: 92px;
-      transition: border-color 0.12s ease, background-color 0.12s ease;
+      border: 1px solid color-mix(in srgb, var(--card-border) 75%, transparent);
+      min-height: 98px;
+      border-radius: 10px;
+      transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
     }
     .cal-cell:hover {
-      border-color: color-mix(in srgb, var(--primary) 50%, var(--card-border));
+      border-color: color-mix(in srgb, var(--primary) 38%, var(--card-border));
+      background-color: color-mix(in srgb, var(--primary) 2.5%, var(--card));
     }
     .cal-cell.is-outside {
-      background-color: color-mix(in srgb, var(--foreground) 3%, transparent);
-      opacity: 0.55;
+      background-color: color-mix(in srgb, var(--foreground) 1.8%, transparent);
+      opacity: 0.45;
     }
     .cal-cell.is-selected {
-      border-color: var(--primary);
-      background-color: color-mix(in srgb, var(--primary) 6%, var(--card));
-      box-shadow: inset 0 0 0 1px var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 65%, var(--card-border));
+      background-color: color-mix(in srgb, var(--primary) 5.5%, var(--card));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent);
     }
     .cal-cell.is-today .cal-day-num {
       background-color: var(--primary);
       color: var(--primary-foreground);
     }
     .cal-chip {
+      display: block;
+      width: 100%;
       font-size: 12px;
-      line-height: 1.3;
-      padding: 2px 5px;
-      border-radius: 5px;
+      line-height: 1.35;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: none !important;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .badge-prep {
-      background-color: color-mix(in srgb, #8b5cf6 15%, transparent);
-      color: #7c3aed;
-      border: 1px solid color-mix(in srgb, #8b5cf6 32%, transparent);
+    .cal-chip::before {
+      content: "";
+      display: inline-block;
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      vertical-align: middle;
+      margin-right: 5px;
+      transform: translateY(-0.5px);
     }
-    html.dark .badge-prep {
-      color: #c4b5fd;
-    }
-    .badge-bake {
-      background-color: color-mix(in srgb, var(--chart-4) 16%, transparent);
-      color: var(--chart-4);
-      border: 1px solid color-mix(in srgb, var(--chart-4) 35%, transparent);
-    }
-    .badge-decorate {
-      background-color: color-mix(in srgb, #ec4899 15%, transparent);
-      color: #db2777;
-      border: 1px solid color-mix(in srgb, #ec4899 34%, transparent);
-    }
-    html.dark .badge-decorate {
-      color: #f472b6;
-    }
-    .badge-assemble {
-      background-color: color-mix(in srgb, #14b8a6 15%, transparent);
-      color: #0f766e;
-      border: 1px solid color-mix(in srgb, #14b8a6 34%, transparent);
-    }
-    html.dark .badge-assemble {
-      color: #5eead4;
-    }
+
     .baking-day-card {
       background-color: var(--card);
       border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
       transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
     }
     .baking-day-card:hover {
-      border-color: color-mix(in srgb, var(--primary) 50%, var(--card-border));
+      border-color: color-mix(in srgb, var(--primary) 42%, var(--card-border));
     }
     .baking-day-card.is-selected {
       border-color: var(--primary);
@@ -262,27 +469,45 @@
       background-color: var(--primary);
       color: var(--primary-foreground);
     }
+
     .baking-task-card {
       background-color: var(--card);
       border: 1px solid var(--card-border);
-      transition: border-color 0.12s ease, opacity 0.12s ease, transform 0.12s ease;
+      box-shadow: var(--card-shadow);
+      transition: border-color 0.14s ease, opacity 0.14s ease, transform 0.12s ease;
+    }
+    .baking-task-card:hover {
+      border-color: color-mix(in srgb, var(--foreground) 18%, var(--card-border));
     }
     .baking-task-card.is-done {
-      opacity: 0.72;
-      background-color: color-mix(in srgb, var(--success) 4%, var(--card));
+      opacity: 0.7;
+      background-color: color-mix(in srgb, var(--success) 4.5%, var(--card));
     }
     .baking-task-card.drag-over {
       border-color: var(--primary);
       box-shadow: 0 -2px 0 0 var(--primary);
     }
+
+    /* Clean Linear table row hover */
+    table tbody tr {
+      transition: background-color 0.1s ease;
+    }
+    table tbody tr:hover {
+      background-color: color-mix(in srgb, var(--foreground) 2.2%, transparent);
+    }
+
+    /* Drop Zone */
     .drop-zone {
-      border: 2px dashed var(--border);
+      border: 1.5px dashed var(--border);
+      background-color: color-mix(in srgb, var(--foreground) 1.5%, var(--card));
       transition: border-color 0.15s ease, background-color 0.15s ease;
     }
     .drop-zone.dragover {
       border-color: var(--primary);
-      background-color: color-mix(in srgb, var(--primary) 8%, transparent);
+      background-color: color-mix(in srgb, var(--primary) 7%, var(--card));
     }
+
+    /* Overlays & Toasts */
     .toast-enter {
       animation: toastSlide 0.2s ease-out;
     }
@@ -291,21 +516,21 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .modal-backdrop {
-      background-color: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(2px);
+      background-color: rgba(28, 21, 16, 0.45);
+      backdrop-filter: blur(4px);
     }
     .account-menu-panel {
       background-color: var(--card);
       border: 1px solid var(--border);
-      box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
-      transform-origin: top right;
+      box-shadow: 0 14px 36px -8px rgba(44, 37, 31, 0.18), 0 4px 12px -2px rgba(44, 37, 31, 0.08);
+      transform-origin: bottom left;
       animation: menuPop 0.14s ease-out;
     }
     html.dark .account-menu-panel {
-      box-shadow: 0 14px 36px -6px rgba(0, 0, 0, 0.55), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
     }
     @keyframes menuPop {
-      from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+      from { opacity: 0; transform: translateY(4px) scale(0.97); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .account-menu-item {
@@ -314,7 +539,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 0.625rem;
-      padding: 0.55rem 0.7rem;
+      padding: 0.52rem 0.7rem;
       border-radius: 0.5rem;
       font-size: 0.875rem;
       line-height: 1.35;
@@ -326,7 +551,7 @@
       transition: background-color 0.12s ease;
     }
     .account-menu-item:hover {
-      background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+      background-color: color-mix(in srgb, var(--foreground) 5%, transparent);
     }
     .account-menu-item:focus-visible {
       outline: 2px solid var(--primary);
@@ -336,8 +561,10 @@
       color: var(--error);
     }
     .account-menu-item.is-danger:hover {
-      background-color: color-mix(in srgb, var(--error) 10%, transparent);
+      background-color: color-mix(in srgb, var(--error) 9%, transparent);
     }
+
+    /* Theme Switch */
     .theme-switch-track {
       position: relative;
       display: inline-flex;
@@ -359,7 +586,7 @@
       height: 14px;
       border-radius: 9999px;
       background-color: #ffffff;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 1px 2px rgba(44, 37, 31, 0.25);
       transition: transform 0.18s ease;
     }
     .theme-switch-track.is-on .theme-switch-thumb {
@@ -371,6 +598,7 @@
     #btnAccountMenuToggle[aria-expanded="true"] .account-menu-chevron {
       transform: rotate(180deg);
     }
+
     @media print {
       body {
         background: #ffffff !important;
@@ -378,7 +606,7 @@
       }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
-      .surface-card, .surface-subtle {
+      .surface-card, .surface-subtle, .kpi-card {
         background: #ffffff !important;
         border: 1px solid #cccccc !important;
         box-shadow: none !important;
@@ -598,195 +826,244 @@
     <div class="text-center text-xs text-[var(--muted-foreground)]">Order Hub · Multi-Vendor Cloud Edition</div>
   </div>
 
-  <div id="app" class="hidden max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+  <div id="app" class="hidden">
+    <div class="app-shell min-h-screen flex flex-col lg:flex-row">
 
-    <!-- Header -->
-    <header class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <h1 class="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-1.5 flex-wrap">
-          <span>訂單統整出貨小工具</span>
-          <span class="text-xs font-medium px-2 py-0.5 rounded-full badge-myship">賣貨便</span>
-          <span class="text-xs font-medium px-2 py-0.5 rounded-full badge-fami">好賣+</span>
-          <span class="text-xs font-medium px-2 py-0.5 rounded-full badge-line">官方 LINE</span>
-          <span class="text-xs font-medium px-2 py-0.5 rounded-full badge-cafe">商家合作</span>
-          <span id="storageModeBadge" class="hidden text-xs font-medium px-2 py-0.5 rounded-full badge-success"></span>
-        </h1>
-        <p class="text-sm text-[var(--muted-foreground)] mt-1">
-          四通路訂單彙總・日曆時程管理・禮袋配方拆解・庫存與月營收損益
-        </p>
-      </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="btnOpenLineImport" class="btn-secondary text-sm font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l1.5-4.5A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-4.5-1.3L4 20z"/></svg>
-          貼上 LINE 文字單
-        </button>
-        <button id="btnOpenImport" class="btn-secondary text-sm font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-          匯入 Excel/CSV
-        </button>
-        <button id="btnOpenNewOrder" class="btn-primary text-sm font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-          手動新增
-        </button>
-        <span class="hidden sm:inline-block h-5 w-px bg-[var(--border)] mx-0.5" aria-hidden="true"></span>
-        <a href="./guide.html" target="_blank" rel="noopener noreferrer" class="btn-secondary text-sm font-medium px-2.5 py-2 rounded-lg flex items-center gap-1 cursor-pointer" title="開啟使用說明手冊（另開分頁）">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-          <span>使用說明</span>
-        </a>
-        <!-- Consolidated Personal & Account Dropdown Menu -->
-        <div id="accountMenuWrapper" class="relative">
-          <button id="btnAccountMenuToggle" type="button" class="btn-secondary text-sm font-medium pl-2 pr-2.5 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenuPanel" title="個人資訊、深色模式與帳號選單">
-            <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style="background-color: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary);">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A9 9 0 1118.88 17.8M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            </span>
-            <span id="headerVendorName" class="max-w-[120px] truncate">業者帳號</span>
-            <svg class="account-menu-chevron w-3.5 h-3.5 text-[var(--muted-foreground)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-          </button>
-          <div id="accountMenuPanel" role="menu" aria-labelledby="btnAccountMenuToggle" class="account-menu-panel hidden absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl p-1.5 z-40">
-            <div class="px-2.5 py-2 mb-1 border-b border-[var(--border)]">
-              <div id="accountMenuName" class="text-sm font-semibold truncate text-[var(--foreground)]">業者帳號</div>
-              <div id="accountMenuSub" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">本機離線模式</div>
+      <!-- Mobile Sidebar Backdrop -->
+      <div id="mobileSidebarBackdrop" class="no-print hidden fixed inset-0 z-40 lg:hidden modal-backdrop"></div>
+
+      <!-- ==================== LEFT SIDEBAR (Flowly-Inspired Top-Level Menu) ==================== -->
+      <aside id="appSidebar" class="no-print app-sidebar fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-64 shrink-0 flex flex-col justify-between p-4 -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+        <!-- Sidebar Top: Brand + Primary Nav -->
+        <div class="space-y-5 min-h-0 flex-1 overflow-y-auto">
+          <!-- Brand Header -->
+          <div class="flex items-start justify-between gap-2 px-1">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background-color: color-mix(in srgb, var(--primary) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border)); color: var(--primary);">
+                <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-bold tracking-tight text-[var(--foreground)] truncate">Order Hub</div>
+                <div class="text-xs text-[var(--muted-foreground)] truncate">烘焙訂單・排程・損益</div>
+              </div>
             </div>
-            <button id="btnOpenAccountModal" type="button" role="menuitem" class="account-menu-item hidden" title="個人資訊、店名與雲端同步設定">
-              <span class="flex items-center gap-2 min-w-0">
-                <svg class="w-4 h-4 text-[var(--primary)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A9 9 0 1118.88 17.8M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                <span class="font-medium truncate">個人資訊</span>
-              </span>
-              <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-            </button>
-            <button id="btnBackToAuthSetup" type="button" role="menuitem" class="account-menu-item hidden" title="前往業者登入與 Supabase 連線設定">
-              <span class="flex items-center gap-2 min-w-0">
-                <svg class="w-4 h-4 text-[var(--primary)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
-                <span class="font-medium truncate">登入 / 雲端設定</span>
-              </span>
-            </button>
-            <button id="btnToggleTheme" type="button" role="menuitemcheckbox" aria-checked="false" class="account-menu-item" title="切換淺色／深色外觀">
-              <span class="flex items-center gap-2 min-w-0">
-                <svg id="themeMenuIconMoon" class="w-4 h-4 text-[var(--muted-foreground)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-                <svg id="themeMenuIconSun" class="hidden w-4 h-4 text-[var(--warning)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                <span class="font-medium">深色模式</span>
-              </span>
-              <span id="themeSwitchTrack" class="theme-switch-track" aria-hidden="true">
-                <span class="theme-switch-thumb"></span>
-              </span>
-            </button>
-            <div id="accountMenuLogoutDivider" class="hidden my-1 border-t border-[var(--border)]" role="separator"></div>
-            <button id="btnLogout" type="button" role="menuitem" class="account-menu-item is-danger hidden" title="登出系統">
-              <span class="flex items-center gap-2 min-w-0">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                <span class="font-medium">登出</span>
-              </span>
+            <button id="btnMobileSidebarClose" type="button" class="lg:hidden text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 rounded-lg cursor-pointer" aria-label="關閉側邊選單">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
           </div>
-        </div>
-      </div>
-    </header>
 
-    <!-- Local-to-Cloud Legacy Data Migration Banner -->
-    <div id="localMigrationBanner" class="no-print hidden rounded-xl px-3.5 py-2.5 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--success) 10%, transparent); border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);">
-      <div class="flex items-center gap-2">
-        <span class="font-semibold text-[var(--success)] shrink-0">偵測到本機舊資料</span>
-        <span id="localMigrationSummary" class="text-[var(--foreground)]">這台電腦保留有先前的訂單與庫存紀錄，可直接一鍵匯入到此雲端帳號。</span>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btnMigrateLocalToCloud" type="button" class="btn-primary text-sm px-3 py-1.5 rounded-md font-medium cursor-pointer">一鍵匯入到雲端</button>
-        <button id="btnDismissLocalMigration" type="button" class="btn-secondary text-sm px-2.5 py-1.5 rounded-md cursor-pointer">暫不匯入</button>
-      </div>
-    </div>
+          <!-- Cloud Sync Status Pill -->
+          <div class="px-1">
+            <span id="storageModeBadge" class="hidden text-xs font-medium px-2 py-0.5 badge-success w-full justify-start truncate"></span>
+          </div>
 
-    <!-- Demo Banner -->
-    <div id="demoBanner" class="no-print hidden rounded-xl px-3.5 py-2.5 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--primary) 10%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);">
-      <div class="flex items-center gap-2">
-        <span class="font-semibold text-[var(--primary)]">示範模式</span>
-        <span class="text-[var(--foreground)]">目前已載入測試訂單與庫存範例，您可以直接體驗日曆排程、揀貨、扣庫存與狀態更新。</span>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btnClearDemo" class="btn-secondary text-sm px-2.5 py-1 rounded-md cursor-pointer">清空示範資料</button>
-      </div>
-    </div>
+          <!-- Primary 3-Section Top-Level Navigation (Flowly minimal title-only rows) -->
+          <nav class="space-y-1" role="tablist" aria-label="主要功能分類">
+            <div class="px-3 pb-1 text-xs font-medium text-[var(--muted-foreground)]">主要功能</div>
 
-    <!-- KPI Cards -->
-    <section id="kpiSection" class="no-print grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <!-- rendered by JS -->
-    </section>
-
-    <!-- Primary 3-Section Navigation -->
-    <nav class="no-print space-y-2">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" role="tablist" aria-label="主要功能分類">
-        <button data-nav-group="stock" class="nav-group-btn active rounded-xl px-3.5 py-2.5 text-left cursor-pointer flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-sm sm:text-base font-bold flex items-center gap-1.5">
+            <button data-nav-group="stock" class="nav-group-btn active w-full rounded-xl px-3 py-2.5 text-left cursor-pointer flex items-center gap-2.5">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-              <span>庫存管理</span>
-            </div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">訂單・出貨揀貨・庫存與匯入</div>
-          </div>
-          <span id="navGroupStockBadge" class="text-xs px-2 py-0.5 rounded-full surface-subtle font-mono shrink-0">0 筆</span>
-        </button>
+              <span class="text-sm leading-snug truncate">庫存管理</span>
+              <span id="navGroupStockBadge" class="hidden" aria-hidden="true">0 筆</span>
+            </button>
 
-        <button data-nav-group="schedule" class="nav-group-btn rounded-xl px-3.5 py-2.5 text-left cursor-pointer flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-sm sm:text-base font-bold flex items-center gap-1.5">
+            <button data-nav-group="schedule" class="nav-group-btn w-full rounded-xl px-3 py-2.5 text-left cursor-pointer flex items-center gap-2.5">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-              <span>時程與烘焙排程</span>
-            </div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">出貨日曆・每日烘焙工作與跨天備料</div>
-          </div>
-          <span id="tabCountSchedule" class="text-xs px-2 py-0.5 rounded-full surface-subtle font-mono shrink-0">0 筆排程</span>
-        </button>
+              <span class="text-sm leading-snug truncate">時程與烘焙排程</span>
+              <span id="tabCountSchedule" class="hidden" aria-hidden="true">0 筆排程</span>
+            </button>
 
-        <button data-nav-group="revenue" class="nav-group-btn rounded-xl px-3.5 py-2.5 text-left cursor-pointer flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-sm sm:text-base font-bold flex items-center gap-1.5">
+            <button data-nav-group="revenue" class="nav-group-btn w-full rounded-xl px-3 py-2.5 text-left cursor-pointer flex items-center gap-2.5">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-              <span>月營收</span>
-            </div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">營收報表（近 6 個月與支出損益）</div>
+              <span class="text-sm leading-snug truncate">月營收</span>
+              <span id="tabRevenueMonthBadge" class="hidden" aria-hidden="true">近6月</span>
+            </button>
+          </nav>
+
+          <!-- Secondary Utility Links -->
+          <div class="pt-3 border-t border-[var(--border)] space-y-1">
+            <div class="px-2.5 pb-1 text-xs font-medium text-[var(--muted-foreground)]">工具與說明</div>
+            <a href="./guide.html" target="_blank" rel="noopener noreferrer" class="sidebar-link-btn w-full rounded-xl px-3 py-2 text-sm font-medium flex items-center justify-between gap-2 cursor-pointer" title="開啟使用說明手冊（另開分頁）">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                <span class="truncate">使用說明手冊</span>
+              </span>
+              <svg class="w-3.5 h-3.5 opacity-60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
           </div>
-          <span id="tabRevenueMonthBadge" class="text-xs px-2 py-0.5 rounded-full surface-subtle font-mono shrink-0">近6月</span>
-        </button>
-      </div>
-
-      <!-- Sub-Navigation for 庫存管理 (訂單 / 庫存與備貨 / 匯入) -->
-      <div id="stockSubNav" class="border-b border-[var(--border)] flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto whitespace-nowrap" role="tablist">
-          <button data-tab="orders" class="tab-btn active px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
-            <span>訂單與出貨狀態</span>
-            <span id="tabCountOrders" class="text-xs px-1.5 py-0.5 rounded-full surface-subtle font-mono">0</span>
-          </button>
-          <button data-tab="inventory" class="tab-btn px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
-            <span>商品庫存與備貨</span>
-            <span id="tabCountShortage" class="hidden text-xs px-1.5 py-0.5 rounded-full badge-error font-mono">0 缺</span>
-            <span id="tabCountExpiry" class="hidden text-xs px-1.5 py-0.5 rounded-full badge-warning font-mono">0 效期</span>
-          </button>
-          <button data-tab="import" class="tab-btn px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
-            <span>匯入與備份</span>
-          </button>
         </div>
-        <label class="hidden md:flex items-center gap-2 text-sm text-[var(--muted-foreground)] shrink-0 cursor-pointer pb-1" title="將訂單狀態改為「已寄出」或「已完成」時，自動從庫存扣減商品數量；若改回未寄出則自動回補">
-          <input id="toggleAutoDeduct" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" />
-          <span>寄出自動扣庫存</span>
-        </label>
-      </div>
 
-      <!-- Sub-Navigation for 時程與烘焙排程 (出貨日曆 / 烘焙工作排程) -->
-      <div id="scheduleSubNav" class="hidden border-b border-[var(--border)] flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto whitespace-nowrap" role="tablist">
-          <button data-tab="overview" class="tab-btn px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
-            <span>出貨日曆</span>
-            <span id="tabCountOverviewOrders" class="text-xs px-1.5 py-0.5 rounded-full surface-subtle font-mono">0</span>
-          </button>
-          <button data-tab="baking" class="tab-btn px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
-            <span>烘焙排程</span>
-            <span id="tabCountBakingToday" class="hidden text-xs px-1.5 py-0.5 rounded-full badge-bake font-mono">今日 0</span>
-          </button>
+        <!-- Sidebar Bottom: Quiet Motto + Pinned Vendor Account Profile -->
+        <div class="pt-3 mt-3 border-t border-[var(--border)] space-y-3 shrink-0">
+          <p class="px-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            把每日出爐與出貨節奏收攏在一處，專心做好每一份甜點。
+          </p>
+
+          <!-- Consolidated Personal & Account Dropdown Menu (opens upward) -->
+          <div id="accountMenuWrapper" class="relative">
+            <button id="btnAccountMenuToggle" type="button" class="w-full rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors hover:bg-[color-mix(in_srgb,var(--foreground)_4.5%,transparent)]" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenuPanel" title="個人資訊、深色模式與帳號選單">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background-color: color-mix(in srgb, var(--primary) 14%, var(--card)); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A9 9 0 1118.88 17.8M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </span>
+                <span class="min-w-0">
+                  <span id="headerVendorName" class="block text-sm font-semibold text-[var(--foreground)] truncate">業者帳號</span>
+                  <span class="block text-xs text-[var(--muted-foreground)] truncate">帳號與外觀設定</span>
+                </span>
+              </span>
+              <svg class="account-menu-chevron w-4 h-4 text-[var(--muted-foreground)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+
+            <div id="accountMenuPanel" role="menu" aria-labelledby="btnAccountMenuToggle" class="account-menu-panel hidden absolute left-0 bottom-full mb-2 w-full min-w-[224px] rounded-xl p-1.5 z-50">
+              <div class="px-2.5 py-2 mb-1 border-b border-[var(--border)]">
+                <div id="accountMenuName" class="text-sm font-semibold truncate text-[var(--foreground)]">業者帳號</div>
+                <div id="accountMenuSub" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">本機離線模式</div>
+              </div>
+              <button id="btnOpenAccountModal" type="button" role="menuitem" class="account-menu-item hidden" title="個人資訊、店名與雲端同步設定">
+                <span class="flex items-center gap-2 min-w-0">
+                  <svg class="w-4 h-4 text-[var(--primary)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A9 9 0 1118.88 17.8M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                  <span class="font-medium truncate">個人資訊</span>
+                </span>
+                <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+              <button id="btnBackToAuthSetup" type="button" role="menuitem" class="account-menu-item hidden" title="前往業者登入與 Supabase 連線設定">
+                <span class="flex items-center gap-2 min-w-0">
+                  <svg class="w-4 h-4 text-[var(--primary)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                  <span class="font-medium truncate">登入 / 雲端設定</span>
+                </span>
+              </button>
+              <button id="btnToggleTheme" type="button" role="menuitemcheckbox" aria-checked="false" class="account-menu-item" title="切換淺色／深色外觀">
+                <span class="flex items-center gap-2 min-w-0">
+                  <svg id="themeMenuIconMoon" class="w-4 h-4 text-[var(--muted-foreground)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                  <svg id="themeMenuIconSun" class="hidden w-4 h-4 text-[var(--warning)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                  <span class="font-medium">深色模式</span>
+                </span>
+                <span id="themeSwitchTrack" class="theme-switch-track" aria-hidden="true">
+                  <span class="theme-switch-thumb"></span>
+                </span>
+              </button>
+              <div id="accountMenuLogoutDivider" class="hidden my-1 border-t border-[var(--border)]" role="separator"></div>
+              <button id="btnLogout" type="button" role="menuitem" class="account-menu-item is-danger hidden" title="登出系統">
+                <span class="flex items-center gap-2 min-w-0">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                  <span class="font-medium">登出</span>
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
-        <label class="hidden md:flex items-center gap-2 text-sm text-[var(--muted-foreground)] shrink-0 cursor-pointer pb-1" title="在烘焙排程勾選烘烤任務為「已完成」時，自動將產出數量加回商品庫存並建立賞味期限批次；取消勾選會自動撤銷入庫">
-          <input id="toggleAutoAddOnBake" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" />
-          <span>烘烤完成自動入庫</span>
-        </label>
-      </div>
-    </nav>
+      </aside>
+
+      <!-- ==================== MAIN WORKSPACE COLUMN ==================== -->
+      <div class="flex-1 min-w-0">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+
+          <!-- Workspace Header -->
+          <header class="no-print flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <button id="btnMobileMenuToggle" type="button" class="lg:hidden btn-secondary p-2 rounded-lg shrink-0 mt-0.5 cursor-pointer" aria-label="開啟左側主選單">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+              </button>
+              <div class="min-w-0 space-y-1.5">
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight">訂單統整出貨小工具</h1>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-medium px-2 py-0.5 badge-myship">賣貨便</span>
+                  <span class="text-xs font-medium px-2 py-0.5 badge-fami">好賣+</span>
+                  <span class="text-xs font-medium px-2 py-0.5 badge-line">官方 LINE</span>
+                  <span class="text-xs font-medium px-2 py-0.5 badge-cafe">商家合作</span>
+                  <span class="hidden sm:inline text-xs text-[var(--muted-foreground)] pl-1">四通路訂單彙總・排程・配方與月損益</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap shrink-0">
+              <button id="btnOpenLineImport" class="btn-secondary text-sm font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l1.5-4.5A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-4.5-1.3L4 20z"/></svg>
+                貼上 LINE 文字單
+              </button>
+              <button id="btnOpenImport" class="btn-secondary text-sm font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                匯入 Excel/CSV
+              </button>
+              <button id="btnOpenNewOrder" class="btn-primary text-sm font-medium px-3.5 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                手動新增
+              </button>
+            </div>
+          </header>
+
+          <!-- Local-to-Cloud Legacy Data Migration Banner -->
+          <div id="localMigrationBanner" class="no-print hidden rounded-xl px-3.5 py-2.5 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--success) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--success) 26%, var(--card-border));">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-[var(--success)] shrink-0">偵測到本機舊資料</span>
+              <span id="localMigrationSummary" class="text-[var(--foreground)]">這台電腦保留有先前的訂單與庫存紀錄，可直接一鍵匯入到此雲端帳號。</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btnMigrateLocalToCloud" type="button" class="btn-primary text-sm px-3 py-1.5 rounded-md font-medium cursor-pointer">一鍵匯入到雲端</button>
+              <button id="btnDismissLocalMigration" type="button" class="btn-secondary text-sm px-2.5 py-1.5 rounded-md cursor-pointer">暫不匯入</button>
+            </div>
+          </div>
+
+          <!-- Demo Banner -->
+          <div id="demoBanner" class="no-print hidden rounded-xl px-3.5 py-2.5 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--primary) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--card-border));">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-[var(--primary)]">示範模式</span>
+              <span class="text-[var(--foreground)]">目前已載入測試訂單與庫存範例，您可以直接體驗日曆排程、揀貨、扣庫存與狀態更新。</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btnClearDemo" class="btn-secondary text-sm px-2.5 py-1 rounded-md cursor-pointer">清空示範資料</button>
+            </div>
+          </div>
+
+          <!-- KPI Cards (Flowly Soft Pastel Cards) -->
+          <section id="kpiSection" class="no-print grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- rendered by JS -->
+          </section>
+
+          <!-- Contextual Sub-Navigation Tabs -->
+          <div class="no-print">
+            <!-- Sub-Navigation for 庫存管理 (訂單 / 庫存與備貨 / 匯入) -->
+            <div id="stockSubNav" class="border-b border-[var(--border)] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto whitespace-nowrap" role="tablist">
+                <button data-tab="orders" class="tab-btn active px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
+                  <span>訂單與出貨狀態</span>
+                  <span id="tabCountOrders" class="text-xs px-1.5 py-0.5 rounded-md surface-subtle font-mono">0</span>
+                </button>
+                <button data-tab="inventory" class="tab-btn px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
+                  <span>商品庫存與備貨</span>
+                  <span id="tabCountShortage" class="hidden text-xs px-1.5 py-0.5 badge-error font-mono">0 缺</span>
+                  <span id="tabCountExpiry" class="hidden text-xs px-1.5 py-0.5 badge-warning font-mono">0 效期</span>
+                </button>
+                <button data-tab="import" class="tab-btn px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
+                  <span>匯入與備份</span>
+                </button>
+              </div>
+              <label class="hidden md:flex items-center gap-2 text-sm text-[var(--muted-foreground)] shrink-0 cursor-pointer pb-1" title="將訂單狀態改為「已寄出」或「已完成」時，自動從庫存扣減商品數量；若改回未寄出則自動回補">
+                <input id="toggleAutoDeduct" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" />
+                <span>寄出自動扣庫存</span>
+              </label>
+            </div>
+
+            <!-- Sub-Navigation for 時程與烘焙排程 (出貨日曆 / 烘焙工作排程) -->
+            <div id="scheduleSubNav" class="hidden border-b border-[var(--border)] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto whitespace-nowrap" role="tablist">
+                <button data-tab="overview" class="tab-btn px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
+                  <span>出貨日曆</span>
+                  <span id="tabCountOverviewOrders" class="text-xs px-1.5 py-0.5 rounded-md surface-subtle font-mono">0</span>
+                </button>
+                <button data-tab="baking" class="tab-btn px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5">
+                  <span>烘焙排程</span>
+                  <span id="tabCountBakingToday" class="hidden text-xs px-1.5 py-0.5 badge-bake font-mono">今日 0</span>
+                </button>
+              </div>
+              <label class="hidden md:flex items-center gap-2 text-sm text-[var(--muted-foreground)] shrink-0 cursor-pointer pb-1" title="在烘焙排程勾選烘烤任務為「已完成」時，自動將產出數量加回商品庫存並建立賞味期限批次；取消勾選會自動撤銷入庫">
+                <input id="toggleAutoAddOnBake" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" />
+                <span>烘烤完成自動入庫</span>
+              </label>
+            </div>
+          </div>
 
     <!-- ==================== TAB: OVERVIEW CALENDAR (訂單總覽 / 訂單時程管理) ==================== -->
     <section id="tab-overview" class="hidden space-y-3">
@@ -817,21 +1094,21 @@
       </div>
 
       <!-- Calendar + Selected Day Detail Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- Monthly Calendar (8 cols) -->
-        <div class="lg:col-span-8 surface-card rounded-xl p-3 space-y-2">
+        <div class="lg:col-span-8 surface-card rounded-2xl p-4 space-y-2.5">
           <!-- Legend -->
           <div class="flex items-center justify-between gap-2 flex-wrap text-xs text-[var(--muted-foreground)] pb-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-1.5 py-0.5 rounded badge-line">官方 LINE</span>
-              <span class="px-1.5 py-0.5 rounded badge-cafe">商家合作</span>
-              <span class="px-1.5 py-0.5 rounded badge-myship">賣貨便</span>
-              <span class="px-1.5 py-0.5 rounded badge-fami">好賣+</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-1.5 py-0.5 badge-line">官方 LINE</span>
+              <span class="px-1.5 py-0.5 badge-cafe">商家合作</span>
+              <span class="px-1.5 py-0.5 badge-myship">賣貨便</span>
+              <span class="px-1.5 py-0.5 badge-fami">好賣+</span>
             </div>
             <span>點擊任一日期查看當日出貨與備貨明細</span>
           </div>
           <!-- Weekday Headers -->
-          <div class="grid grid-cols-7 gap-1 text-center text-sm font-semibold text-[var(--muted-foreground)] pb-1">
+          <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-[var(--muted-foreground)] pb-1">
             <div class="text-[var(--error)]">日</div>
             <div>一</div>
             <div>二</div>
@@ -841,19 +1118,19 @@
             <div class="text-[var(--primary)]">六</div>
           </div>
           <!-- Calendar Days Grid -->
-          <div id="calGrid" class="grid grid-cols-7 gap-1">
+          <div id="calGrid" class="grid grid-cols-7 gap-1.5">
             <!-- rendered by JS -->
           </div>
         </div>
 
         <!-- Selected Day Detail Panel (4 cols) -->
-        <div class="lg:col-span-4 surface-card rounded-xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
-            <div>
-              <h3 id="calSelectedDateTitle" class="text-base font-bold font-mono">請選擇日期</h3>
-              <p id="calSelectedDateSub" class="text-sm text-[var(--muted-foreground)] mt-0.5"></p>
+        <div class="lg:col-span-4 surface-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+            <div class="min-w-0">
+              <h3 id="calSelectedDateTitle" class="text-sm sm:text-base font-bold font-mono leading-snug">請選擇日期</h3>
+              <p id="calSelectedDateSub" class="text-xs text-[var(--muted-foreground)] mt-1"></p>
             </div>
-            <button id="btnCalAddOrderForDay" class="btn-primary text-sm px-2.5 py-1.5 rounded-lg cursor-pointer shrink-0">+ 新增這天單</button>
+            <button id="btnCalAddOrderForDay" class="btn-primary text-xs sm:text-sm px-2.5 py-1.5 rounded-lg cursor-pointer shrink-0">+ 新增這天單</button>
           </div>
 
           <!-- Day Prep Items Summary -->
@@ -937,8 +1214,8 @@
             <span class="px-1.5 py-0.5 rounded badge-bake">🔥 烘烤製作</span>
             <span class="px-1.5 py-0.5 rounded badge-assemble">🧩 烤後組裝</span>
             <span class="px-1.5 py-0.5 rounded badge-decorate">🎨 烤後裝飾</span>
-            <span class="px-1.5 py-0.5 rounded badge-info">📦 包裝／組裝</span>
-            <span class="px-1.5 py-0.5 rounded badge-muted">📝 其他</span>
+            <span class="px-1.5 py-0.5 rounded badge-info badge-nodot">📦 包裝／組裝</span>
+            <span class="px-1.5 py-0.5 rounded badge-muted badge-nodot">📝 其他</span>
           </div>
           <span>點選任一天查看並調整工作順序；支援跨天備料靜置、烤後組裝／裝飾與完成自動入庫</span>
         </div>
@@ -1686,6 +1963,9 @@
       </div>
     </section>
 
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== MODAL: ADD / EDIT ORDER ==================== -->
@@ -3336,8 +3616,8 @@
         badge.classList.remove('hidden', 'badge-success', 'badge-error', 'badge-info', 'cursor-pointer');
         badge.classList.add(isError ? 'badge-error' : 'badge-success', 'cursor-pointer');
         badge.textContent = isError
-          ? `● 雲端同步失敗（點擊重試）`
-          : `● 雲端資料庫${statusText ? ` · ${statusText}` : ''}`;
+          ? `雲端同步失敗（點擊重試）`
+          : `雲端資料庫${statusText ? ` · ${statusText}` : ''}`;
         badge.title = isError
           ? `${statusText || '同步發生錯誤'} — 點擊立即重新同步`
           : '已連線 Supabase 雲端資料庫，各業者資料透過 RLS 獨立隔離並自動同步';
@@ -3353,8 +3633,8 @@
       badge.classList.remove('hidden', 'badge-success', 'badge-error', 'cursor-pointer');
       badge.classList.add(isError ? 'badge-error' : 'badge-success');
       badge.textContent = isError
-        ? `● data.json 存檔失敗（請確認啟動視窗未關閉）`
-        : `● 獨立資料庫 data.json${statusText ? ` · ${statusText}` : ''}`;
+        ? `data.json 存檔失敗（請確認啟動視窗未關閉）`
+        : `獨立資料庫 data.json${statusText ? ` · ${statusText}` : ''}`;
       badge.title = '程式與資料已分離：所有變動會自動寫入同資料夾的 data.json，以後直接覆蓋 HTML 即可無痛更新';
     }
 
@@ -7676,42 +7956,68 @@
       });
 
       const expirySubNote = expiredSkuCount > 0
-        ? `<span class="text-[var(--error)] font-medium">🔴 ${expiredSkuCount} 項含過期需報廢</span>`
+        ? `<span class="inline-flex items-center gap-1.5 text-[var(--error)] font-medium"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>${expiredSkuCount} 項含過期需報廢</span>`
         : expiringSoonSkuCount > 0
-          ? `<span class="text-[var(--warning)] font-medium">🟡 ${expiringSoonSkuCount} 項即將到期</span>`
+          ? `<span class="inline-flex items-center gap-1.5 text-[var(--warning)] font-medium"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>${expiringSoonSkuCount} 項即將到期</span>`
           : (shortageCount > 0 ? `已含禮袋拆解需求（點擊查看）` : '點此查看所有商品、配方與效期');
 
+      const alertToneClass = shortageCount > 0 || expiredSkuCount > 0
+        ? 'kpi-rose'
+        : (lowStockCount > 0 || expiringSoonSkuCount > 0)
+          ? 'kpi-amber'
+          : 'kpi-sage';
+
       const kpiHtml = `
-        <div class="surface-card rounded-xl p-3.5">
-          <div class="text-sm text-[var(--muted-foreground)]">統整總訂單</div>
-          <div class="text-xl sm:text-2xl font-bold font-mono mt-1">${totalOrders} <span class="text-sm font-normal text-[var(--muted-foreground)]">筆</span></div>
-          <div class="text-sm text-[var(--muted-foreground)] mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <div class="kpi-card kpi-sage">
+          <div class="flex items-center justify-between gap-2">
+            <span class="kpi-icon" aria-hidden="true">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </span>
+          </div>
+          <div class="text-xs font-medium text-[var(--muted-foreground)] mt-2.5">統整總訂單</div>
+          <div class="text-xl sm:text-2xl font-bold font-mono mt-0.5">${totalOrders} <span class="text-xs font-sans font-normal text-[var(--muted-foreground)]">筆</span></div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>賣貨便 <strong class="text-[var(--foreground)] font-mono">${myshipCount}</strong></span>
             <span>好賣+ <strong class="text-[var(--foreground)] font-mono">${famiCount}</strong></span>
             <span>LINE <strong class="text-[var(--foreground)] font-mono">${lineCount}</strong></span>
-            <span>商家合作 <strong class="text-[var(--foreground)] font-mono">${cafeCount}</strong></span>
+            <span>商家 <strong class="text-[var(--foreground)] font-mono">${cafeCount}</strong></span>
           </div>
         </div>
-        <div class="surface-card rounded-xl p-3.5">
-          <div class="text-sm text-[var(--muted-foreground)]">待出貨訂單</div>
-          <div class="text-xl sm:text-2xl font-bold font-mono mt-1 text-[var(--primary)]">${unshippedOrders.length} <span class="text-sm font-normal text-[var(--muted-foreground)]">筆</span></div>
-          <div class="text-sm text-[var(--muted-foreground)] mt-1">
+        <div class="kpi-card kpi-peach">
+          <div class="flex items-center justify-between gap-2">
+            <span class="kpi-icon" aria-hidden="true">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+          </div>
+          <div class="text-xs font-medium text-[var(--muted-foreground)] mt-2.5">待出貨訂單</div>
+          <div class="text-xl sm:text-2xl font-bold font-mono mt-0.5 text-[var(--primary)]">${unshippedOrders.length} <span class="text-xs font-sans font-normal text-[var(--muted-foreground)]">筆</span></div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1.5">
             其中 <strong class="text-[var(--warning)] font-mono">${pendingOnlyCount}</strong> 筆待處理（未進揀貨）
           </div>
         </div>
-        <div class="surface-card rounded-xl p-3.5">
-          <div class="text-sm text-[var(--muted-foreground)]">待出貨商品總數</div>
-          <div class="text-xl sm:text-2xl font-bold font-mono mt-1">${unshippedQty} <span class="text-sm font-normal text-[var(--muted-foreground)]">件</span></div>
-          <div class="text-sm text-[var(--muted-foreground)] mt-1">
+        <div class="kpi-card kpi-lavender">
+          <div class="flex items-center justify-between gap-2">
+            <span class="kpi-icon" aria-hidden="true">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            </span>
+          </div>
+          <div class="text-xs font-medium text-[var(--muted-foreground)] mt-2.5">待出貨商品總數</div>
+          <div class="text-xl sm:text-2xl font-bold font-mono mt-0.5">${unshippedQty} <span class="text-xs font-sans font-normal text-[var(--muted-foreground)]">件</span></div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1.5">
             四通路合計（含禮袋／單品）
           </div>
         </div>
-        <div id="kpiShortageCard" class="surface-card rounded-xl p-3.5 cursor-pointer hover:opacity-90 transition">
-          <div class="text-sm text-[var(--muted-foreground)]">單品庫存與賞味期警示</div>
-          <div class="text-xl sm:text-2xl font-bold font-mono mt-1 ${shortageCount > 0 ? 'text-[var(--error)]' : (lowStockCount > 0 || expiredSkuCount > 0) ? 'text-[var(--warning)]' : 'text-[var(--success)]'}">
+        <div id="kpiShortageCard" class="kpi-card ${alertToneClass} is-clickable cursor-pointer">
+          <div class="flex items-center justify-between gap-2">
+            <span class="kpi-icon" aria-hidden="true">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+            </span>
+          </div>
+          <div class="text-xs font-medium text-[var(--muted-foreground)] mt-2.5">單品庫存與賞味期警示</div>
+          <div class="text-xl sm:text-2xl font-bold font-mono mt-0.5 ${shortageCount > 0 ? 'text-[var(--error)]' : (lowStockCount > 0 || expiredSkuCount > 0) ? 'text-[var(--warning)]' : 'text-[var(--success)]'}">
             ${shortageCount > 0 ? `${shortageCount} 項缺貨` : expiredSkuCount > 0 ? `${expiredSkuCount} 項過期` : lowStockCount > 0 ? `${lowStockCount} 項偏低` : '全部充足'}
           </div>
-          <div class="text-sm text-[var(--muted-foreground)] mt-1">
+          <div class="text-xs text-[var(--muted-foreground)] mt-1.5">
             ${expirySubNote}
           </div>
         </div>
@@ -7890,7 +8196,7 @@
         const dayBaking = getBakingTasksForDate(dateStr);
         const dayBakingTodo = dayBaking.filter(t => t.status !== 'done').length;
         const bakingBadgeHtml = dayBaking.length
-          ? `<span class="text-xs font-mono px-1 rounded ${dayBakingTodo > 0 ? 'badge-bake' : 'badge-success'}" title="當日共 ${dayBaking.length} 項烘焙工作（待做 ${dayBakingTodo}）">${dayBakingTodo > 0 ? `🔥${dayBakingTodo}` : `✓烘${dayBaking.length}`}</span>`
+          ? `<span class="text-xs font-mono px-1 rounded badge-nodot ${dayBakingTodo > 0 ? 'badge-bake' : 'badge-success'}" title="當日共 ${dayBaking.length} 項烘焙工作（待做 ${dayBakingTodo}）">${dayBakingTodo > 0 ? `🔥${dayBakingTodo}` : `✓烘${dayBaking.length}`}</span>`
           : '';
 
         cellsHtml.push(`
@@ -9942,10 +10248,10 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         if (expiredSingles.length > 0 || expiringSoonSingles.length > 0) {
           const parts = [];
           if (expiredSingles.length > 0) {
-            parts.push(`<span class="px-2 py-0.5 rounded-full badge-error font-semibold">🔴 已超過賞味期：${expiredSingles.length} 品項（共 ${totalExpiredQty} 份，已排除於可用庫存，請報廢處理）</span>`);
+            parts.push(`<span class="px-2 py-0.5 rounded-full badge-error font-semibold">已超過賞味期：${expiredSingles.length} 品項（共 ${totalExpiredQty} 份，已排除於可用庫存，請報廢處理）</span>`);
           }
           if (expiringSoonSingles.length > 0) {
-            parts.push(`<span class="px-2 py-0.5 rounded-full badge-warning font-semibold">🟡 ${warnDays} 天內到期：${expiringSoonSingles.length} 品項（共 ${totalExpiringSoonQty} 份，建議優先出貨）</span>`);
+            parts.push(`<span class="px-2 py-0.5 rounded-full badge-warning font-semibold">${warnDays} 天內到期：${expiringSoonSingles.length} 品項（共 ${totalExpiringSoonQty} 份，建議優先出貨）</span>`);
           }
           expText.innerHTML = parts.join('');
           expBanner.classList.remove('hidden');
@@ -10115,9 +10421,9 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
           parts.push(`<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-xs">賞味${item.shelfLifeDays}天</span>`);
         }
         if (exp.expiredQty > 0) {
-          parts.push(`<button type="button" data-batch-key="${escapeHtml(item.key)}" class="btn-open-batches no-print px-1.5 py-0.5 rounded badge-error text-xs font-semibold cursor-pointer hover:opacity-85" title="點擊檢視過期批次並執行報廢處理">🔴 過期 ${exp.expiredQty}（報廢）</button>`);
+          parts.push(`<button type="button" data-batch-key="${escapeHtml(item.key)}" class="btn-open-batches no-print px-1.5 py-0.5 rounded badge-error text-xs font-semibold cursor-pointer hover:opacity-85" title="點擊檢視過期批次並執行報廢處理">過期 ${exp.expiredQty}（報廢）</button>`);
         } else if (exp.expiringSoonQty > 0) {
-          parts.push(`<button type="button" data-batch-key="${escapeHtml(item.key)}" class="btn-open-batches no-print px-1.5 py-0.5 rounded badge-warning text-xs font-medium cursor-pointer hover:opacity-85" title="點擊檢視即將到期批次">🟡 ${exp.soonestExpireDate.slice(5)}到期(${exp.expiringSoonQty})</button>`);
+          parts.push(`<button type="button" data-batch-key="${escapeHtml(item.key)}" class="btn-open-batches no-print px-1.5 py-0.5 rounded badge-warning text-xs font-medium cursor-pointer hover:opacity-85" title="點擊檢視即將到期批次">${exp.soonestExpireDate.slice(5)}到期(${exp.expiringSoonQty})</button>`);
         } else if (exp.batches.length > 0 && exp.soonestExpireDate) {
           parts.push(`<button type="button" data-batch-key="${escapeHtml(item.key)}" class="btn-open-batches no-print px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] hover:text-[var(--primary)] text-xs cursor-pointer" title="點擊檢視各批次效期">效期至 ${exp.soonestExpireDate.slice(5)}（${exp.batches.length}批）</button>`);
         }
@@ -10387,10 +10693,10 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         `<span class="px-2 py-0.5 rounded-full badge-success font-mono">可用 <strong>${stats.usableStock}</strong></span>`
       ];
       if (stats.expiredQty > 0) {
-        summaryParts.push(`<span class="px-2 py-0.5 rounded-full badge-error font-mono">🔴 已過期 <strong>${stats.expiredQty}</strong></span>`);
+        summaryParts.push(`<span class="px-2 py-0.5 rounded-full badge-error font-mono">已過期 <strong>${stats.expiredQty}</strong></span>`);
       }
       if (stats.expiringSoonQty > 0) {
-        summaryParts.push(`<span class="px-2 py-0.5 rounded-full badge-warning font-mono">🟡 快到期 <strong>${stats.expiringSoonQty}</strong></span>`);
+        summaryParts.push(`<span class="px-2 py-0.5 rounded-full badge-warning font-mono">快到期 <strong>${stats.expiringSoonQty}</strong></span>`);
       }
       if (stats.untrackedQty > 0) {
         summaryParts.push(`<span class="px-2 py-0.5 rounded-full badge-muted font-mono">未指定效期 ${stats.untrackedQty}</span>`);
@@ -10411,11 +10717,11 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         const st = getBatchExpiryState(b, todayStr, warnDays);
         let stBadge = `<span class="px-1.5 py-0.5 rounded badge-muted text-xs">無效期</span>`;
         if (st.status === 'expired') {
-          stBadge = `<span class="px-1.5 py-0.5 rounded badge-error text-xs font-semibold">🔴 過期 ${Math.abs(st.daysLeft)} 天</span>`;
+          stBadge = `<span class="px-1.5 py-0.5 rounded badge-error text-xs font-semibold">過期 ${Math.abs(st.daysLeft)} 天</span>`;
         } else if (st.status === 'expiring_soon') {
-          stBadge = `<span class="px-1.5 py-0.5 rounded badge-warning text-xs font-semibold">🟡 ${st.daysLeft === 0 ? '今天到期' : `剩 ${st.daysLeft} 天`}</span>`;
+          stBadge = `<span class="px-1.5 py-0.5 rounded badge-warning text-xs font-semibold">${st.daysLeft === 0 ? '今天到期' : `剩 ${st.daysLeft} 天`}</span>`;
         } else if (st.status === 'fresh') {
-          stBadge = `<span class="px-1.5 py-0.5 rounded badge-success text-xs">🟢 剩 ${st.daysLeft} 天</span>`;
+          stBadge = `<span class="px-1.5 py-0.5 rounded badge-success text-xs">剩 ${st.daysLeft} 天</span>`;
         }
         rows.push(`
           <tr class="${st.status === 'expired' ? 'bg-red-500/5' : ''}">
@@ -10707,7 +11013,7 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
           summaryParts.push('已填後五碼');
           return `<span class="text-xs px-2 py-0.5 rounded-full badge-success">符合 LINE 預購規則（${summaryParts.join('／')}）</span>`;
         }
-        return warns.map(w => `<span class="text-xs px-2 py-0.5 rounded-full badge-warning">⚠ ${escapeHtml(w)}</span>`).join('');
+        return warns.map(w => `<span class="text-xs px-2 py-0.5 rounded-full badge-warning badge-nodot">⚠ ${escapeHtml(w)}</span>`).join('');
       };
 
       container.innerHTML = list.map((ord, idx) => {
@@ -11286,9 +11592,27 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
     }
 
     function bindEvents() {
+      // Mobile left sidebar drawer controls
+      const appSidebar = document.getElementById('appSidebar');
+      const mobileBackdrop = document.getElementById('mobileSidebarBackdrop');
+      const openMobileSidebar = () => {
+        appSidebar?.classList.remove('-translate-x-full');
+        mobileBackdrop?.classList.remove('hidden');
+      };
+      const closeMobileSidebar = () => {
+        appSidebar?.classList.add('-translate-x-full');
+        mobileBackdrop?.classList.add('hidden');
+      };
+      document.getElementById('btnMobileMenuToggle')?.addEventListener('click', openMobileSidebar);
+      document.getElementById('btnMobileSidebarClose')?.addEventListener('click', closeMobileSidebar);
+      mobileBackdrop?.addEventListener('click', closeMobileSidebar);
+
       // Primary 3-group navigation & sub-tabs
       document.querySelectorAll('[data-nav-group]').forEach(btn => {
-        btn.onclick = () => switchNavGroup(btn.dataset.navGroup);
+        btn.onclick = () => {
+          switchNavGroup(btn.dataset.navGroup);
+          closeMobileSidebar();
+        };
       });
       document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.onclick = () => switchTab(btn.dataset.tab);

@@ -4,44 +4,53 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>使用說明手冊｜多通路訂單統整出貨小工具</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --background: #f8fafc;
+      --background: #f9f9f7;
       --card: #ffffff;
-      --subtle: rgba(15, 23, 42, 0.035);
-      --border: #e2e8f0;
-      --foreground: #0f172a;
-      --muted: #64748b;
-      --primary: #2563eb;
+      --sidebar: #f5f4f0;
+      --subtle: rgba(38, 40, 37, 0.03);
+      --border: #e6e5e0;
+      --foreground: #262825;
+      --muted: #747671;
+      --primary: #5e7a5d;
+      --primary-hover: #4e694d;
       --primary-fg: #ffffff;
-      --secondary: #f1f5f9;
-      --secondary-fg: #0f172a;
-      --success: #16a34a;
-      --warning: #d97706;
-      --error: #dc2626;
-      --chart-2: #0284c7;
-      --chart-4: #9a3412;
-      --prep: #7c3aed;
-      --decorate: #db2777;
+      --secondary: #ffffff;
+      --secondary-fg: #2f322e;
+      --success: #557c58;
+      --warning: #b5844a;
+      --error: #ba5d5b;
+      --chart-2: #567e99;
+      --chart-4: #a67058;
+      --prep: #7c72a6;
+      --decorate: #b56e87;
+      --assemble: #4e8782;
     }
     html.dark {
-      --background: #0f172a;
-      --card: #1e293b;
-      --subtle: rgba(241, 245, 249, 0.05);
-      --border: #334155;
-      --foreground: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-fg: #ffffff;
-      --secondary: #334155;
-      --secondary-fg: #f1f5f9;
-      --success: #4ade80;
-      --warning: #fbbf24;
-      --error: #f87171;
-      --chart-2: #38bdf8;
-      --chart-4: #fb923c;
-      --prep: #c4b5fd;
-      --decorate: #f472b6;
+      --background: #161715;
+      --card: #20221e;
+      --sidebar: #1b1c19;
+      --subtle: rgba(240, 241, 238, 0.04);
+      --border: #31332e;
+      --foreground: #f0f1ee;
+      --muted: #9a9d96;
+      --primary: #7fa37d;
+      --primary-hover: #90b28e;
+      --primary-fg: #141914;
+      --secondary: #272925;
+      --secondary-fg: #eceee9;
+      --success: #79b37d;
+      --warning: #d9aa66;
+      --error: #dc7e7c;
+      --chart-2: #7aa8c7;
+      --chart-4: #cc9478;
+      --prep: #a89fd4;
+      --decorate: #d693ac;
+      --assemble: #73b5af;
     }
 
     * { box-sizing: border-box; }
@@ -50,7 +59,7 @@
       margin: 0;
       background-color: var(--background);
       color: var(--foreground);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-family: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
       font-size: 14px;
       line-height: 1.7;
       -webkit-font-smoothing: antialiased;
@@ -64,7 +73,7 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background-color: color-mix(in srgb, var(--card) 92%, transparent);
+      background-color: color-mix(in srgb, var(--sidebar) 92%, transparent);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
     }
@@ -91,14 +100,15 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: color-mix(in srgb, var(--primary) 13%, var(--card));
-      border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+      background: color-mix(in srgb, var(--primary) 12%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
       color: var(--primary);
       flex-shrink: 0;
     }
     .brand-title {
       font-size: 16px;
       font-weight: 700;
+      letter-spacing: -0.02em;
       margin: 0;
       line-height: 1.25;
     }
@@ -126,21 +136,24 @@
       border: 1px solid var(--border);
       background: var(--secondary);
       color: var(--secondary-fg);
-      transition: background-color 0.15s ease, opacity 0.15s ease;
+      box-shadow: 0 1px 2px rgba(44, 37, 31, 0.04);
+      transition: background-color 0.14s ease, border-color 0.14s ease;
       text-decoration: none;
     }
     .btn:hover {
-      background: color-mix(in srgb, var(--foreground) 8%, var(--secondary));
+      background: color-mix(in srgb, var(--foreground) 4%, var(--secondary));
+      border-color: color-mix(in srgb, var(--foreground) 20%, var(--border));
       text-decoration: none;
     }
     .btn-primary {
       background: var(--primary);
       color: var(--primary-fg);
-      border-color: var(--primary);
+      border-color: color-mix(in srgb, #000000 8%, var(--primary));
+      box-shadow: 0 1px 2px rgba(102, 47, 25, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
     .btn-primary:hover {
-      opacity: 0.9;
-      background: var(--primary);
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
 
     /* Mobile Quick Jump Pills */
@@ -311,75 +324,81 @@
       border: 1px solid var(--border);
     }
 
-    /* Badges matching index.html */
+    /* Badges matching index.html (Linear hairline dot badges) */
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       font-size: 12px;
       font-weight: 600;
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: 6px;
       vertical-align: middle;
       white-space: nowrap;
     }
+    .badge-myship::before, .badge-fami::before, .badge-line::before, .badge-cafe::before,
+    .badge-info::before, .badge-success::before, .badge-muted::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      flex-shrink: 0;
+    }
     .badge-myship {
-      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      background: color-mix(in srgb, var(--warning) 10%, transparent);
       color: var(--warning);
-      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warning) 24%, transparent);
     }
     .badge-fami {
-      background: color-mix(in srgb, var(--chart-2) 16%, transparent);
+      background: color-mix(in srgb, var(--chart-2) 10%, transparent);
       color: var(--chart-2);
-      border: 1px solid color-mix(in srgb, var(--chart-2) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--chart-2) 24%, transparent);
     }
     .badge-line {
-      background: color-mix(in srgb, var(--success) 16%, transparent);
+      background: color-mix(in srgb, var(--success) 10%, transparent);
       color: var(--success);
-      border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 24%, transparent);
     }
     .badge-cafe {
-      background: color-mix(in srgb, var(--chart-4) 16%, transparent);
+      background: color-mix(in srgb, var(--chart-4) 10%, transparent);
       color: var(--chart-4);
-      border: 1px solid color-mix(in srgb, var(--chart-4) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--chart-4) 24%, transparent);
     }
     .badge-prep {
-      background: color-mix(in srgb, #8b5cf6 15%, transparent);
+      background: color-mix(in srgb, var(--prep) 10%, transparent);
       color: var(--prep);
-      border: 1px solid color-mix(in srgb, #8b5cf6 32%, transparent);
+      border: 1px solid color-mix(in srgb, var(--prep) 24%, transparent);
     }
     .badge-bake {
-      background: color-mix(in srgb, var(--chart-4) 16%, transparent);
+      background: color-mix(in srgb, var(--chart-4) 10%, transparent);
       color: var(--chart-4);
-      border: 1px solid color-mix(in srgb, var(--chart-4) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--chart-4) 24%, transparent);
     }
     .badge-decorate {
-      background: color-mix(in srgb, #ec4899 15%, transparent);
+      background: color-mix(in srgb, var(--decorate) 10%, transparent);
       color: var(--decorate);
-      border: 1px solid color-mix(in srgb, #ec4899 34%, transparent);
+      border: 1px solid color-mix(in srgb, var(--decorate) 24%, transparent);
     }
     .badge-assemble {
-      background: color-mix(in srgb, #14b8a6 15%, transparent);
-      color: #0f766e;
-      border: 1px solid color-mix(in srgb, #14b8a6 34%, transparent);
-    }
-    html.dark .badge-assemble {
-      color: #5eead4;
+      background: color-mix(in srgb, var(--assemble) 10%, transparent);
+      color: var(--assemble);
+      border: 1px solid color-mix(in srgb, var(--assemble) 24%, transparent);
     }
     .badge-info {
-      background: color-mix(in srgb, var(--primary) 15%, transparent);
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
       color: var(--primary);
-      border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+      border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
     }
     .badge-success {
-      background: color-mix(in srgb, var(--success) 15%, transparent);
+      background: color-mix(in srgb, var(--success) 10%, transparent);
       color: var(--success);
-      border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 24%, transparent);
     }
     .badge-muted {
-      background: color-mix(in srgb, var(--muted) 14%, transparent);
+      background: color-mix(in srgb, var(--muted) 9%, transparent);
       color: var(--muted);
-      border: 1px solid color-mix(in srgb, var(--muted) 28%, transparent);
+      border: 1px solid color-mix(in srgb, var(--muted) 20%, transparent);
     }
 
     /* Capability Grid */
