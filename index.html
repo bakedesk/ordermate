@@ -885,6 +885,13 @@
           <!-- Secondary Utility Links -->
           <div class="pt-3 border-t border-[var(--border)] space-y-1">
             <div class="px-2.5 pb-1 text-xs font-medium text-[var(--muted-foreground)]">工具與說明</div>
+            <button id="btnOpenPartnerModal" type="button" class="sidebar-link-btn w-full rounded-xl px-3 py-2 text-sm font-medium flex items-center justify-between gap-2 cursor-pointer" title="管理常合作商家的固定姓名、電話與地址，新增訂單時可一鍵帶入">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                <span class="truncate">合作商家名冊</span>
+              </span>
+              <span id="sidebarPartnerCount" class="text-xs px-1.5 py-0.5 rounded-md surface-subtle font-mono text-[var(--muted-foreground)] shrink-0">0</span>
+            </button>
             <a href="./guide.html" target="_blank" rel="noopener noreferrer" class="sidebar-link-btn w-full rounded-xl px-3 py-2 text-sm font-medium flex items-center justify-between gap-2 cursor-pointer" title="開啟使用說明手冊（另開分頁）">
               <span class="flex items-center gap-2.5 min-w-0">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
@@ -1302,6 +1309,11 @@
               <option value="completed">已完成</option>
               <option value="cancelled">已取消</option>
             </select>
+            <button id="btnOpenPartnerModalOrders" type="button" class="btn-secondary text-sm px-2.5 py-2 rounded-lg cursor-pointer whitespace-nowrap flex items-center gap-1.5" title="管理固定合作商家的姓名、電話、地址並快速開單">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+              <span>合作商家</span>
+              <span id="ordersToolbarPartnerCount" class="text-xs px-1.5 py-0.5 rounded surface-subtle font-mono text-[var(--muted-foreground)]">0</span>
+            </button>
             <button id="btnExportOrdersCsv" class="btn-secondary text-sm px-2.5 py-2 rounded-lg cursor-pointer whitespace-nowrap">匯出總表 CSV</button>
           </div>
         </div>
@@ -1977,6 +1989,25 @@
       </div>
       <form id="orderForm" class="p-4 space-y-3 overflow-y-auto text-sm">
         <input type="hidden" id="editOrderUid" />
+        <input type="hidden" id="fPartnerId" />
+
+        <!-- Quick-Fill Partner Merchant Box -->
+        <div id="orderPartnerQuickBox" class="surface-subtle rounded-xl p-3 space-y-2 border border-[var(--card-border)]">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 text-xs font-medium badge-cafe">合作商家</span>
+              <span class="text-xs font-semibold text-[var(--foreground)]">快速帶入固定資料（姓名・電話・地址）</span>
+            </div>
+            <button type="button" id="btnManagePartnersFromOrder" class="text-xs text-[var(--primary)] hover:underline font-medium cursor-pointer">管理合作名冊</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="fPartnerPreset" class="input-ctrl flex-1 px-2.5 py-1.5 rounded-lg text-sm cursor-pointer">
+              <option value="">-- 選擇已儲存的合作商家，一鍵帶入 --</option>
+            </select>
+          </div>
+          <div id="orderPartnerQuickChips" class="flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-[var(--muted-foreground)] mb-1">來源通路 *</label>
@@ -2070,6 +2101,14 @@
           <label class="block text-[var(--muted-foreground)] mb-1">買家 / 出貨備註</label>
           <input id="fNote" type="text" placeholder="例：請幫忙加強氣泡紙包裝" class="input-ctrl w-full px-2.5 py-2 rounded-lg" />
         </div>
+
+        <label class="flex items-start gap-2 rounded-lg px-2.5 py-2 surface-subtle border border-[var(--card-border)] cursor-pointer select-none">
+          <input id="fSaveAsPartner" type="checkbox" class="accent-[var(--primary)] w-4 h-4 mt-0.5 shrink-0 cursor-pointer" />
+          <span class="text-xs leading-relaxed text-[var(--foreground)]">
+            <span class="font-medium">同時儲存／更新至「合作商家名冊」</span>
+            <span class="text-[var(--muted-foreground)] block sm:inline sm:ml-1">（記錄此筆的姓名、電話與地址，下次下單一鍵帶入）</span>
+          </span>
+        </label>
 
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" id="btnCancelOrderModal" class="btn-secondary px-3.5 py-2 rounded-lg cursor-pointer">取消</button>
@@ -2625,6 +2664,81 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: PARTNER MERCHANTS DIRECTORY ==================== -->
+  <div id="partnerModal" class="no-print hidden fixed inset-0 z-[60] modal-backdrop flex items-center justify-center p-3">
+    <div class="surface-card rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-base font-bold">合作商家名冊</h3>
+            <span id="partnerModalCountBadge" class="text-xs font-mono px-2 py-0.5 badge-cafe">0 家</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">記錄常合作商家的固定姓名、電話與地址，新增訂單時可一鍵帶入、重複使用</p>
+        </div>
+        <button id="btnClosePartnerModal" type="button" class="btn-secondary text-sm px-2.5 py-1 rounded-lg cursor-pointer shrink-0">關閉</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto text-sm space-y-4 flex-1">
+        <!-- Add / Edit Partner Form -->
+        <form id="partnerForm" class="surface-subtle rounded-xl p-3.5 space-y-2.5 border border-[var(--card-border)]">
+          <input type="hidden" id="editPartnerId" />
+          <div class="flex items-center justify-between gap-2">
+            <span id="partnerFormTitle" class="font-semibold text-[var(--foreground)]">新增合作商家</span>
+            <button id="btnCancelPartnerEdit" type="button" class="hidden text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline cursor-pointer">取消編輯</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="pName" class="block text-xs text-[var(--muted-foreground)] mb-1">店家／聯絡人姓名 *</label>
+              <input id="pName" type="text" placeholder="例：日光早午餐咖啡／王小姐" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg text-sm" required />
+            </div>
+            <div>
+              <label for="pPhone" class="block text-xs text-[var(--muted-foreground)] mb-1">聯絡電話</label>
+              <input id="pPhone" type="text" placeholder="例：02-2765-1122 或 0912-345-678" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg text-sm font-mono" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="pAddress" class="block text-xs text-[var(--muted-foreground)] mb-1">固定地址／配送方式</label>
+              <input id="pAddress" type="text" placeholder="例：台北市大安區仁愛路四段 123 號（親送）／黑貓低溫宅配" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <div>
+              <label for="pShipTime" class="block text-xs text-[var(--muted-foreground)] mb-1">常用送達時段（選填）</label>
+              <input id="pShipTime" type="text" list="shipTimeDatalist" placeholder="例：上午11點前" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg text-sm" />
+            </div>
+            <div>
+              <label for="pShippingFee" class="block text-xs text-[var(--muted-foreground)] mb-1">預設運費 NT$（選填）</label>
+              <input id="pShippingFee" type="number" min="0" placeholder="0" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg text-sm font-mono" />
+            </div>
+            <div>
+              <label for="pNote" class="block text-xs text-[var(--muted-foreground)] mb-1">固定備註（選填）</label>
+              <input id="pNote" type="text" placeholder="例：週三公休／到店找櫃檯" class="input-ctrl w-full px-2.5 py-1.5 rounded-lg text-sm" />
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button id="btnResetPartnerForm" type="button" class="btn-secondary text-sm px-3 py-1.5 rounded-lg cursor-pointer">清除欄位</button>
+            <button id="btnSubmitPartnerForm" type="submit" class="btn-primary text-sm px-3.5 py-1.5 rounded-lg font-medium cursor-pointer">儲存合作商家</button>
+          </div>
+        </form>
+
+        <!-- Search & Import from existing cafe orders -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="relative flex-1 min-w-0">
+            <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/></svg>
+            <input id="partnerSearch" type="text" placeholder="搜尋已儲存的商家姓名、電話、地址..." class="input-ctrl w-full pl-9 pr-3 py-1.5 rounded-lg text-sm" />
+          </div>
+          <button id="btnImportPartnersFromOrders" type="button" class="btn-secondary text-sm px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap shrink-0" title="從既有「商家合作訂單」自動整理不重複的姓名、電話與地址加入名冊">
+            從歷史訂單匯入商家
+          </button>
+        </div>
+
+        <!-- Saved Partners List -->
+        <div id="partnerListContainer" class="space-y-2">
+          <!-- rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Vendor Account & Cloud Sync Modal -->
   <div id="vendorAccountModal" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="surface-card rounded-2xl max-w-md w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
@@ -2872,6 +2986,7 @@
       orders: [],
       inventory: {}, // key: skuKey -> { name, variant, code, stock, threshold, shelfLifeDays?, batches?: [{id, qty, bakedDate, expireDate, note, sourceTaskId}], components?: [{name, variant, qty}] }
       skuAliases: {}, // key: aliasSkuKey -> targetSkuKey (canonical SKU key)
+      partnerMerchants: [], // [{ id, name, phone, address, defaultShipTime, defaultShippingFee, note, isDemo?, updatedAt }]
       expenses: [], // [{ id, date, category, title, amount, note }]
       bakingTasks: [], // [{ id, groupId, date, order, type, title, skuKey, skuName, skuVariant, qty, status, autoAddStock, stockAdded, stockAddedQty, stockAddedBatchId, shelfLifeDays, note, completedAt }]
       wasteLogs: [], // [{ id, date, skuKey, name, variant, qty, bakedDate, expireDate, reason, estimatedLoss, note }]
@@ -2904,6 +3019,7 @@
       bakingWeekStart: '', // 'YYYY-MM-DD' (Sunday or Monday start of visible 7-day strip)
       bakingSelectedDate: '', // 'YYYY-MM-DD'
       batchModalSkuKey: '',
+      partnerEditId: '',
       selectedOrderUids: new Set(),
       expandedInvSkus: new Set(),
       expandedRevPlatforms: new Set(),
@@ -3577,6 +3693,7 @@
         orders: [],
         inventory: {},
         skuAliases: {},
+        partnerMerchants: [],
         expenses: [],
         bakingTasks: [],
         wasteLogs: [],
@@ -3785,12 +3902,157 @@
       };
     }
 
+    // =========================================================================
+    // PARTNER MERCHANTS (常用合作商家固定資料名冊)
+    // =========================================================================
+    function normalizePartnerKey(name) {
+      return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function normalizePartnerMerchant(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const name = String(raw.name || '').trim();
+      if (!name) return null;
+      return {
+        id: String(raw.id || genUid()),
+        name,
+        phone: String(raw.phone || '').trim(),
+        address: String(raw.address || '').trim(),
+        defaultShipTime: String(raw.defaultShipTime || '').trim(),
+        defaultShippingFee: Math.max(0, Number(raw.defaultShippingFee) || 0),
+        note: String(raw.note || '').trim(),
+        isDemo: Boolean(raw.isDemo),
+        updatedAt: String(raw.updatedAt || getLocalDateStr())
+      };
+    }
+
+    function getPartnerOrderCount(partner) {
+      if (!partner) return 0;
+      const pKey = normalizePartnerKey(partner.name);
+      let count = 0;
+      for (const o of (state.orders || [])) {
+        if (o.status === 'cancelled') continue;
+        if (o.partnerId && o.partnerId === partner.id) {
+          count++;
+        } else if (pKey && normalizePartnerKey(o.buyer) === pKey) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function getPartnerMerchantsSorted() {
+      const list = Array.isArray(state.partnerMerchants) ? [...state.partnerMerchants] : [];
+      return list.sort((a, b) => {
+        const cntDiff = getPartnerOrderCount(b) - getPartnerOrderCount(a);
+        if (cntDiff !== 0) return cntDiff;
+        const dateDiff = String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+        if (dateDiff !== 0) return dateDiff;
+        return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hant');
+      });
+    }
+
+    function findMatchingPartnerMerchant(name, id = '') {
+      const list = Array.isArray(state.partnerMerchants) ? state.partnerMerchants : [];
+      if (id) {
+        const byId = list.find(p => p.id === id);
+        if (byId) return byId;
+      }
+      const key = normalizePartnerKey(name);
+      if (!key) return null;
+      return list.find(p => normalizePartnerKey(p.name) === key) || null;
+    }
+
+    function upsertPartnerMerchant(payload) {
+      state.partnerMerchants = Array.isArray(state.partnerMerchants) ? state.partnerMerchants : [];
+      const name = String(payload?.name || '').trim();
+      if (!name) return { partner: null, created: false };
+
+      const phone = String(payload?.phone || '').trim();
+      const address = String(payload?.address || '').trim();
+      const defaultShipTime = String(payload?.defaultShipTime || '').trim();
+      const hasFee = payload?.defaultShippingFee !== undefined && payload?.defaultShippingFee !== null && String(payload?.defaultShippingFee) !== '';
+      const defaultShippingFee = hasFee ? Math.max(0, Number(payload.defaultShippingFee) || 0) : null;
+      const note = String(payload?.note || '').trim();
+      const today = getLocalDateStr();
+
+      let existing = null;
+      if (payload?.id) {
+        existing = state.partnerMerchants.find(p => p.id === payload.id) || null;
+      }
+      if (!existing) {
+        existing = findMatchingPartnerMerchant(name);
+      }
+
+      if (existing) {
+        existing.name = name;
+        if (payload?.overwriteEmpty || phone) existing.phone = phone;
+        if (payload?.overwriteEmpty || address) existing.address = address;
+        if (payload?.overwriteEmpty || defaultShipTime) existing.defaultShipTime = defaultShipTime;
+        if (payload?.overwriteEmpty || defaultShippingFee !== null) {
+          existing.defaultShippingFee = defaultShippingFee !== null ? defaultShippingFee : 0;
+        }
+        if (payload?.overwriteEmpty || note) existing.note = note;
+        existing.isDemo = false;
+        existing.updatedAt = today;
+        return { partner: existing, created: false };
+      }
+
+      const partner = {
+        id: genUid(),
+        name,
+        phone,
+        address,
+        defaultShipTime,
+        defaultShippingFee: defaultShippingFee !== null ? defaultShippingFee : 0,
+        note,
+        isDemo: false,
+        updatedAt: today
+      };
+      state.partnerMerchants.unshift(partner);
+      return { partner, created: true };
+    }
+
+    function extractPartnersFromExistingOrders() {
+      state.partnerMerchants = Array.isArray(state.partnerMerchants) ? state.partnerMerchants : [];
+      const seen = new Map();
+      // Scan orders in chronological newest-first order
+      const sortedOrders = [...(state.orders || [])].sort((a, b) =>
+        String(b.importedAt || b.orderDate || '').localeCompare(String(a.importedAt || a.orderDate || ''))
+      );
+      for (const o of sortedOrders) {
+        if (o.platform !== 'cafe') continue;
+        const name = String(o.buyer || '').trim();
+        if (!name) continue;
+        const key = normalizePartnerKey(name);
+        if (seen.has(key)) continue;
+        seen.set(key, {
+          name,
+          phone: String(o.phone || '').trim(),
+          address: String(o.store || '').trim(),
+          defaultShipTime: String(o.expectedShipTime || '').trim(),
+          defaultShippingFee: Math.max(0, Number(o.shippingFee) || 0),
+          note: ''
+        });
+      }
+      let added = 0;
+      for (const [key, item] of seen.entries()) {
+        if (state.partnerMerchants.some(p => normalizePartnerKey(p.name) === key)) continue;
+        const res = upsertPartnerMerchant(item);
+        if (res.created) added++;
+      }
+      return added;
+    }
+
     function applyParsedState(parsed) {
       const parsedSettings = parsed.settings || {};
       state = {
         orders: parsed.orders,
         inventory: parsed.inventory || {},
         skuAliases: parsed.skuAliases || {},
+        partnerMerchants: Array.isArray(parsed.partnerMerchants)
+          ? parsed.partnerMerchants.map(normalizePartnerMerchant).filter(Boolean)
+          : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
         bakingTasks: Array.isArray(parsed.bakingTasks) ? parsed.bakingTasks : [],
         wasteLogs: Array.isArray(parsed.wasteLogs) ? parsed.wasteLogs : [],
@@ -3995,12 +4257,38 @@
       const demoFinancierGroupId = genUid();
       const demoCookieGroupId = genUid();
 
+      const existingRealPartners = (Array.isArray(state.partnerMerchants) ? state.partnerMerchants : []).filter(p => !p.isDemo);
       state = {
         isDemo: true,
         pickedChecks: {},
         materialChecks: {},
         savedMappings: state.savedMappings || {},
         skuAliases: state.skuAliases || {},
+        partnerMerchants: [
+          ...existingRealPartners,
+          {
+            id: genUid(),
+            name: '日光早午餐咖啡',
+            phone: '02-2765-1122',
+            address: '台北市信義區松菸路 88 號（親送）',
+            defaultShipTime: '上午11點前',
+            defaultShippingFee: 225,
+            note: '到店請找櫃檯簽收',
+            isDemo: true,
+            updatedAt: today
+          },
+          {
+            id: genUid(),
+            name: '森光商行',
+            phone: '02-2700-1122',
+            address: '台北市大安區仁愛路四段 123 號（大安本店親送）',
+            defaultShipTime: '',
+            defaultShippingFee: 160,
+            note: '月結單合作',
+            isDemo: true,
+            updatedAt: prevMonthStr
+          }
+        ],
         settings: { autoDeductOnShip: true, autoAddStockOnBakeDone: true, expiryWarnDays: 2, lineRules: getLineRules() },
         lastImportBatch: wave2,
         lastImportSummary: { batch: wave2, added: 3, updated: 0, skipped: 2 },
@@ -8044,6 +8332,12 @@
       const stockBadge = document.getElementById('navGroupStockBadge');
       if (stockBadge) stockBadge.textContent = `${state.orders.length} 筆`;
 
+      const partnerCount = Array.isArray(state.partnerMerchants) ? state.partnerMerchants.length : 0;
+      const sidebarPartnerBadge = document.getElementById('sidebarPartnerCount');
+      if (sidebarPartnerBadge) sidebarPartnerBadge.textContent = partnerCount;
+      const ordersToolbarPartnerBadge = document.getElementById('ordersToolbarPartnerCount');
+      if (ordersToolbarPartnerBadge) ordersToolbarPartnerBadge.textContent = partnerCount;
+
       const todayStr = getLocalDateStr();
       const scheduledActive = state.orders.filter(o => STATUSES[o.status]?.activeDemand && getOrderExpectedShipDate(o)).length;
       const todayTodoBaking = (state.bakingTasks || []).filter(t => t.date === todayStr && t.status !== 'done').length;
@@ -9954,6 +10248,8 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
           `;
         }).join('');
 
+        const matchedPartner = o.buyer ? findMatchingPartnerMerchant(o.buyer, o.partnerId) : null;
+
         html += `
           <article class="surface-card rounded-xl p-3.5 transition ${isChecked ? 'ring-1 ring-[var(--primary)]' : ''}">
             <div class="flex flex-col lg:flex-row lg:items-start gap-3">
@@ -9980,7 +10276,14 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
 
                   <!-- Buyer & Store Info -->
                   <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted-foreground)]">
-                    <span>${o.platform === 'cafe' ? '訂購店家' : '收件人'}：<strong class="text-[var(--foreground)]">${escapeHtml(o.buyer || '未填')}</strong>${o.phone ? ` (${escapeHtml(o.phone)})` : ''}</span>
+                    <span class="inline-flex items-center gap-1.5 flex-wrap">
+                      <span>${o.platform === 'cafe' ? '訂購店家' : '收件人'}：<strong class="text-[var(--foreground)]">${escapeHtml(o.buyer || '未填')}</strong>${o.phone ? ` (${escapeHtml(o.phone)})` : ''}</span>
+                      ${matchedPartner
+                        ? `<span class="text-xs px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)]" title="已收錄於合作商家名冊，可重複帶入">常用商家</span>`
+                        : (o.platform === 'cafe' && o.buyer
+                            ? `<button type="button" data-save-partner-uid="${o.uid}" class="btn-save-partner-order text-xs px-1.5 py-0.5 rounded badge-cafe hover:opacity-80 cursor-pointer" title="將此商家的姓名、電話、地址存進合作商家名冊">+ 存為常用商家</button>`
+                            : '')}
+                    </span>
                     ${o.store ? `<span>${pf.storeLabel || '門市'}：<strong class="text-[var(--foreground)]">${escapeHtml(o.store)}</strong></span>` : ''}
                     ${o.shipCode ? `
                       <span class="inline-flex items-center gap-1">
@@ -10004,10 +10307,11 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
                 <div class="text-left lg:text-right">
                   <div class="text-base font-bold font-mono">${formatMoney(o.amount)}</div>
                 </div>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap justify-end">
                   <select data-status-uid="${o.uid}" class="order-status-select input-ctrl text-sm px-2 py-1.5 rounded-lg font-medium cursor-pointer">
                     ${Object.entries(STATUSES).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}
                   </select>
+                  ${(o.platform === 'cafe' || matchedPartner) ? `<button type="button" data-repeat-uid="${o.uid}" class="btn-repeat-order btn-secondary text-sm px-2 py-1.5 rounded-lg cursor-pointer" title="沿用此商家的固定姓名、電話、地址快速開一筆新訂單">再下單</button>` : ''}
                   <button data-edit-uid="${o.uid}" class="btn-edit-order btn-secondary text-sm px-2 py-1.5 rounded-lg cursor-pointer" title="編輯訂單">編輯</button>
                   <button data-del-uid="${o.uid}" class="btn-del-order text-sm px-2 py-1.5 rounded-lg text-[var(--error)] hover:underline cursor-pointer" title="刪除訂單">刪</button>
                 </div>
@@ -10070,6 +10374,29 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
             showToast(`已複製：${btn.dataset.copy}`, 'success');
           }).catch(() => showToast('複製失敗，請手動選取', 'warning'));
         };
+      });
+
+      container.querySelectorAll('.btn-save-partner-order').forEach(btn => {
+        btn.onclick = () => {
+          const ord = state.orders.find(x => x.uid === btn.dataset.savePartnerUid);
+          if (!ord || !ord.buyer) return;
+          const res = upsertPartnerMerchant({
+            name: ord.buyer,
+            phone: ord.phone || '',
+            address: ord.store || '',
+            defaultShipTime: ord.expectedShipTime || '',
+            defaultShippingFee: getOrderShippingFee(ord) || undefined,
+            note: ''
+          });
+          if (res.partner) ord.partnerId = res.partner.id;
+          saveState();
+          renderAll();
+          showToast(`已將「${ord.buyer}」存至合作商家名冊，下次開單可直接帶入`, 'success');
+        };
+      });
+
+      container.querySelectorAll('.btn-repeat-order').forEach(btn => {
+        btn.onclick = () => openRepeatOrderModal(btn.dataset.repeatUid);
       });
 
       container.querySelectorAll('.btn-edit-order').forEach(btn => {
@@ -11140,16 +11467,298 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
       wrap.appendChild(div);
     }
 
-    function openOrderModal(uid = null, presetShipDate = '') {
+    // =========================================================================
+    // MODAL: PARTNER MERCHANTS DIRECTORY & ORDER QUICK-FILL
+    // =========================================================================
+    function generateOrderIdForPlatform(platform = 'myship', dateStr = getLocalDateStr()) {
+      const compact = String(dateStr || getLocalDateStr()).slice(2).replace(/-/g, '');
+      const rand = String(Math.floor(Math.random() * 900 + 100));
+      if (platform === 'cafe') return `CAFE-${compact}-${rand}`;
+      if (platform === 'line') return `LINE-${compact}-${rand}`;
+      return `ORD${compact}${rand}`;
+    }
+
+    function resetPartnerForm() {
+      const form = document.getElementById('partnerForm');
+      if (form) form.reset();
+      const editIdEl = document.getElementById('editPartnerId');
+      if (editIdEl) editIdEl.value = '';
+      uiState.partnerEditId = '';
+      const titleEl = document.getElementById('partnerFormTitle');
+      if (titleEl) titleEl.textContent = '新增合作商家';
+      const submitBtn = document.getElementById('btnSubmitPartnerForm');
+      if (submitBtn) submitBtn.textContent = '儲存合作商家';
+      const cancelBtn = document.getElementById('btnCancelPartnerEdit');
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+    }
+
+    function startEditPartnerMerchant(partnerId) {
+      const partner = (state.partnerMerchants || []).find(p => p.id === partnerId);
+      if (!partner) return;
+      uiState.partnerEditId = partner.id;
+      document.getElementById('editPartnerId').value = partner.id;
+      document.getElementById('pName').value = partner.name || '';
+      document.getElementById('pPhone').value = partner.phone || '';
+      document.getElementById('pAddress').value = partner.address || '';
+      document.getElementById('pShipTime').value = partner.defaultShipTime || '';
+      document.getElementById('pShippingFee').value = partner.defaultShippingFee > 0 ? partner.defaultShippingFee : '';
+      document.getElementById('pNote').value = partner.note || '';
+      document.getElementById('partnerFormTitle').textContent = `編輯合作商家：${partner.name}`;
+      document.getElementById('btnSubmitPartnerForm').textContent = '更新商家資料';
+      document.getElementById('btnCancelPartnerEdit').classList.remove('hidden');
+      document.getElementById('pName').focus();
+    }
+
+    function renderOrderPartnerQuickBox(selectedPartnerId = '') {
+      const select = document.getElementById('fPartnerPreset');
+      const chipsWrap = document.getElementById('orderPartnerQuickChips');
+      const manageBtn = document.getElementById('btnManagePartnersFromOrder');
+      if (!select || !chipsWrap) return;
+
+      const sorted = getPartnerMerchantsSorted();
+      if (manageBtn) {
+        manageBtn.textContent = `管理合作名冊 (${sorted.length})`;
+      }
+
+      const opts = ['<option value="">-- 選擇已儲存的合作商家，一鍵帶入 --</option>'];
+      sorted.forEach(p => {
+        const sub = [p.phone, p.address].filter(Boolean).join(' · ');
+        const label = sub ? `${p.name}（${sub.slice(0, 32)}${sub.length > 32 ? '…' : ''}）` : p.name;
+        opts.push(`<option value="${escapeHtml(p.id)}" ${p.id === selectedPartnerId ? 'selected' : ''}>${escapeHtml(label)}</option>`);
+      });
+      select.innerHTML = opts.join('');
+
+      if (!sorted.length) {
+        chipsWrap.innerHTML = `<span class="text-xs text-[var(--muted-foreground)]">尚未建立常用合作商家。可先填寫下方資料並勾選「同時儲存至合作商家名冊」，或點右上角「管理合作名冊」新增。</span>`;
+        return;
+      }
+
+      const topPartners = sorted.slice(0, 6);
+      chipsWrap.innerHTML = `
+        <span class="text-xs text-[var(--muted-foreground)] mr-0.5">常用：</span>
+        ${topPartners.map(p => {
+          const isSel = p.id === selectedPartnerId;
+          return `<button type="button" data-quick-partner="${escapeHtml(p.id)}" class="btn-quick-partner text-xs px-2 py-1 rounded-md cursor-pointer transition-colors ${isSel ? 'btn-primary font-medium' : 'btn-secondary'}" title="${escapeHtml([p.phone, p.address].filter(Boolean).join('｜') || p.name)}">${escapeHtml(p.name)}</button>`;
+        }).join('')}
+      `;
+
+      chipsWrap.querySelectorAll('.btn-quick-partner').forEach(btn => {
+        btn.onclick = () => applyPartnerToOrderForm(btn.dataset.quickPartner, true);
+      });
+    }
+
+    function applyPartnerToOrderForm(partnerId, notify = true) {
+      const partner = (state.partnerMerchants || []).find(p => p.id === partnerId);
+      const partnerIdInput = document.getElementById('fPartnerId');
+      if (!partner) {
+        if (partnerIdInput) partnerIdInput.value = '';
+        renderOrderPartnerQuickBox('');
+        return;
+      }
+
+      const isCreatingNew = !document.getElementById('editOrderUid').value;
+      if (partnerIdInput) partnerIdInput.value = partner.id;
+
+      if (isCreatingNew) {
+        const pfEl = document.getElementById('fPlatform');
+        if (pfEl) pfEl.value = 'cafe';
+        const ordIdEl = document.getElementById('fOrderId');
+        if (ordIdEl && /^ORD\d+$/i.test(ordIdEl.value.trim())) {
+          ordIdEl.value = generateOrderIdForPlatform('cafe', document.getElementById('fOrderDate')?.value || getLocalDateStr());
+        }
+      }
+
+      document.getElementById('fBuyer').value = partner.name || '';
+      document.getElementById('fPhone').value = partner.phone || '';
+      document.getElementById('fStore').value = partner.address || '';
+
+      const shipTimeEl = document.getElementById('fExpectedShipTime');
+      if (shipTimeEl && partner.defaultShipTime) {
+        shipTimeEl.value = partner.defaultShipTime;
+      }
+      const shipFeeEl = document.getElementById('fShippingFee');
+      if (shipFeeEl && partner.defaultShippingFee > 0) {
+        shipFeeEl.value = String(partner.defaultShippingFee);
+      }
+      const noteEl = document.getElementById('fNote');
+      if (noteEl && partner.note) {
+        const prevAutoNote = noteEl.dataset.partnerAutoNote || '';
+        if (!noteEl.value.trim() || noteEl.value.trim() === prevAutoNote) {
+          noteEl.value = partner.note;
+          noteEl.dataset.partnerAutoNote = partner.note;
+        }
+      }
+
+      renderOrderPartnerQuickBox(partner.id);
+      if (notify) {
+        showToast(`已帶入「${partner.name}」的固定資料`, 'success');
+      }
+    }
+
+    function openOrderModalForPartner(partnerId, presetShipDate = '') {
+      const partner = (state.partnerMerchants || []).find(p => p.id === partnerId);
+      if (!partner) return;
+      document.getElementById('partnerModal')?.classList.add('hidden');
+      openOrderModal(null, presetShipDate, {
+        title: `新增合作商家訂單：${partner.name}`,
+        platform: 'cafe',
+        partnerId: partner.id,
+        buyer: partner.name,
+        phone: partner.phone,
+        store: partner.address,
+        expectedShipTime: partner.defaultShipTime || '',
+        shippingFee: partner.defaultShippingFee || 0,
+        note: partner.note || ''
+      });
+    }
+
+    function openRepeatOrderModal(sourceOrderUid) {
+      const ord = (state.orders || []).find(o => o.uid === sourceOrderUid);
+      if (!ord) return;
+      const matchedPartner = findMatchingPartnerMerchant(ord.buyer, ord.partnerId);
+      openOrderModal(null, '', {
+        title: `再下一單：${ord.buyer || ord.orderId}`,
+        platform: ord.platform || 'cafe',
+        partnerId: matchedPartner?.id || ord.partnerId || '',
+        buyer: matchedPartner?.name || ord.buyer || '',
+        phone: matchedPartner?.phone || ord.phone || '',
+        store: matchedPartner?.address || ord.store || '',
+        expectedShipTime: ord.expectedShipTime || matchedPartner?.defaultShipTime || '',
+        shippingFee: getOrderShippingFee(ord) || matchedPartner?.defaultShippingFee || 0,
+        amount: ord.amount || 0,
+        note: ord.note || matchedPartner?.note || '',
+        items: (ord.items || []).map(it => ({ name: it.name, variant: it.variant || '', qty: it.qty || 1 }))
+      });
+      showToast(`已帶入「${ord.buyer || '原訂單'}」的固定資料與上次品項，可微調後儲存`, 'info');
+    }
+
+    function renderPartnerModal() {
+      const container = document.getElementById('partnerListContainer');
+      const countBadge = document.getElementById('partnerModalCountBadge');
+      if (!container) return;
+
+      const allPartners = getPartnerMerchantsSorted();
+      if (countBadge) countBadge.textContent = `${allPartners.length} 家`;
+
+      const query = (document.getElementById('partnerSearch')?.value || '').trim().toLowerCase();
+      const filtered = query
+        ? allPartners.filter(p =>
+            [p.name, p.phone, p.address, p.note, p.defaultShipTime]
+              .join(' ')
+              .toLowerCase()
+              .includes(query)
+          )
+        : allPartners;
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="rounded-xl p-6 text-center text-sm text-[var(--muted-foreground)] surface-subtle border border-dashed border-[var(--border)]">
+            ${allPartners.length
+              ? '找不到符合條件的合作商家，請調整搜尋關鍵字。'
+              : '尚未建立任何合作商家資料。可在上方表單新增，或點擊「從歷史訂單匯入商家」一鍵帶入既有合作店家！'}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const orderCnt = getPartnerOrderCount(p);
+        const isEditing = uiState.partnerEditId === p.id;
+        return `
+          <div class="surface-card rounded-xl p-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3 ${isEditing ? 'ring-2 ring-[var(--primary)]' : ''}">
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <strong class="text-sm font-bold text-[var(--foreground)]">${escapeHtml(p.name)}</strong>
+                <span class="text-xs px-2 py-0.5 font-mono badge-cafe">${orderCnt > 0 ? `已合作 ${orderCnt} 單` : '尚無訂單'}</span>
+                ${p.isDemo ? `<span class="text-xs px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)]">示範</span>` : ''}
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
+                ${p.phone ? `
+                  <span class="inline-flex items-center gap-1">
+                    電話：<span class="font-mono text-[var(--foreground)]">${escapeHtml(p.phone)}</span>
+                    <button type="button" data-copy-partner="${escapeHtml(p.phone)}" class="btn-copy-partner text-[var(--primary)] hover:underline cursor-pointer">複製</button>
+                  </span>
+                ` : '<span>電話：未填</span>'}
+                ${p.defaultShipTime ? `<span>常用時段：<span class="text-[var(--foreground)]">${escapeHtml(p.defaultShipTime)}</span></span>` : ''}
+                ${p.defaultShippingFee > 0 ? `<span>預設運費：<span class="font-mono text-[var(--foreground)]">NT$${p.defaultShippingFee}</span></span>` : ''}
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] flex items-start gap-1">
+                <span class="shrink-0">地址：</span>
+                <span class="text-[var(--foreground)] break-all">${escapeHtml(p.address || '未填')}</span>
+                ${p.address ? `<button type="button" data-copy-partner="${escapeHtml(p.address)}" class="btn-copy-partner text-[var(--primary)] hover:underline cursor-pointer shrink-0 ml-1">複製</button>` : ''}
+              </div>
+              ${p.note ? `<div class="text-xs text-[var(--warning)]">固定備註：${escapeHtml(p.note)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 pt-1 sm:pt-0">
+              <button type="button" data-partner-new-order="${escapeHtml(p.id)}" class="btn-partner-new-order btn-primary text-xs px-2.5 py-1.5 rounded-lg font-medium cursor-pointer whitespace-nowrap">+ 開新訂單</button>
+              <button type="button" data-partner-edit="${escapeHtml(p.id)}" class="btn-partner-edit btn-secondary text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">編輯</button>
+              <button type="button" data-partner-del="${escapeHtml(p.id)}" class="btn-partner-del text-xs px-2 py-1.5 rounded-lg text-[var(--error)] hover:underline cursor-pointer">刪</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.btn-copy-partner').forEach(btn => {
+        btn.onclick = () => {
+          const text = btn.dataset.copyPartner || '';
+          navigator.clipboard?.writeText(text).then(() => {
+            showToast(`已複製：${text}`, 'success');
+          }).catch(() => showToast('複製失敗，請手動選取', 'warning'));
+        };
+      });
+
+      container.querySelectorAll('.btn-partner-new-order').forEach(btn => {
+        btn.onclick = () => openOrderModalForPartner(btn.dataset.partnerNewOrder);
+      });
+
+      container.querySelectorAll('.btn-partner-edit').forEach(btn => {
+        btn.onclick = () => {
+          startEditPartnerMerchant(btn.dataset.partnerEdit);
+          renderPartnerModal();
+        };
+      });
+
+      container.querySelectorAll('.btn-partner-del').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.partnerDel;
+          const p = (state.partnerMerchants || []).find(x => x.id === id);
+          if (!p) return;
+          if (!confirm(`確定要從合作商家名冊刪除「${p.name}」嗎？（不會影響既有的歷史訂單）`)) return;
+          state.partnerMerchants = (state.partnerMerchants || []).filter(x => x.id !== id);
+          if (uiState.partnerEditId === id) resetPartnerForm();
+          saveState();
+          renderTabBadges();
+          renderPartnerModal();
+          renderOrderPartnerQuickBox(document.getElementById('fPartnerId')?.value || '');
+          showToast(`已刪除合作商家「${p.name}」`, 'info');
+        };
+      });
+    }
+
+    function openPartnerModal() {
+      resetPartnerForm();
+      const searchEl = document.getElementById('partnerSearch');
+      if (searchEl) searchEl.value = '';
+      renderPartnerModal();
+      document.getElementById('partnerModal').classList.remove('hidden');
+    }
+
+    function openOrderModal(uid = null, presetShipDate = '', presetData = null) {
       const form = document.getElementById('orderForm');
       form.reset();
       document.getElementById('orderItemsEditor').innerHTML = '';
+      const noteEl = document.getElementById('fNote');
+      if (noteEl) delete noteEl.dataset.partnerAutoNote;
+      const savePartnerChk = document.getElementById('fSaveAsPartner');
+      if (savePartnerChk) savePartnerChk.checked = false;
 
       if (uid) {
         const ord = state.orders.find(o => o.uid === uid);
         if (!ord) return;
+        const matchedPartner = findMatchingPartnerMerchant(ord.buyer, ord.partnerId);
         document.getElementById('orderModalTitle').textContent = `編輯訂單：${ord.orderId}`;
         document.getElementById('editOrderUid').value = ord.uid;
+        document.getElementById('fPartnerId').value = matchedPartner?.id || ord.partnerId || '';
         document.getElementById('fPlatform').value = ord.platform;
         document.getElementById('fOrderId').value = ord.orderId;
         document.getElementById('fBuyer').value = ord.buyer || '';
@@ -11166,18 +11775,37 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         document.getElementById('fNote').value = ord.note || '';
         (ord.items || []).forEach(it => addOrderItemEditorRow(it.name, it.variant, it.qty));
         if (!ord.items || !ord.items.length) addOrderItemEditorRow();
+        renderOrderPartnerQuickBox(matchedPartner?.id || '');
       } else {
         const now = new Date();
         const today = getLocalDateStr(now);
-        document.getElementById('orderModalTitle').textContent = presetShipDate ? `新增排程訂單（預計 ${presetShipDate}）` : '手動新增訂單';
+        const pf = presetData?.platform || 'myship';
+        document.getElementById('orderModalTitle').textContent =
+          presetData?.title || (presetShipDate ? `新增排程訂單（預計 ${presetShipDate}）` : '手動新增訂單');
         document.getElementById('editOrderUid').value = '';
-        document.getElementById('fOrderId').value = 'ORD' + today.slice(2).replace(/-/g, '') + String(Math.floor(Math.random() * 900 + 100));
+        document.getElementById('fPartnerId').value = presetData?.partnerId || '';
+        document.getElementById('fPlatform').value = pf;
+        document.getElementById('fOrderId').value = generateOrderIdForPlatform(pf, today);
+        document.getElementById('fBuyer').value = presetData?.buyer || '';
+        document.getElementById('fPhone').value = presetData?.phone || '';
+        document.getElementById('fStore').value = presetData?.store || '';
+        document.getElementById('fShipCode').value = '';
         document.getElementById('fOrderDate').value = today;
         document.getElementById('fExpectedShipDate').value = presetShipDate || '';
-        document.getElementById('fExpectedShipTime').value = '';
-        document.getElementById('fShippingFee').value = '0';
+        document.getElementById('fExpectedShipTime').value = presetData?.expectedShipTime || '';
+        document.getElementById('fAmount').value = presetData?.amount || 0;
+        document.getElementById('fShippingFee').value = String(presetData?.shippingFee || 0);
         document.getElementById('fImportDate').value = today;
-        addOrderItemEditorRow();
+        document.getElementById('fNote').value = presetData?.note || '';
+        if (presetData?.note && noteEl) {
+          noteEl.dataset.partnerAutoNote = presetData.note;
+        }
+        if (Array.isArray(presetData?.items) && presetData.items.length) {
+          presetData.items.forEach(it => addOrderItemEditorRow(it.name, it.variant, it.qty));
+        } else {
+          addOrderItemEditorRow();
+        }
+        renderOrderPartnerQuickBox(presetData?.partnerId || '');
       }
       document.getElementById('orderModal').classList.remove('hidden');
     }
@@ -11630,6 +12258,17 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         switchImportMode('excel');
       };
       document.getElementById('btnOpenNewOrder').onclick = () => openOrderModal();
+      const btnPartnerSidebar = document.getElementById('btnOpenPartnerModal');
+      if (btnPartnerSidebar) {
+        btnPartnerSidebar.onclick = () => {
+          closeMobileSidebar();
+          openPartnerModal();
+        };
+      }
+      const btnPartnerOrders = document.getElementById('btnOpenPartnerModalOrders');
+      if (btnPartnerOrders) {
+        btnPartnerOrders.onclick = () => openPartnerModal();
+      }
 
       // Overview Calendar controls (訂單總覽 / 訂單時程管理)
       document.getElementById('btnCalPrevMonth').onclick = () => {
@@ -12112,6 +12751,7 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         state.expenses = [];
         state.bakingTasks = [];
         state.wasteLogs = [];
+        state.partnerMerchants = (state.partnerMerchants || []).filter(p => !p.isDemo);
         state.pickedChecks = {};
         state.materialChecks = {};
         state.lastImportBatch = '';
@@ -12369,7 +13009,61 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         showToast(`已依別名表重新歸併 ${res.mergedTotal} 個品項，同步更新 ${res.ordersTotal} 筆訂單`, 'success');
       };
 
+      // Partner Merchants Directory modal
+      document.getElementById('btnClosePartnerModal').onclick = () => document.getElementById('partnerModal').classList.add('hidden');
+      document.getElementById('btnCancelPartnerEdit').onclick = () => {
+        resetPartnerForm();
+        renderPartnerModal();
+      };
+      document.getElementById('btnResetPartnerForm').onclick = () => {
+        resetPartnerForm();
+        renderPartnerModal();
+      };
+      document.getElementById('partnerSearch').oninput = renderPartnerModal;
+      document.getElementById('btnImportPartnersFromOrders').onclick = () => {
+        const added = extractPartnersFromExistingOrders();
+        if (!added) {
+          return showToast('所有歷史「商家合作訂單」的店家皆已收錄在名冊中', 'info');
+        }
+        saveState();
+        renderTabBadges();
+        renderPartnerModal();
+        renderOrderPartnerQuickBox(document.getElementById('fPartnerId')?.value || '');
+        showToast(`已從既有合作訂單匯入 ${added} 家合作商家資料`, 'success');
+      };
+      document.getElementById('partnerForm').onsubmit = (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('editPartnerId').value.trim();
+        const name = document.getElementById('pName').value.trim();
+        if (!name) return showToast('請填寫店家／聯絡人姓名', 'warning');
+        const res = upsertPartnerMerchant({
+          id: editId || undefined,
+          name,
+          phone: document.getElementById('pPhone').value.trim(),
+          address: document.getElementById('pAddress').value.trim(),
+          defaultShipTime: document.getElementById('pShipTime').value.trim(),
+          defaultShippingFee: document.getElementById('pShippingFee').value,
+          note: document.getElementById('pNote').value.trim(),
+          overwriteEmpty: Boolean(editId)
+        });
+        saveState();
+        resetPartnerForm();
+        renderTabBadges();
+        renderPartnerModal();
+        renderOrderPartnerQuickBox(document.getElementById('fPartnerId')?.value || '');
+        showToast(
+          editId
+            ? `已更新合作商家「${res.partner?.name || name}」資料`
+            : (res.created ? `已新增合作商家「${res.partner?.name || name}」` : `已更新同名合作商家「${res.partner?.name || name}」資料`),
+          'success'
+        );
+      };
+
       // Order modal
+      document.getElementById('fPartnerPreset').onchange = (e) => {
+        applyPartnerToOrderForm(e.target.value, Boolean(e.target.value));
+      };
+      document.getElementById('btnManagePartnersFromOrder').onclick = () => openPartnerModal();
       document.getElementById('btnAddItemRow').onclick = () => addOrderItemEditorRow();
       document.getElementById('btnCloseOrderModal').onclick = () => document.getElementById('orderModal').classList.add('hidden');
       document.getElementById('btnCancelOrderModal').onclick = () => document.getElementById('orderModal').classList.add('hidden');
@@ -12392,6 +13086,31 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
         const fExpShipTime = document.getElementById('fExpectedShipTime').value.trim();
         const fShipFee = Math.max(0, Number(document.getElementById('fShippingFee').value) || 0);
         const fImpDate = document.getElementById('fImportDate').value || getLocalDateStr(now);
+        const fBuyerVal = document.getElementById('fBuyer').value.trim();
+        const fPhoneVal = document.getElementById('fPhone').value.trim();
+        const fStoreVal = document.getElementById('fStore').value.trim();
+        const fNoteVal = document.getElementById('fNote').value.trim();
+        let fPartnerIdVal = document.getElementById('fPartnerId').value.trim();
+        let partnerSavedNote = '';
+
+        if (document.getElementById('fSaveAsPartner')?.checked && fBuyerVal) {
+          const pRes = upsertPartnerMerchant({
+            id: fPartnerIdVal || undefined,
+            name: fBuyerVal,
+            phone: fPhoneVal,
+            address: fStoreVal,
+            defaultShipTime: fExpShipTime,
+            defaultShippingFee: fShipFee > 0 ? fShipFee : undefined,
+            note: fNoteVal
+          });
+          if (pRes.partner) {
+            fPartnerIdVal = pRes.partner.id;
+            partnerSavedNote = pRes.created ? '，並已收錄至合作商家名冊' : '，並已同步更新合作商家名冊';
+          }
+        } else if (!fPartnerIdVal && fBuyerVal) {
+          const matchedP = findMatchingPartnerMerchant(fBuyerVal);
+          if (matchedP) fPartnerIdVal = matchedP.id;
+        }
 
         if (editUid) {
           const ord = state.orders.find(o => o.uid === editUid);
@@ -12401,9 +13120,10 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
             ord.orderDate = fOrdDate;
             ord.expectedShipDate = fExpShipDate;
             ord.expectedShipTime = fExpShipTime;
-            ord.buyer = document.getElementById('fBuyer').value.trim();
-            ord.phone = document.getElementById('fPhone').value.trim();
-            ord.store = document.getElementById('fStore').value.trim();
+            ord.buyer = fBuyerVal;
+            ord.phone = fPhoneVal;
+            ord.store = fStoreVal;
+            ord.partnerId = fPartnerIdVal || '';
             ord.shipCode = document.getElementById('fShipCode').value.trim();
             ord.amount = Number(document.getElementById('fAmount').value) || 0;
             ord.shippingFee = fShipFee;
@@ -12411,15 +13131,15 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
             if (!ord.importedAt || ord.importedAt.slice(0, 10) !== fImpDate) {
               ord.importedAt = `${fImpDate} ${getLocalTimeStr(now)}`;
             }
-            ord.note = document.getElementById('fNote').value.trim();
+            ord.note = fNoteVal;
             const res = resyncOrderItemsAndStock(ord, items, newStatus);
             if (res.shortfalls?.length) {
-              showToast(`已更新訂單，但庫存不足：${formatShortfallSummary(res.shortfalls)}（庫存已扣至 0）`, 'warning');
+              showToast(`已更新訂單${partnerSavedNote}，但庫存不足：${formatShortfallSummary(res.shortfalls)}（庫存已扣至 0）`, 'warning');
             } else {
-              showToast(res.stockChanged ? '已更新訂單資料（庫存已同步調整）' : '已更新訂單資料', 'success');
+              showToast((res.stockChanged ? '已更新訂單資料（庫存已同步調整）' : '已更新訂單資料') + partnerSavedNote, 'success');
             }
           } else {
-            showToast('已更新訂單資料', 'success');
+            showToast('已更新訂單資料' + partnerSavedNote, 'success');
           }
         } else {
           const newOrd = {
@@ -12432,24 +13152,25 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
             importDate: fImpDate,
             importedAt: `${fImpDate} ${getLocalTimeStr(now)}`,
             importBatch: '',
-            buyer: document.getElementById('fBuyer').value.trim(),
-            phone: document.getElementById('fPhone').value.trim(),
-            store: document.getElementById('fStore').value.trim(),
+            buyer: fBuyerVal,
+            phone: fPhoneVal,
+            store: fStoreVal,
+            partnerId: fPartnerIdVal || '',
             shipCode: document.getElementById('fShipCode').value.trim(),
             status: 'pending',
             stockDeducted: false,
             amount: Number(document.getElementById('fAmount').value) || 0,
             shippingFee: fShipFee,
-            note: document.getElementById('fNote').value.trim(),
+            note: fNoteVal,
             items
           };
           const res = applyOrderStatusChange(newOrd, newStatus);
           state.orders.unshift(newOrd);
           state.isDemo = false;
           if (res.shortfalls?.length) {
-            showToast(`已新增訂單 ${newOrd.orderId}，但庫存不足：${formatShortfallSummary(res.shortfalls)}（庫存已扣至 0）`, 'warning');
+            showToast(`已新增訂單 ${newOrd.orderId}${partnerSavedNote}，但庫存不足：${formatShortfallSummary(res.shortfalls)}（庫存已扣至 0）`, 'warning');
           } else {
-            showToast(res.stockChanged ? `已新增訂單 ${newOrd.orderId}（庫存已同步扣除）` : `已新增訂單 ${newOrd.orderId}`, 'success');
+            showToast((res.stockChanged ? `已新增訂單 ${newOrd.orderId}（庫存已同步扣除）` : `已新增訂單 ${newOrd.orderId}`) + partnerSavedNote, 'success');
           }
         }
 
@@ -13046,7 +13767,8 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
           saveState();
           renderAll();
           switchTab('orders');
-          showToast(`已成功還原 ${state.orders.length} 筆訂單、庫存、${state.bakingTasks.length} 項烘焙排程與 ${state.expenses.length} 筆支出資料`, 'success');
+          const partnerMsg = state.partnerMerchants?.length ? `、${state.partnerMerchants.length} 家合作商家` : '';
+          showToast(`已成功還原 ${state.orders.length} 筆訂單、庫存、${state.bakingTasks.length} 項烘焙排程、${state.expenses.length} 筆支出${partnerMsg}`, 'success');
         } catch (err) {
           showToast(err.message || '還原備份失敗', 'error');
         }
@@ -13055,9 +13777,10 @@ grant execute on function public.get_order_hub_muse_schedule(text, text, text) t
 
       document.getElementById('btnLoadDemo').onclick = () => loadDemoData(true);
       document.getElementById('btnClearAllData').onclick = () => {
-        if (!confirm('確定要清空所有訂單、商品庫存、烘焙排程、報廢紀錄與支出資料嗎？（此操作無法復原，建議先匯出備份）')) return;
+        if (!confirm('確定要清空所有訂單、商品庫存、合作商家名冊、烘焙排程、報廢紀錄與支出資料嗎？（此操作無法復原，建議先匯出備份）')) return;
         state.orders = [];
         state.inventory = {};
+        state.partnerMerchants = [];
         state.expenses = [];
         state.bakingTasks = [];
         state.wasteLogs = [];
